@@ -9,32 +9,35 @@
    - 🏝️ 무인도(더블이면 탈출 · 돈 내고 탈출) · 🎊 세계 축제(내 도시 통행료 2배) · ✈️ 세계 여행(원하는 칸으로) · 🧾 국세청
    - 그림: 기기가 되면 marble3d.js(3D 판) · 안 되면 아래 2D 판 */
 const MB_T = (() => {
-  const C = (e, n, p) => ({k: "city", e, n, p}), K = () => ({k: "key", e: "🔑", n: "황금 열쇠"}), TR = (e, n) => ({k: "tour", e, n, p: 300});
-  return [{k: "start", e: "🏁", n: "출발"},
-    C("🐘", "방콕", 100), C("🍜", "하노이", 120), K(), C("🦁", "싱가포르", 140), TR("🌴", "발리"), C("🐫", "카이로", 160), C("🕌", "이스탄불", 180),
-    {k: "island", e: "🏝️", n: "무인도"},
-    C("🏺", "아테네", 200), K(), C("💃", "마드리드", 220), C("🏛️", "로마", 240), TR("🏔️", "알프스"), C("🥨", "베를린", 260), C("🎡", "런던", 280),
-    {k: "fest", e: "🎊", n: "세계 축제"},
-    C("🗼", "파리", 300), K(), C("🍁", "토론토", 320), C("⚽", "리우", 340), TR("🌺", "하와이"), C("🎬", "LA", 360), C("🗽", "뉴욕", 380),
-    {k: "fly", e: "✈️", n: "세계 여행"},
-    C("🦘", "시드니", 400), K(), C("🗻", "도쿄", 420), TR("🍊", "제주도"), C("🐼", "베이징", 450), {k: "tax", e: "🧾", n: "국세청"}, C("🏯", "서울", 500)];
+  const C = (e, n, p, c, f) => ({k: "city", e, n, p, c, f}), K = () => ({k: "key", e: "🔑", n: "황금 열쇠", f: "무엇이 나올지 몰라요! 행운 또는 꽝"}), TR = (e, n, c, f) => ({k: "tour", e, n, p: 300, c, f});
+  return [{k: "start", e: "🏁", n: "출발", f: "지나갈 때마다 월급 300"},
+    C("🐘", "방콕", 100, "태국", "코끼리와 황금 사원의 도시"), C("🍜", "하노이", 120, "베트남", "쌀국수와 오토바이의 도시"), K(), C("🦁", "싱가포르", 140, "싱가포르", "사자 머리 물고기 멀라이언"), TR("🌴", "발리", "인도네시아", "바다와 계단식 논이 아름다운 섬"), C("🐫", "카이로", 160, "이집트", "피라미드가 가까운 나일강 도시"), C("🕌", "이스탄불", 180, "튀르키예", "유럽과 아시아에 걸친 도시"),
+    {k: "island", e: "🏝️", n: "무인도", f: "더블이 나와야 탈출!"},
+    C("🏺", "아테네", 200, "그리스", "올림픽이 처음 열린 나라의 수도"), K(), C("💃", "마드리드", 220, "스페인", "플라멩코 춤과 축구의 도시"), C("🏛️", "로마", 240, "이탈리아", "콜로세움이 있는 오래된 도시"), TR("🏔️", "알프스", "스위스", "눈 덮인 높은 산맥"), C("🥨", "베를린", 260, "독일", "브란덴부르크 문의 도시"), C("🎡", "런던", 280, "영국", "빅벤과 큰 대관람차"),
+    {k: "fest", e: "🎊", n: "세계 축제", f: "내 도시 하나 통행료 2배"},
+    C("🗼", "파리", 300, "프랑스", "에펠탑이 있는 예술의 도시"), K(), C("🍁", "토론토", 320, "캐나다", "단풍잎 나라의 큰 도시"), C("⚽", "리우", 340, "브라질", "거대한 예수상과 축제의 도시"), TR("🌺", "하와이", "미국", "화산과 서핑의 섬"), C("🎬", "LA", 360, "미국", "영화 도시 할리우드"), C("🗽", "뉴욕", 380, "미국", "자유의 여신상이 있는 도시"),
+    {k: "fly", e: "✈️", n: "세계 여행", f: "가고 싶은 칸으로 날아가요"},
+    C("🦘", "시드니", 400, "호주", "오페라 하우스와 캥거루"), K(), C("🗻", "도쿄", 420, "일본", "후지산이 보이는 큰 도시"), TR("🍊", "제주도", "대한민국", "한라산과 귤의 섬"), C("🐼", "베이징", 450, "중국", "만리장성과 판다"), {k: "tax", e: "🧾", n: "국세청", f: "재산의 10%를 세금으로"}, C("🏯", "서울", 500, "대한민국", "우리나라의 수도, 경복궁")];
 })();
 const MB_N = 32, MB_SIDE = i => Math.floor(((i + MB_N - 1) % MB_N)/8);   // 1~8 → 0줄, 9~16 → 1줄 … (모퉁이 0·8·16·24는 쓰지 않음)
 const MB_LINE = [0, 1, 2, 3].map(s => MB_T.map((t, i) => (t.k === "city" || t.k === "tour") && MB_SIDE(i) === s ? i : -1).filter(i => i >= 0));
-const MB_BLD = ["🚩", "🏠", "🏢", "🏨", "🗼"], MB_BLDN = ["땅", "별장", "빌딩", "호텔", "랜드마크"];
+const MB_BLD = ["🚩", "🏠", "🏢", "🏨", "🗼"], MB_BLDN = ["땅", "별장", "빌딩", "호텔", "랜드마크"], MB_TOLL = [.3, .9, 2, 3.4, 5.5];
+const MB_DICE = 54, MB_HOP = 14, MB_SC = ["#ff922b", "#f06595", "#4dabf7", "#51cf66"];   // 주사위 구르는 시간 · 한 칸 뛰는 시간(프레임) · 줄 색
 const MB_KEY = [["💰 용돈 200을 받아요", "m", 200], ["🎂 생일! 모두에게 50씩 받아요", "bd"], ["🚑 병원비 150을 내요", "m", -150], ["🏁 출발점으로! 월급도 받아요", "go"],
   ["🔙 뒤로 3칸 가요", "bk"], ["📚 장학금 300을 받아요", "m", 300], ["😇 천사 카드! 다음 통행료 한 번 공짜", "angel"], ["🌪️ 태풍! 친구의 가장 비싼 건물이 한 층 내려가요", "storm"],
   ["✈️ 세계 여행 칸으로 날아가요", "fly"], ["🎊 세계 축제 칸으로 가요", "fest"], ["🎁 복권 당첨! 500", "m", 500], ["🚓 과속 딱지 100을 내요", "m", -100]];
 BG.def({
-  id: "mb", e: "🌏", n: "세계 여행", like: "부루마블 같은 게임", time: "25분", min: 2, max: 4, col: ["#ff6b6b", "#4dabf7", "#51cf66", "#cc5de8"],
-  d: "주사위를 굴려 세계 도시를 사고 건물을 올려요. 한 줄을 다 가지면 라인 독점! 친구 도시도 인수할 수 있어요.",
-  bg: ["#3b2a6b", "#160f33"], aiDelay: 700,
+  id: "mb", e: "🌏", n: "세계 여행", like: "부루마블 같은 게임", time: "30분", min: 2, max: 4, col: ["#ff6b6b", "#4dabf7", "#51cf66", "#cc5de8"],
+  d: "주사위를 굴려 세계 도시를 사고 건물을 올려요. 한 줄을 다 가지면 라인 독점! 친구가 모두 파산하면 승리!",
+  bg: ["#3b2a6b", "#160f33"], aiDelay: 1100,
   rules: ["<b>🎲 굴리기</b>로 주사위 2개를 굴려요. 같은 숫자(더블)면 한 번 더! 더블 세 번이면 🏝️ 무인도로.",
     "빈 도시에 서면 <b>땅</b>을 사고, 내 도시에 서면 <b>🏠 별장 → 🏢 빌딩 → 🏨 호텔 → 🗼 랜드마크</b>를 한 층씩 올려요. 높을수록 통행료가 훨씬 비싸져요.",
     "친구 도시에 서면 통행료를 내요. 그다음 <b>🤝 인수</b>(들인 돈의 두 배)로 빼앗을 수 있어요. 🗼 랜드마크는 인수할 수 없어요!",
     "<b>🎉 라인 독점</b>: 한 줄의 도시·관광지를 모두 가지면 그 줄 통행료가 2배! <b>🏝️ 관광지 4곳</b>(발리·알프스·하와이·제주도)을 다 가지면 바로 승리!",
     "🏝️ 무인도: 더블이 나와야 탈출(또는 200 내고 탈출) · 🎊 세계 축제: 내 도시 하나 통행료 2배 · ✈️ 세계 여행: 가고 싶은 칸을 눌러 날아가요 · 🧾 국세청: 재산의 10%",
-    "출발점을 지나면 월급 300! 돈이 모자라면 건물을 반값에 팔아 내고, 그래도 모자라면 파산. 15바퀴가 끝나면 재산(돈+땅·건물)이 가장 많은 친구가 이겨요."],
+    "출발점을 지나면 월급 300! 돈이 모자라면 건물을 반값에 팔아 내고, 그래도 모자라면 파산이에요.",
+    "<b>끝나는 법</b>: 친구들이 모두 파산하거나 🏳️ 기권하면, 마지막까지 남은 친구가 이겨요! 12바퀴부터는 📈 물가가 올라 통행료가 조금씩 비싸져요.",
+    "아무 칸이나 누르면 그 도시를 가까이서 자세히 볼 수 있어요. 왼쪽 위 <b>🏠 내 재산</b>에서 내 땅·건물·줄 독점 상황을 한눈에 봐요."],
   setup(n){ return {n, pos: Array(n).fill(0), m: Array(n).fill(3000), own: Array(MB_N).fill(-1), lv: Array(MB_N).fill(0), t: 0, ph: "roll", d: [1, 1], db: 0,
     isl: Array(n).fill(0), angel: Array(n).fill(0), out: [], round: 1, last: "", win: -1, fest: -1, mono: [-1, -1, -1, -1], tw: 0}; },
   turn: S => S.win >= 0 ? -1 : S.t,
@@ -44,14 +47,14 @@ BG.def({
   inv(S, i){ let v = this.price(i); for (let L = 1; L <= S.lv[i]; L++) v += this.bcost(i, L); return v; },   // 들인 돈
   toll(S, i){ const o = S.own[i]; if (o < 0) return 0; let v;
     if (MB_T[i].k === "tour"){ const c = MB_T.reduce((a, t, k) => a + (t.k === "tour" && S.own[k] === o ? 1 : 0), 0); v = 100*Math.pow(2, c - 1); }
-    else v = this.price(i)*[.3, .9, 2, 3.4, 5.5][S.lv[i]];
-    if (S.fest === i) v *= 2; if (S.mono[MB_SIDE(i)] === o) v *= 2; return Math.round(v/10)*10; },
+    else v = this.price(i)*MB_TOLL[S.lv[i]];
+    if (S.fest === i) v *= 2; if (S.mono[MB_SIDE(i)] === o) v *= 2; v *= this.infl(S); return Math.round(v/10)*10; },
+  infl: S => 1 + Math.max(0, S.round - 12)*.08,   // 📈 12바퀴부터 한 바퀴마다 통행료 8%씩
   takeCost(S, i){ return this.inv(S, i)*2; },
   worth(S, p){ return S.m[p] + S.own.reduce((a, o, i) => a + (o === p ? this.inv(S, i) : 0), 0); },
   alive(S){ return Array.from({length: S.n}, (_, i) => i).filter(i => !S.out.includes(i)); },
   /* ---- 차례 넘기기 · 끝 ---- */
-  next(S){ S.db = 0; S.ph = "roll"; let q = S.t; for (let k = 0; k < S.n; k++){ q = (q + 1) % S.n; if (!S.out.includes(q)) break; } if (q <= S.t) S.round++; S.t = q;
-    if (S.round > 15) this.finish(S); },
+  next(S){ S.db = 0; S.ph = "roll"; let q = S.t; for (let k = 0; k < S.n; k++){ q = (q + 1) % S.n; if (!S.out.includes(q)) break; } if (q <= S.t) S.round++; S.t = q; },
   finish(S){ const al = this.alive(S); al.sort((a, b) => this.worth(S, b) - this.worth(S, a)); S.win = al[0]; S.wr = "rich"; },
   /* 돈 내기: 모자라면 건물을 반값에 팔아서 내고, 그래도 모자라면 파산 */
   pay(S, p, q, v){
@@ -121,12 +124,14 @@ BG.def({
       S.last = say; if (S.out.includes(p) || S.ph === "done") this.after(S, p); bgFx(S, {k: "fly", p, from, mid: to, mono: got, say, snd: "jump"}); return true; }
     if (a.k === "fest"){ if (S.ph !== "fest") return false; const j = a.i | 0; if (S.own[j] !== p || MB_T[j].k !== "city") return false; S.fest = j;
       S.last = `🎊 ${MB_T[j].n}에서 세계 축제! 통행료 2배`; this.after(S, p); bgFx(S, {k: "fest", i: j, say: S.last, snd: "gold"}); return true; }
+    if (a.k === "resign"){ if (S.out.includes(p)) return false; S.out.push(p); S.own = S.own.map(o => o === p ? -1 : o); S.lv = S.lv.map((l, j) => S.own[j] < 0 ? 0 : l); if (S.fest >= 0 && S.own[S.fest] < 0) S.fest = -1; this.monoCheck(S);
+      S.last = "🏳️ 기권했어요"; S.isl[p] = 0; S.db = 0; const al = this.alive(S); if (al.length <= 1){ S.win = al[0]; S.wr = "last"; } else if (S.t === p) this.next(S); bgFx(S, {k: "resign", p, say: S.last, snd: "bad"}); return true; }
     if (a.k === "pass"){ if (!["buy", "build", "take", "fest", "fly"].includes(S.ph)) return false; S.last = ""; this.after(S, p); bgFx(S, {k: "pass"}); return true; }
     return false; },
   after(S, p){ const al = this.alive(S); if (S.win >= 0) return; if (al.length <= 1){ S.win = al[0]; S.wr = "last"; return; }
     if (!S.out.includes(p) && S.db > 0 && S.db < 3 && !S.isl[p]){ S.ph = "roll"; S.last += " · 🎲 더블! 한 번 더"; return; } this.next(S); },
   over(S){ if (S.win < 0) return null; const rank = Array.from({length: S.n}, (_, i) => i).sort((a, b) => (S.out.includes(a) - S.out.includes(b)) || this.worth(S, b) - this.worth(S, a));
-    return {w: S.win, rank, txt: S.wr === "tour" ? "🏝️ 관광지 독점 승리!" : `가장 부자! 💰 ${this.worth(S, S.win).toLocaleString()}`}; },
+    return {w: S.win, rank, txt: S.wr === "tour" ? "🏝️ 관광지 독점 승리!" : `끝까지 살아남았어요! 💰 ${this.worth(S, S.win).toLocaleString()}`}; },
   pinfo(S, i){ return S ? (S.out.includes(i) ? "💥 파산" : `💰${S.m[i].toLocaleString()} · 🏠${S.own.filter(o => o === i).length}${S.isl[i] ? " · 🏝️" : ""}${S.angel[i] ? " · 😇" : ""}`) : ""; },
   ai(S, p, R, X){ const i = S.pos[p], keep = [300, 600, 900][X.lv], m = S.m[p];
     if (S.ph === "roll") return S.isl[p] && m > 1500 && R() < .5 ? {k: "escape"} : {k: "roll"};
@@ -139,15 +144,17 @@ BG.def({
         if (v > bv){ bv = v; b = j; } }); return {k: "fly", i: b < 0 ? 0 : b}; }
     return null; },
   /* ---- 화면 ---- */
-  start(S, ui){ ui.fx0 = 0; },
-  live(S, ui){ if (ui.dirty3){ ui.dirty3 = 0; return true; } return !!(ui.fx && (ui.fxT || 0) < this.fxLen(ui.fx) + 60); },
-  fxLen(fx){ if (!fx) return 0; if (fx.k === "roll") return 46 + Math.max(0, ((fx.mid - fx.from + MB_N) % MB_N))*11 + 40; if (fx.k === "fly") return 70; return fx.mono >= 0 ? 150 : 60; },
+  start(S, ui){ ui.fx0 = 0; ui.info = -1; ui.assets = false; },
+  live(S, ui){ if (ui.dirty3){ ui.dirty3 = 0; return true; } if (ui.fx && (ui.fxT || 0) < this.fxLen(ui.fx) + 60) return true;
+    if (typeof MB3D !== "undefined" && MB3D.st === 2 && S.win < 0){ ui.idle = ((ui.idle || 0) + 1) % (MB3D.lite() ? 4 : 3); return ui.idle === 0 || MB3D.moving(); }   // 구름·비행기·깃발이 살랑살랑(초당 15~20장)
+    return false; },
+  fxLen(fx){ if (!fx) return 0; if (fx.k === "roll") return MB_DICE + Math.max(0, ((fx.mid - fx.from + MB_N) % MB_N))*MB_HOP + 44; if (fx.k === "fly") return 80; return fx.mono >= 0 ? 150 : 70; },
   /* 말 위치(애니메이션 중이면 가는 길 위) → {i, j, u, hop}: i에서 j로 u만큼 */
   where(S, q, ui){ const fx = ui.fx, T = ui.fxT || 0;
     if (!fx || fx.p !== q || (fx.k !== "roll" && fx.k !== "fly")) return {i: S.pos[q], j: S.pos[q], u: 0, hop: 0};
-    if (fx.k === "fly"){ const u = Math.min(1, T/55); return u >= 1 ? {i: S.pos[q], j: S.pos[q], u: 0, hop: 0} : {i: fx.from, j: fx.mid, u, hop: 3.2, fly: 1}; }
-    const steps = (fx.mid - fx.from + MB_N) % MB_N; if (T < 46) return {i: fx.from, j: fx.from, u: 0, hop: 0};
-    const k = (T - 46)/11, n = Math.floor(k); if (n >= steps){ const t2 = (T - 46 - steps*11)/24; return S.pos[q] !== fx.mid && t2 < 1 ? {i: fx.mid, j: S.pos[q], u: Math.max(0, t2), hop: 2.2, fly: 1} : {i: S.pos[q], j: S.pos[q], u: 0, hop: 0}; }
+    if (fx.k === "fly"){ const u = Math.min(1, T/64); return u >= 1 ? {i: S.pos[q], j: S.pos[q], u: 0, hop: 0} : {i: fx.from, j: fx.mid, u, hop: 3.2, fly: 1}; }
+    const steps = (fx.mid - fx.from + MB_N) % MB_N; if (T < MB_DICE) return {i: fx.from, j: fx.from, u: 0, hop: 0};
+    const k = (T - MB_DICE)/MB_HOP, n = Math.floor(k); if (n >= steps){ const t2 = (T - MB_DICE - steps*MB_HOP)/28; return S.pos[q] !== fx.mid && t2 < 1 ? {i: fx.mid, j: S.pos[q], u: Math.max(0, t2), hop: 2.2, fly: 1} : {i: S.pos[q], j: S.pos[q], u: 0, hop: 0}; }
     const a = (fx.from + n) % MB_N; return {i: a, j: (a + 1) % MB_N, u: k - n, hop: .55}; },
   /* 지금 내가 고를 수 있는 칸(✈️·🎊) */
   pickable(S, me){ if (S.t !== me || S.win >= 0) return null; if (S.ph === "fly") return MB_T.map((t, i) => i !== 24 ? i : -1).filter(i => i >= 0);
@@ -163,36 +170,97 @@ BG.def({
   },
   /* 가운데 정보·단추 (3D·2D 같이) */
   hud(g, S, me, A, ui, X, C){
-    const cx = C.x, cy = C.y, cw = Math.min(C.w, 520), fx = ui.fx, T = ui.fxT || 0, busy = this.live(S, ui) && fx && (fx.k === "roll" || fx.k === "fly") && T < this.fxLen(fx) - 30;
-    /* 바퀴 · 소식 */
-    BGD.box(g, A.x + 8, A.y + 8, 178, 36, 18, "rgba(20,12,50,.75)"); outlined(g, `🌏 ${Math.min(15, S.round)} / 15 바퀴`, A.x + 97, A.y + 26, 19, "#ffe066");
-    if (S.last && !busy){ g.font = `bold 19px ${BGD.F}`; let t = S.last; while (g.measureText(t).width > cw - 40 && t.length > 4) t = t.slice(0, -2); if (t !== S.last) t += "…";
-      const tw = Math.min(cw, g.measureText(t).width + 44), my = cy + 118; BGD.box(g, cx - tw/2, my, tw, 44, 22, "rgba(255,255,255,.93)", "rgba(0,0,0,.15)"); BGD.txt(g, t, cx, my + 22, 19, "#2b2350", "center", "bold "); }
-    /* 지금 선 도시 카드 */
-    const myT = S.t === me && S.win < 0 && !busy, i = S.pos[me], t = MB_T[i];
-    ui.bt = []; const bw = Math.min(190, cw/2 - 10), bh = 64, by = cy;
-    if (myT && ["buy", "build", "take"].includes(S.ph)){ const L = S.lv[i], card = {x: cx - 160, y: cy - 175, w: 320, h: 150};
-      g.save(); BGD.shadow(g, true, 18, 6); BGD.box(g, card.x, card.y, card.w, card.h, 18, "#fffdf5"); g.restore();
-      BGD.box(g, card.x, card.y, card.w, 40, 18, this.col[S.own[i] >= 0 ? S.own[i] : me] || "#748ffc"); outlined(g, `${t.e} ${t.n}`, cx, card.y + 21, 22);
-      const L2 = S.ph === "build" ? L + 1 : L, ln = (k, s, c = "#495057") => BGD.txt(g, s, cx, card.y + 32 + k*30, 18, c, "center", "bold ");
-      if (S.ph === "buy") { ln(1, `땅값 ${t.p.toLocaleString()}`); ln(2, t.k === "tour" ? "🏝️ 관광지: 많이 가질수록 통행료 ↑" : `통행료 ${Math.round(t.p*.3/10)*10} → 랜드마크 ${Math.round(t.p*5.5/10)*10}`, "#868e96"); ln(3, `내 돈 ${S.m[me].toLocaleString()}`, "#2b8a3e"); }
-      if (S.ph === "build"){ ln(1, `${MB_BLD[L2]} ${MB_BLDN[L2]} 짓기 ${this.bcost(i, L2).toLocaleString()}`); ln(2, `통행료 ${this.toll(S, i).toLocaleString()} → ${(Math.round(this.price(i)*[.3, .9, 2, 3.4, 5.5][L2]/10)*10).toLocaleString()}`, "#e8590c"); ln(3, `내 돈 ${S.m[me].toLocaleString()}`, "#2b8a3e"); }
-      if (S.ph === "take"){ ln(1, `${MB_BLD[L]} ${MB_BLDN[L]} · 인수 ${this.takeCost(S, i).toLocaleString()}`); ln(2, "인수하면 이 도시가 내 것!", "#c2255c"); ln(3, `내 돈 ${S.m[me].toLocaleString()}`, "#2b8a3e"); } }
-    const two = (k, txt, c) => ui.bt.push({k, x: cx - bw - 6, y: by, w: bw, h: bh, t: txt, p: 1, c}, {k: "pass", x: cx + 6, y: by, w: bw, h: bh, t: "그냥 가기"});
-    if (myT && S.ph === "roll"){ ui.bt.push({k: "roll", x: cx - 95, y: by - 20, w: 190, h: 86, t: S.isl[me] ? "🎲 더블 노리기" : "🎲 굴리기", p: 1, c: "#e64980"});
-      if (S.isl[me] && S.m[me] >= 200) ui.bt.push({k: "escape", x: cx - 95, y: by + 74, w: 190, h: 48, t: "💸 200 내고 탈출"}); }
-    if (myT && S.ph === "buy") two("buy", `🚩 사기 ${t.p.toLocaleString()}`, "#20c997");
+    const cx = C.x, cy = C.y, cw = Math.min(C.w, 520), fx = ui.fx, T = ui.fxT || 0, busy = fx && (fx.k === "roll" || fx.k === "fly") && T < this.fxLen(fx) - 30;
+    ui.bt = [];
+    /* 왼쪽 위: 바퀴 · 물가 · 내 재산 · 기권 */
+    const inf = this.infl(S);
+    BGD.box(g, A.x + 8, A.y + 8, 196, 38, 19, "rgba(20,12,50,.78)", "rgba(255,224,102,.45)", 2); outlined(g, `🌏 ${S.round}바퀴${inf > 1 ? `  📈+${Math.round((inf - 1)*100)}%` : ""}`, A.x + 106, A.y + 27, 19, "#ffe066");
+    const meOk = me >= 0 && me < S.n && !S.out.includes(me);
+    ui.bt.push({k: "_assets", x: A.x + 8, y: A.y + 52, w: 150, h: 44, t: ui.assets ? "✖ 닫기" : "🏠 내 재산", c: ui.assets ? "#495057" : "#7048e8", p: 1});
+    if (meOk && S.win < 0 && S.t === me && !busy) ui.bt.push({k: "_resign", x: A.x + 8, y: A.y + A.h - 52, w: 110, h: 42, t: "🏳️ 기권"});
+    /* 소식 */
+    if (S.last && !busy && !ui.assets){ g.font = `bold 19px ${BGD.F}`; let t = S.last; while (g.measureText(t).width > cw - 40 && t.length > 4) t = t.slice(0, -2); if (t !== S.last) t += "…";
+      const tw = Math.min(cw, g.measureText(t).width + 48), my = cy + 122; g.save(); BGD.shadow(g, true, 12, 4); BGD.box(g, cx - tw/2, my, tw, 46, 23, "rgba(255,255,255,.95)", "rgba(226,182,91,.9)", 2); g.restore(); BGD.txt(g, t, cx, my + 23, 19, "#2b2350", "center", "bold "); }
+    /* 내 차례 고르기 */
+    const myT = S.t === me && S.win < 0 && !busy, i = S.pos[me] ?? 0, t = MB_T[i];
+    const bw = Math.min(196, cw/2 - 10), bh = 66, by = cy + 40;
+    const bx2 = A.w >= 760 && ["buy", "build", "take"].includes(S.ph) ? Math.min(cx, A.x + A.w - Math.min(380, A.w - 40) - 14 - bw - 24) : cx;   // 오른쪽 카드와 안 겹치게
+    const two = (k, txt, c) => ui.bt.push({k, x: bx2 - bw - 6, y: by, w: bw, h: bh, t: txt, p: 1, c}, {k: "pass", x: bx2 + 6, y: by, w: bw, h: bh, t: "그냥 가기"});
+    let cardI = -1, cardMode = "";
+    if (myT && ["buy", "build", "take"].includes(S.ph)){ cardI = i; cardMode = S.ph; }
+    else if (ui.info >= 0 && !(myT && (S.ph === "fly" || S.ph === "fest"))){ cardI = ui.info; cardMode = "info"; }
+    if (cardI >= 0 && !ui.assets){ const cwid = Math.min(380, A.w - 40), info = cardMode === "info";
+      const narrow = A.w < 760, kx = narrow ? cx - cwid/2 : A.x + A.w - cwid - 14;   // 넓은 화면: 오른쪽 위 · 좁은 화면: 가운데 위
+      this.card(g, S, me, cardI, kx, narrow && !info ? {bottom: by - 14, min: A.y + 56} : A.y + 58, cwid, cardMode);
+      if (info) ui.bt.push({k: "_close", x: kx + cwid - 30, y: A.y + 40, w: 44, h: 44, t: "✖", c: "#495057", p: 1}); }
+    if (myT && S.ph === "roll" && !ui.assets){ ui.bt.push({k: "roll", x: cx - 100, y: by - 26, w: 200, h: 90, t: S.isl[me] ? "🎲 더블 노리기" : "🎲 굴리기", p: 1, c: "#e64980"});
+      if (S.isl[me] && S.m[me] >= 200) ui.bt.push({k: "escape", x: cx - 100, y: by + 72, w: 200, h: 48, t: "💸 200 내고 탈출"}); }
+    if (myT && S.ph === "buy") two("buy", `🚩 사기 ${t.p.toLocaleString()}`, "#12b886");
     if (myT && S.ph === "build") two("build", `${MB_BLD[S.lv[i] + 1]} 짓기 ${this.bcost(i, S.lv[i] + 1).toLocaleString()}`, "#f76707");
     if (myT && S.ph === "take") two("take", `🤝 인수 ${this.takeCost(S, i).toLocaleString()}`, "#d6336c");
-    if (myT && (S.ph === "fly" || S.ph === "fest")){ BGD.box(g, cx - 210, by - 6, 420, 48, 24, "rgba(20,12,50,.8)"); outlined(g, S.ph === "fly" ? "✈️ 판에서 가고 싶은 칸을 눌러요" : "🎊 축제를 열 내 도시를 눌러요", cx, by + 18, 20, "#ffe066");
-      ui.bt.push({k: "pass", x: cx - 80, y: by + 52, w: 160, h: 46, t: S.ph === "fly" ? "안 갈래요" : "그냥 가기"}); }
+    if (myT && (S.ph === "fly" || S.ph === "fest")){ BGD.box(g, cx - 220, by - 10, 440, 50, 25, "rgba(20,12,50,.85)", "#ffe066", 2); outlined(g, S.ph === "fly" ? "✈️ 판에서 가고 싶은 칸을 눌러요" : "🎊 축제를 열 내 도시를 눌러요", cx, by + 15, 20, "#ffe066");
+      ui.bt.push({k: "pass", x: cx - 80, y: by + 50, w: 160, h: 46, t: S.ph === "fly" ? "안 갈래요" : "그냥 가기"}); }
+    if (ui.assets) this.assets(g, S, me, A, ui);
     ui.bt.forEach(q => BGD.btn(g, q));
     /* 🎉 라인 독점 · 🔑 황금 열쇠 큰 알림 */
     if (fx && fx.mono >= 0 && T > (fx.k === "roll" ? this.fxLen(fx) - 150 : 0) && T < this.fxLen(fx) + 60){ const k = Math.min(1, (T - (fx.k === "roll" ? this.fxLen(fx) - 150 : 0))/14);
       g.save(); g.globalAlpha = Math.min(1, k); g.translate(cx, cy - 10); g.scale(.6 + .4*k, .6 + .4*k);
       BGD.box(g, -230, -70, 460, 140, 30, BGD.lg(g, 0, -70, 0, 70, ["#ffe066", "#f59f00"]), "#fff", 5); outlined(g, "🎉 라인 독점!", 0, -18, 46, "#c92a2a", "#fff"); outlined(g, "이 줄 통행료 2배", 0, 38, 26, "#5f3dc4", "#fff"); g.restore();
-      for (let k2 = 0; k2 < 26; k2++){ const a = k2*0.7 + T*.05, r = 60 + ((T*3 + k2*37) % 220); g.fillStyle = ["#ffd43b", "#ff6b6b", "#4dabf7", "#69db7c", "#f783ac"][k2 % 5]; g.globalAlpha = Math.max(0, 1 - r/280); g.fillRect(cx + Math.cos(a)*r, cy + Math.sin(a)*r*.7, 7, 7); } g.globalAlpha = 1; }
-    if (fx && fx.key && fx.k === "roll" && T > this.fxLen(fx) - 40 && T < this.fxLen(fx) + 50){ BGD.box(g, cx - 200, cy - 120, 400, 70, 20, "#fff3bf", "#f59f00", 4); outlined(g, fx.key.length > 22 ? fx.key.slice(0, 22) + "…" : fx.key, cx, cy - 85, 21, "#5f3dc4", "#fff"); }
+      for (let k2 = 0; k2 < 26; k2++){ const a2 = k2*0.7 + T*.05, r = 60 + ((T*3 + k2*37) % 220); g.fillStyle = ["#ffd43b", "#ff6b6b", "#4dabf7", "#69db7c", "#f783ac"][k2 % 5]; g.globalAlpha = Math.max(0, 1 - r/280); g.fillRect(cx + Math.cos(a2)*r, cy + Math.sin(a2)*r*.7, 7, 7); } g.globalAlpha = 1; }
+    if (fx && fx.key && fx.k === "roll" && T > this.fxLen(fx) - 44 && T < this.fxLen(fx) + 60){ g.save(); BGD.shadow(g, true, 18, 6); BGD.box(g, cx - 220, cy - 150, 440, 84, 22, BGD.lg(g, 0, cy - 150, 0, cy - 66, ["#fff9db", "#ffe8a3"]), "#e2b65b", 4); g.restore();
+      outlined(g, "🔑 황금 열쇠", cx, cy - 128, 18, "#a0660b", "#fff"); outlined(g, fx.key.length > 24 ? fx.key.slice(0, 24) + "…" : fx.key, cx, cy - 96, 21, "#5f3dc4", "#fff"); }
+  },
+  /* 💳 도시 카드 (고급) — mode: buy·build·take·info */
+  card(g, S, me, i, x, y, w, mode){
+    const t = MB_T[i], o = S.own[i], L = S.lv[i], city = t.k === "city", tour = t.k === "tour", land = city || tour;
+    const rows = city ? 5 : tour ? 4 : 0, h = 96 + (t.f ? 30 : 0) + (rows ? 30 + rows*30 : 0) + 58;
+    if (typeof y === "object") y = Math.max(y.min, y.bottom - h);
+    const hc = tour ? "#12b886" : land ? MB_SC[MB_SIDE(i)] : i % 8 === 0 ? "#7048e8" : "#e2b65b";
+    g.save(); BGD.shadow(g, true, 26, 10); BGD.box(g, x, y, w, h, 22, BGD.lg(g, 0, y, 0, y + h, ["#fffdf7", "#f6efe1"]), "#e2b65b", 3); g.restore();
+    /* 머리띠 */
+    g.save(); rrect(g, x + 3, y + 3, w - 6, 84, 19); g.clip(); g.fillStyle = BGD.lg(g, x, y, x + w, y + 84, [hc, "#2b2350"]); g.fillRect(x, y, w, 90);
+    g.globalAlpha = .14; for (let k = 0; k < 6; k++){ g.fillStyle = "#fff"; g.beginPath(); g.arc(x + w - 30 - k*44, y + 10 + (k % 2)*50, 26, 0, 7); g.fill(); } g.restore();
+    BGD.disc(g, x + 50, y + 46, 34, "#fff"); outlined(g, t.e, x + 50, y + 47, 38);
+    BGD.txt(g, t.n, x + 96, y + 36, 27, "#fff", "left", "900 "); BGD.txt(g, land ? `${t.c || ""}${tour ? " · 관광지" : ` · ${MB_SIDE(i) + 1}번째 줄`}` : "특별한 칸", x + 98, y + 66, 15, "rgba(255,255,255,.88)", "left", "bold ");
+    if (o >= 0){ BGD.box(g, x + w - 112, y + 14, 98, 30, 15, "rgba(255,255,255,.92)"); BGD.disc(g, x + w - 96, y + 29, 9, this.col[o]); BGD.txt(g, o === me ? "내 땅" : `${o + 1}P 땅`, x + w - 58, y + 29, 15, "#2b2350", "center", "bold "); }
+    let yy = y + 96;
+    if (t.f){ BGD.txt(g, `“${t.f}”`, x + w/2, yy + 12, 16, "#7a6a55", "center", "italic bold "); yy += 30; }
+    /* 통행료 사다리 */
+    if (rows){ BGD.txt(g, city ? "건물   통행료" : "가진 관광지   통행료", x + w/2, yy + 12, 14, "#a0896b", "center", "bold "); yy += 26;
+      const mul = (S.fest === i ? 2 : 1)*(o >= 0 && S.mono[MB_SIDE(i)] === o ? 2 : 1)*this.infl(S);
+      for (let r = 0; r < rows; r++){ const ry = yy + r*30, cur = city ? o >= 0 && L === r : o >= 0 && S.own.filter((q, j) => q === o && MB_T[j].k === "tour").length === r + 1, nxt = city && mode === "build" && r === L + 1;
+        if (cur || nxt){ BGD.box(g, x + 14, ry, w - 28, 27, 10, cur ? (o >= 0 ? this.col[o] + "33" : "#fff3bf") : "#fff4e6", cur ? this.col[o] : "#f76707", 2); }
+        const lab = city ? `${MB_BLD[r]} ${MB_BLDN[r]}` : `🏝️ ${r + 1}곳`, val = city ? Math.round(this.price(i)*MB_TOLL[r]*mul/10)*10 : r === 3 ? "🏆 바로 승리" : Math.round(100*Math.pow(2, r)*mul/10)*10;
+        BGD.txt(g, lab, x + 28, ry + 14, 17, "#2b2350", "left", "bold "); BGD.txt(g, typeof val === "number" ? val.toLocaleString() : val, x + w - 28, ry + 14, 17, cur ? "#c92a2a" : "#495057", "right", "900 ");
+        if (nxt) BGD.txt(g, `짓는 값 ${this.bcost(i, r).toLocaleString()}`, x + w/2 + 10, ry + 14, 13, "#e8590c", "center", "bold "); }
+      yy += rows*30 + 4; }
+    /* 아래: 값 · 효과 · 내 돈 */
+    const chips = []; if (S.fest === i) chips.push("🎊 축제 ×2"); if (o >= 0 && S.mono[MB_SIDE(i)] === o) chips.push("🎉 독점 ×2"); if (this.infl(S) > 1 && land) chips.push(`📈 +${Math.round((this.infl(S) - 1)*100)}%`);
+    const foot = land ? (o < 0 ? `땅값 ${t.p.toLocaleString()}` : city && L < 4 && o !== me ? `인수 ${this.takeCost(S, i).toLocaleString()}` : city && L === 4 ? "🗼 랜드마크: 인수 불가" : `들인 돈 ${this.inv(S, i).toLocaleString()}`) : "";
+    BGD.txt(g, [foot, ...chips].filter(Boolean).join("   "), x + w/2, yy + 14, 15, "#5f3dc4", "center", "bold ");
+    if (me >= 0 && me < S.n) BGD.txt(g, `💰 내 돈 ${S.m[me].toLocaleString()}`, x + w/2, yy + 40, 17, "#2b8a3e", "center", "900 ");
+    return h; },
+  /* 🏠 내 재산 창 */
+  assets(g, S, me, A, ui){
+    const pw = Math.min(460, A.w - 30), ph = A.h - 120, x = A.x + 12, y = A.y + 104, p = ui.ap ?? (me >= 0 && me < S.n ? me : 0);
+    g.save(); BGD.shadow(g, true, 26, 10); BGD.box(g, x, y, pw, ph, 22, "rgba(255,253,247,.97)", "#e2b65b", 3); g.restore();
+    /* 친구 고르기 칩 */
+    for (let q = 0; q < S.n; q++){ const bx = x + 14 + q*((pw - 28)/S.n), bw2 = (pw - 28)/S.n - 8; ui.bt.push({k: "_ap" + q, x: bx, y: y + 12, w: bw2, h: 38, t: `${["🐯", "🐰", "🐶", "🐱"][q]}${q === me ? " 나" : ` ${q + 1}P`}`, c: q === p ? this.col[q] : null, p: q === p ? 1 : 0}); }
+    const out = S.out.includes(p), mine = S.own.map((o, i) => o === p ? i : -1).filter(i => i >= 0);
+    BGD.txt(g, out ? "💥 파산 · 기권" : `💰 ${S.m[p].toLocaleString()}   🏦 재산 ${this.worth(S, p).toLocaleString()}`, x + pw/2, y + 72, 19, out ? "#c92a2a" : "#2b2350", "center", "900 ");
+    /* 줄 독점 진행 */
+    MB_LINE.forEach((Ln, s2) => { const c = Ln.filter(i => S.own[i] === p).length, yy = y + 100 + s2*30, bw = pw - 170;
+      BGD.txt(g, `${s2 + 1}번째 줄`, x + 22, yy + 12, 15, MB_SC[s2], "left", "900 ");
+      BGD.box(g, x + 110, yy + 3, bw, 18, 9, "#f1ebdd"); if (c) BGD.box(g, x + 110, yy + 3, bw*c/Ln.length, 18, 9, MB_SC[s2]);
+      BGD.txt(g, S.mono[s2] === p ? "🎉 독점!" : `${c}/${Ln.length}`, x + pw - 24, yy + 12, 15, "#495057", "right", "bold "); });
+    /* 도시 목록 */
+    let yy = y + 228; BGD.txt(g, mine.length ? `🏙️ 가진 곳 ${mine.length}` : "아직 가진 도시가 없어요", x + 22, yy, 16, "#7a6a55", "left", "bold "); yy += 16;
+    const rowH = Math.max(30, Math.min(40, (y + ph - 14 - yy)/Math.max(1, mine.length)));
+    mine.forEach((i, k) => { const t = MB_T[i], ry = yy + k*rowH; if (ry + rowH > y + ph - 6) return;
+      BGD.box(g, x + 14, ry + 2, pw - 28, rowH - 4, 10, k % 2 ? "#fbf6ea" : "#fff", S.fest === i ? "#f59f00" : null, 2);
+      BGD.txt(g, `${t.e} ${t.n}`, x + 26, ry + rowH/2, 17, "#2b2350", "left", "bold ");
+      BGD.txt(g, t.k === "tour" ? "🏝️ 관광지" : Array.from({length: S.lv[i] + 1}, (_, j) => MB_BLD[j]).join(""), x + pw*.48, ry + rowH/2, 16, "#2b2350", "left");
+      BGD.txt(g, `통행료 ${this.toll(S, i).toLocaleString()}`, x + pw - 26, ry + rowH/2, 15, "#c92a2a", "right", "900 "); });
   },
   /* 2D 판(3D가 안 되는 기기) */
   sq2(b, i){ const c = b.s/10.5, cc = c*1.75, L = b.x, T = b.y, s = b.s; let x, y, w = c, h = c;
@@ -211,10 +279,21 @@ BG.def({
     for (let q = 0; q < S.n; q++){ if (S.out.includes(q)) continue; const W2 = this.where(S, q, ui), a = this.sq2(b, W2.i), c2 = this.sq2(b, W2.j), u = W2.u;
       const x = a.x + a.w/2 + (c2.x + c2.w/2 - a.x - a.w/2)*u + (q % 2 - .5)*16, y = a.y + a.h/2 + (c2.y + c2.h/2 - a.y - a.h/2)*u + (Math.floor(q/2) - .5)*14 - Math.sin(Math.PI*u)*W2.hop*14;
       BGD.disc(g, x, y, 13, this.col[q]); outlined(g, ["🐯", "🐰", "🐶", "🐱"][q], x, y, 15); }
-    const fx = ui.fx; if (fx && fx.k === "roll" && (ui.fxT || 0) < 46){ [0, 1].forEach(k => { BGD.tile(g, b.x + s/2 - 70 + k*80, b.y + s/2 - 140, 60, 60, "#fff", "#495057", 12); outlined(g, String(1 + Math.floor(Math.random()*6)), b.x + s/2 - 40 + k*80, b.y + s/2 - 110, 30, "#212529"); }); }
+    const fx = ui.fx; if (fx && fx.k === "roll" && (ui.fxT || 0) < MB_DICE){ [0, 1].forEach(k => { BGD.tile(g, b.x + s/2 - 70 + k*80, b.y + s/2 - 140, 60, 60, "#fff", "#495057", 12); outlined(g, String(1 + Math.floor(Math.random()*6)), b.x + s/2 - 40 + k*80, b.y + s/2 - 110, 30, "#212529"); }); }
     else if (S.d){ [0, 1].forEach(k => { BGD.tile(g, b.x + s/2 - 70 + k*80, b.y + s/2 - 140, 60, 60, "#fff", "#495057", 12); outlined(g, String(S.d[k]), b.x + s/2 - 40 + k*80, b.y + s/2 - 110, 30, S.d[k] === 1 ? "#e03131" : "#212529"); }); }
     return {x: b.x + s/2, y: b.y + s/2 + 30, w: s*.7, h: s*.7}; },
-  tap(S, me, px, py, A, ui){ for (const q of ui.bt || []) if (BGD.hit(q, px, py)) return {k: q.k};
+  tap(S, me, px, py, A, ui){
+    for (const q of ui.bt || []) if (BGD.hit(q, px, py)){
+      if (q.k === "_assets"){ ui.assets = !ui.assets; ui.info = -1; ui.dirty3 = 1; return null; }
+      if (q.k === "_close"){ ui.info = -1; ui.dirty3 = 1; return null; }
+      if (q.k.startsWith("_ap")){ ui.ap = +q.k.slice(3); ui.dirty3 = 1; return null; }
+      if (q.k === "_resign") return confirm("정말 기권할까요? 내 땅과 건물이 모두 사라져요.") ? {k: "resign"} : null;
+      return {k: q.k}; }
+    if (ui.assets){ ui.assets = false; ui.dirty3 = 1; return null; }
+    const pk0 = this.pickable(S, me);
+    if (!pk0){ let i = -1;   // 아무 칸이나 누르면 자세히 보기
+      if (typeof MB3D !== "undefined" && MB3D.st === 2) i = MB3D.pick(px, py, A); else if (ui.b2){ for (let k = 0; k < MB_N; k++){ const r = this.sq2(ui.b2, k); if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h){ i = k; break; } } }
+      ui.info = i >= 0 && ui.info !== i ? i : -1; ui.dirty3 = 1; return null; }
     const pk = this.pickable(S, me); if (!pk) return null; let i = -1;
     if (typeof MB3D !== "undefined" && MB3D.st === 2) i = MB3D.pick(px, py, A); else if (ui.b2){ for (let k = 0; k < MB_N; k++){ const r = this.sq2(ui.b2, k); if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h){ i = k; break; } } }
     return pk.includes(i) ? {k: S.ph === "fly" ? "fly" : "fest", i} : null; }

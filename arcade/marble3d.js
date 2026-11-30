@@ -41,6 +41,15 @@ const MB3D = {
     const wood = new T.MeshPhysicalMaterial({color: 0x7a4a24, roughness: .45, clearcoat: .5, clearcoatRoughness: .3});
     const base = new T.Mesh(new T.BoxGeometry(BW + .9, .55, BW + .9), wood); base.position.y = -.4; base.receiveShadow = base.castShadow = true; S.add(base);
     const lip = new T.Mesh(new T.BoxGeometry(BW + .35, .2, BW + .35), new T.MeshStandardMaterial({color: 0x2a1f4a, roughness: .8})); lip.position.y = -.05; lip.receiveShadow = true; S.add(lip);
+    /* ✨ 금빛 테두리(고급스럽게) */
+    const goldTrim = new T.MeshPhysicalMaterial({color: 0xe9c46a, metalness: 1, roughness: .25, clearcoat: .7});
+    [[0, BW/2 + .5, BW + 1.06, .12], [0, -BW/2 - .5, BW + 1.06, .12], [BW/2 + .5, 0, .12, BW + 1.06], [-BW/2 - .5, 0, .12, BW + 1.06]].forEach(([x, z, sx, sz]) => { const b = new T.Mesh(new T.BoxGeometry(sx, .1, sz), goldTrim); b.position.set(x, -.08, z); S.add(b); });
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const k = new T.Mesh(new T.SphereGeometry(.2, 16, 12), goldTrim); k.position.set(a*(BW/2 + .5), -.02, b*(BW/2 + .5)); k.castShadow = true; S.add(k); });
+    /* ☁️ 구름 · ✈️ 비행기(살아 있는 느낌) */
+    const cloudM = new T.SpriteMaterial({map: this.cloudTex(), transparent: true, opacity: .85, depthWrite: false});
+    this.clouds = [[-6, 5.2, -3, 4.2], [5, 6, 2, 3.4], [-1, 5.6, 7, 3.8], [8, 4.8, -7, 3]].map(([x, y, z, sc], k) => { const c = new T.Sprite(cloudM); c.position.set(x, y, z); c.scale.set(sc, sc*.55, 1); c.userData = {x, z, sp: .25 + k*.07}; S.add(c); return c; });
+    this.plane = new T.Sprite(new T.SpriteMaterial({map: this.emojiTex("✈️", 128), depthWrite: false})); this.plane.scale.set(1.1, 1.1, 1); S.add(this.plane);
+    this.flags = []; this.spins = [];
     const floor = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshStandardMaterial({map: this.floorTex(), roughness: .9})); floor.rotation.x = -Math.PI/2; floor.position.y = -.69; floor.receiveShadow = true; S.add(floor);
     /* 🗺️ 판 그림(칸 32개 + 가운데 지도)을 한 장에 그려 두고, 칸마다 그 자리를 붙여요 */
     const atlas = this.atlas(), topM = new T.MeshStandardMaterial({map: atlas, roughness: .55});
@@ -92,6 +101,9 @@ const MB3D = {
     for (let k = 0; k < 90; k++){ const r = 2 + rnd()*7, px = rnd()*n, py = rnd()*n; x.fillStyle = `rgba(255,${200 + rnd()*55 | 0},${150 + rnd()*100 | 0},${.08 + rnd()*.25})`; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
     x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 3; for (let r = 1; r < 9; r++){ x.beginPath(); x.arc(n/2, n/2, r*60, 0, 7); x.stroke(); }
     return this.canvasTex(c); },
+  cloudTex(){ const c = document.createElement("canvas"); c.width = 256; c.height = 140; const x = c.getContext("2d");
+    [[70, 85, 44], [120, 62, 56], [176, 82, 46], [128, 96, 50], [92, 100, 36], [160, 104, 34]].forEach(([a, b, r]) => { const g = x.createRadialGradient(a, b - r*.3, r*.2, a, b, r); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.7, "rgba(248,246,255,.95)"); g.addColorStop(1, "rgba(235,230,255,0)"); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); });
+    return this.canvasTex(c); },
   sideM(c){ return new this.T.MeshStandardMaterial({color: c, roughness: .6}); },
   canvasTex(c){ const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace; t.anisotropy = 8; return t; },
   emojiTex(e, n){ const c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"); x.textAlign = "center"; x.textBaseline = "middle";
@@ -141,11 +153,11 @@ const MB3D = {
     const tx = this.canvasTex(c); return tx; },
   /* 건물 다시 만들기(바뀐 칸만) */
   bld(i, o, lv, tour){ const T = this.T, sig = `${o}|${lv}|${tour}`; if (this.bsig[i] === sig) return; this.bsig[i] = sig;
-    if (this.bgrp[i]){ this.scene.remove(this.bgrp[i]); this.bgrp[i] = null; } if (o < 0) return;
+    if (this.bgrp[i]){ this.scene.remove(this.bgrp[i]); this.flags = this.flags.filter(f => f.parent !== this.bgrp[i]); this.spins = this.spins.filter(f => f.parent !== this.bgrp[i]); this.bgrp[i] = null; } if (o < 0) return;
     const r = this.rect(i), g = new T.Group(), G = this.geo, M = this.mat, pm = this.pm[o], add = (geo, m, x = 0, z = 0) => { const mm = new T.Mesh(geo, m); mm.position.set(x, 0, z); mm.castShadow = true; g.add(mm); return mm; };
     const along = r.ix ? [0, 1] : [1, 0];   // 칸이 긴 방향(가로로 늘어선 방향)
-    if (tour || lv === 0){ add(G.pole, M.pole); add(G.flag, pm); }
-    else if (lv === 4){ add(G.tbase, pm); add(G.tower, M.gold); add(G.tring, pm); add(G.tball, M.gold); add(G.tspike, M.gold); }
+    if (tour || lv === 0){ add(G.pole, M.pole); const f = add(G.flag, pm); f.userData.ph = i; this.flags.push(f); }
+    else if (lv === 4){ add(G.tbase, pm); add(G.tower, M.gold); const r2 = add(G.tring, pm); this.spins.push(r2); add(G.tball, M.gold); add(G.tspike, M.gold); }
     else { const sp = .5; [[1, G.house, G.roof], [2, G.bld, G.cap], [3, G.hotel, G.hcap]].forEach(([L, a, b], j) => { if (lv < L) return; const d = (j - 1)*sp, x = along[0]*d, z = along[1]*d;
         add(a, L === 1 ? M.wall : M.glass, x, z); add(b, pm, x, z); }); }
     const depth = (r.ix ? r.sx : r.sz)*.16; g.position.set(r.x + r.ix*depth, .22, r.z + r.iz*depth); g.scale.setScalar(lv === 4 ? .95 : .9);
@@ -160,12 +172,17 @@ const MB3D = {
     const T = this.T, R = this.R, w = Math.max(64, Math.round(A.w*kk)), h = Math.max(64, Math.round(A.h*kk)), fx = ui.fx, Tt = ui.fxT || 0, anim = G.live(S, Object.assign({}, ui, {dirty3: 0}));
     const pk = G.pickable(S, me) || [];
     const sig = [S.pos.join(","), S.own.join(","), S.lv.join(","), S.fest, S.t, S.ph, S.d.join(""), S.out.join(","), pk.join(","), w, h, anim ? "a" + Tt : ""].join("|");
-    if (!anim && sig === this.sig && this.cache){ g.drawImage(this.cache, A.x, A.y, A.w, A.h); return this.center; }
+    const tnow = performance.now()/1000, alive = S.win < 0;
+    if (!anim && !alive && !this.moving() && sig === this.sig && this.cache){ g.drawImage(this.cache, A.x, A.y, A.w, A.h); return this.center; }
     this.sig = sig;
     if (R.domElement.width !== w || R.domElement.height !== h){ R.setSize(w, h, false); this.cam.aspect = w/h;
       /* 💎 마름모 시점: 판 대각선이 화면 가로·세로에 맞게 (모서리까지 보이게) */
       const D = (this.H + .45)*Math.SQRT2, t2 = Math.tan(T.MathUtils.degToRad(this.cam.fov/2)), d = Math.max(D*.84/t2, D*1.06/(t2*this.cam.aspect));
-      const hz = d*.62/Math.SQRT2; this.cam.position.set(hz, d*.78, hz); this.cam.lookAt(.5, -.6, .5); this.cam.updateProjectionMatrix(); }
+      const hz = d*.62/Math.SQRT2; this.home = {p: new T.Vector3(hz, d*.78, hz), l: new T.Vector3(.5, -.6, .5)}; this.cam.updateProjectionMatrix(); this.camK = this.camK ?? 0; this.camP = this.camP || this.home.p.clone(); this.camL = this.camL || this.home.l.clone(); }
+    /* 🔍 칸을 누르면 카메라가 그 칸으로 부드럽게 다가가요 */
+    { const fi = ui.info >= 0 ? ui.info : -1, H0 = this.home; let tp = H0.p, tl = H0.l;
+      if (fi >= 0){ const r = this.rect(fi); tl = new T.Vector3(r.x, .4, r.z); tp = tl.clone().add(H0.p.clone().sub(H0.l).multiplyScalar(.5)); }
+      this.camP.lerp(tp, .14); this.camL.lerp(tl, .14); this.camGoal = tp; this.cam.position.copy(this.camP); this.cam.lookAt(this.camL); }
     /* 땅 주인 색 · 건물 · 축제 */
     for (let i = 0; i < 32; i++){ const o = S.own[i], t = this.tint[i]; t.material.opacity = o >= 0 ? .22 : 0; if (o >= 0) t.material.color.setHex(this.pcol[o]);
       this.tiles[i].userData.side.color.setHex(o >= 0 ? this.pcol[o] : 0xf5efe3); this.bld(i, o, S.lv[i], MB_T[i].k === "tour"); this.pickP[i].visible = false; }
@@ -177,22 +194,33 @@ const MB3D = {
       const W2 = G.where(S, q, ui), [x, y, z] = this.spot(W2.i, W2.j, W2.u, W2.hop, q, W2.fly); P.position.set(x, y, z); P.visible = true;
       if (q === S.t && S.win < 0 && W2.u === 0){ this.ring.position.set(x, .235, z); this.ring.material.color.setHex(this.pcol[q]); this.ring.visible = true; } }
     /* 주사위: 굴리는 동안 빙글빙글 → 나온 눈이 위로 */
-    const rolling = fx && fx.k === "roll" && Tt < 46, dv = fx && fx.k === "roll" ? fx.d : S.d;
+    const rolling = fx && fx.k === "roll" && Tt < MB_DICE, dv = fx && fx.k === "roll" ? fx.d : S.d;
     this.dice.forEach((d, k) => { const [rx, rz] = this.face(dv[k]), yaw = k ? -.35 : .3;
-      if (rolling){ const u = Tt/46, sp = (1 - u)*(1 - u); d.position.set(1.4 + (k - .5)*1.15 + Math.sin(u*9 + k)*.6*(1 - u), .7 + Math.abs(Math.sin(u*Math.PI*3))*2.2*(1 - u), -2.1 - (k - .5)*1.15 + (1 - u)*2.2);
+      if (rolling){ const u = Tt/MB_DICE, sp = (1 - u)*(1 - u); d.position.set(1.4 + (k - .5)*1.15 + Math.sin(u*9 + k)*.6*(1 - u), .7 + Math.abs(Math.sin(u*Math.PI*3))*2.2*(1 - u), -2.1 - (k - .5)*1.15 + (1 - u)*2.2);
         d.rotation.set(rx + sp*(14 + k*5), yaw + sp*9, rz + sp*(11 - k*3)); }
       else { d.position.set(1.4 + (k - .5)*1.15, .7, -2.1 - (k - .5)*1.15); d.rotation.set(rx, yaw, rz); } });
     /* 🪙 동전 */
     const cfx = fx && ["buy", "build", "take", "fest"].includes(fx.k) && fx.i >= 0 && Tt < 60 ? fx : null;
     this.coins.forEach((c, k) => { if (!cfx){ c.visible = false; return; } const r = this.rect(cfx.i), u = Tt/60, a = k*0.63; c.visible = true; c.position.set(r.x + Math.cos(a)*.6*u, .5 + u*2.6 + Math.sin(k)*.2, r.z + Math.sin(a)*.6*u); c.material.opacity = 1 - u; });
+    /* 🌤️ 살아 있는 판 */
+    this.clouds.forEach((c, k) => { const u = c.userData; c.position.x = ((u.x + tnow*u.sp + 12) % 24) - 12; c.position.z = u.z + Math.sin(tnow*.2 + k)*.8; });
+    { const a = tnow*.35, R2 = this.H + 2.2; this.plane.position.set(Math.cos(a)*R2, 3.6 + Math.sin(tnow*1.3)*.25, Math.sin(a)*R2); this.plane.material.rotation = -a + Math.PI*.75; }
+    this.flags.forEach(f => { f.rotation.y = Math.sin(tnow*4 + f.userData.ph)*.35; });
+    this.spins.forEach(r2 => { r2.rotation.y = tnow*1.5; r2.position.y = Math.sin(tnow*2)*.06; });
+    if (this.festS.visible) this.festS.position.y = 2.3 + Math.sin(tnow*3)*.15;
+    if (this.ring.visible){ const k = 1 + Math.sin(tnow*4)*.12; this.ring.scale.set(k, k, 1); this.ring.material.opacity = .6 + Math.sin(tnow*4)*.3;
+      const q = S.t, P = this.pawns[q]; if (P && P.visible && !anim) P.position.y += Math.abs(Math.sin(tnow*3))*.12; }
+    this.pickM.opacity = .22 + Math.sin(tnow*5)*.1;
     R.render(this.scene, this.cam);
     const cc = this.cache || (this.cache = document.createElement("canvas")); if (cc.width !== w || cc.height !== h){ cc.width = w; cc.height = h; }
     const x2 = cc.getContext("2d"); x2.clearRect(0, 0, w, h); x2.drawImage(R.domElement, 0, 0); g.drawImage(cc, A.x, A.y, A.w, A.h);
     /* HUD 자리: 판 안쪽 네모를 화면으로 */
-    const pj = (x, z) => { this.v3.set(x, .2, z).project(this.cam); return [A.x + (this.v3.x + 1)/2*A.w, A.y + (1 - this.v3.y)/2*A.h]; };
+    const hc = this.hcam || (this.hcam = this.cam.clone()); hc.aspect = this.cam.aspect; hc.fov = this.cam.fov; hc.position.copy(this.home.p); hc.lookAt(this.home.l); hc.updateProjectionMatrix(); hc.updateMatrixWorld();   // HUD는 늘 기본 시점 기준(가까이 볼 때 단추가 움직이지 않게)
+    const pj = (x, z) => { this.v3.set(x, .2, z).project(hc); return [A.x + (this.v3.x + 1)/2*A.w, A.y + (1 - this.v3.y)/2*A.h]; };
     const I = this.H - this.C, [lx] = pj(-I, I), [rx] = pj(I, -I), [, ty] = pj(-I, -I), [, by] = pj(I, I), [mx, my] = pj(.3, .3);
     this.center = {x: mx, y: my, w: rx - lx, h: by - ty}; return this.center;
   },
+  moving(){ return !!(this.camGoal && this.camP && this.camP.distanceTo(this.camGoal) > .02); },
   /* 눌린 곳 → 칸 번호 */
   pick(px, py, A){ if (this.st !== 2) return -1; const T = this.T, nd = new T.Vector2((px - A.x)/A.w*2 - 1, -((py - A.y)/A.h*2 - 1));
     this.ray.setFromCamera(nd, this.cam); const hit = this.ray.intersectObjects(this.tiles, false)[0]; return hit ? hit.object.userData.i : -1; }
