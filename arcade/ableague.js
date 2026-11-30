@@ -129,12 +129,24 @@ const ABL = (() => {
   }
 
   /* ---------- ▶ 경기 시작 ---------- */
+  /* (2026.11.30) 경기를 먼저 연 다음에 '경기 중' 표시를 저장해요 — 예전엔 표시부터 저장해서, 경기가 열리지 못하면 다음에 리그를 열 때 기권패가 될 수 있었어요.
+     못 열면 까닭을 화면에 보여 줘요 (선생님께 알려 주면 바로 고칠 수 있게) */
   function play(){
-    const sid = mySid(), q = of(sid), s = q.s; if (!s) return; const m = myMatch(s); if (!m) return;
+    const sid = mySid(), q = of(sid), s = q.s;
+    if (!s){ toast("⚠️ 리그 시즌을 찾지 못했어요. 리그 창을 닫았다가 다시 열어 주세요"); return; }
+    const m = myMatch(s); if (!m){ toast("⚠️ 지금 치를 리그 경기가 없어요"); return; }
+    try {
+      const oq = teamQ(s, m.o), t = s.T[m.o], oSid = t.k === "kid" ? sidOf(t.no) : sid;
+      UI.close(true); ARC.game = "ab";
+      try { ARC.enter(); } catch(e){ console.warn("[리그] enter", e); }
+      try { ARC.prep(); } catch(e){ console.warn("[리그] prep", e); }
+      NG.play("ab", [sid, oSid], {cpu: true, lv: LV[s.lv].ai, lg: {q: oq, nm: nameOf(s, m.o).replace(" 팀", ""), key: m.key, st: m.st}});
+      if (NG.gid !== "ab" || !NG.cur) throw new Error("경기 화면이 열리지 않았어요");
+    } catch(e){
+      console.error("[리그 경기 시작]", e); try { NG.stop && NG.stop(); $("#ng").hidden = true; document.body.classList.remove("arc-playing"); } catch(_){}
+      ARC.busy = false; UI.open("lg"); toast(`⚠️ 리그 경기를 열지 못했어요 (${String(e && e.message || e).slice(0, 60)}) — 이 문구를 선생님께 알려 주세요`, 6000); return;
+    }
     s.live = m.key; save(sid, q);
-    const oq = teamQ(s, m.o), t = s.T[m.o], oSid = t.k === "kid" ? sidOf(t.no) : sid;
-    UI.close(true); ARC.game = "ab"; ARC.enter(); ARC.prep();
-    NG.play("ab", [sid, oSid], {cpu: true, lv: LV[s.lv].ai, lg: {q: oq, nm: nameOf(s, m.o).replace(" 팀", ""), key: m.key, st: m.st}});
   }
   /* 경기가 끝나면 (NG.win에서 불러요) → 결과 창 HTML */
   const ptsWin = s => Math.round(3*LV[s.lv].pt);

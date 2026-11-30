@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="409a1a527e">
+<meta name="arc-build" content="9a6e4a88c4">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "409a1a527e", K = "arcade.reloaded";
+  var B = "9a6e4a88c4", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -25593,12 +25593,24 @@ const ABL = (() => {
   }
 
   /* ---------- ▶ 경기 시작 ---------- */
+  /* (2026.11.30) 경기를 먼저 연 다음에 '경기 중' 표시를 저장해요 — 예전엔 표시부터 저장해서, 경기가 열리지 못하면 다음에 리그를 열 때 기권패가 될 수 있었어요.
+     못 열면 까닭을 화면에 보여 줘요 (선생님께 알려 주면 바로 고칠 수 있게) */
   function play(){
-    const sid = mySid(), q = of(sid), s = q.s; if (!s) return; const m = myMatch(s); if (!m) return;
+    const sid = mySid(), q = of(sid), s = q.s;
+    if (!s){ toast("⚠️ 리그 시즌을 찾지 못했어요. 리그 창을 닫았다가 다시 열어 주세요"); return; }
+    const m = myMatch(s); if (!m){ toast("⚠️ 지금 치를 리그 경기가 없어요"); return; }
+    try {
+      const oq = teamQ(s, m.o), t = s.T[m.o], oSid = t.k === "kid" ? sidOf(t.no) : sid;
+      UI.close(true); ARC.game = "ab";
+      try { ARC.enter(); } catch(e){ console.warn("[리그] enter", e); }
+      try { ARC.prep(); } catch(e){ console.warn("[리그] prep", e); }
+      NG.play("ab", [sid, oSid], {cpu: true, lv: LV[s.lv].ai, lg: {q: oq, nm: nameOf(s, m.o).replace(" 팀", ""), key: m.key, st: m.st}});
+      if (NG.gid !== "ab" || !NG.cur) throw new Error("경기 화면이 열리지 않았어요");
+    } catch(e){
+      console.error("[리그 경기 시작]", e); try { NG.stop && NG.stop(); $("#ng").hidden = true; document.body.classList.remove("arc-playing"); } catch(_){}
+      ARC.busy = false; UI.open("lg"); toast(`⚠️ 리그 경기를 열지 못했어요 (${String(e && e.message || e).slice(0, 60)}) — 이 문구를 선생님께 알려 주세요`, 6000); return;
+    }
     s.live = m.key; save(sid, q);
-    const oq = teamQ(s, m.o), t = s.T[m.o], oSid = t.k === "kid" ? sidOf(t.no) : sid;
-    UI.close(true); ARC.game = "ab"; ARC.enter(); ARC.prep();
-    NG.play("ab", [sid, oSid], {cpu: true, lv: LV[s.lv].ai, lg: {q: oq, nm: nameOf(s, m.o).replace(" 팀", ""), key: m.key, st: m.st}});
   }
   /* 경기가 끝나면 (NG.win에서 불러요) → 결과 창 HTML */
   const ptsWin = s => Math.round(3*LV[s.lv].pt);
@@ -28833,6 +28845,10 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-11-30h", d: "11월 30일", e: "🏆", t: "리그 경기가 잘 시작돼요", items: [
+    ["fix", "▶", "리그 경기 시작", "리그에서 경기 시작을 눌러도 경기가 안 열리던 문제를 고쳤어요. 혹시 또 안 열리면 화면에 까닭이 나와요. 그 문구를 선생님께 알려 주세요!"],
+    ["fix", "🏳️", "억울한 기권패 없어요", "경기가 열리지 못했을 때는 기권패가 되지 않아요."]
+  ]},
   {id: "2026-11-30g", d: "11월 30일", e: "⚾", t: "프로야구 수비가 야구 규칙대로!", items: [
     ["fix", "🎯", "알맞은 루로 던져요", "타자가 1루로 뛰면 1루로! 수비수가 엉뚱하게 2루로 던지던 문제를 고쳤어요."],
     ["new", "🧢", "투수가 1루를 지켜요", "1루수가 공을 쫓아가면 투수가 1루로 달려가 공을 받아요. 2루·3루도 비지 않게 다른 수비수가 채워요."],
