@@ -236,7 +236,8 @@ NG.defs.ab = () => {
     });
     if (thr){ thr.t += DT; const k = clamp(thr.t/thr.d, 0, 1); ball.x = thr.a[0] + (thr.b[0] - thr.a[0])*k; ball.z = thr.a[1] + (thr.b[1] - thr.a[1])*k; ball.y = 1.6 + Math.sin(k*Math.PI)*(1 + thr.d*2); ball.vx = ball.vy = ball.vz = 0; ball.dead = 1;
       if (k >= 1 && !thr.done){ thr.done = 1; tone(900, 700, .04, "square", .08); } }
-    if (play && !play.fin){ const moving = Rn.some(r => !r.out && Math.abs(r.tgt - r.p) > .01); if ((!thr || thr.done) && !moving && fT > (play.hr ? 3.2 : 1)) finish(); }
+    if (play && play.hr && !play.fin && fT - play.hrT > 2.4) Rn.forEach(r => { if (!r.out) r.p = 4; });   // ⚡ 홈런은 짧게: 오래 기다리지 않아요
+    if (play && !play.fin){ const moving = Rn.some(r => !r.out && Math.abs(r.tgt - r.p) > .01); if ((!thr || thr.done) && !moving && fT > (play.hr ? play.hrT + 1.2 : 1)) finish(); }
     if (fT > 16 && !play) decide({gr: 1, f: Fd.find(f => f.chase) || Fd[0]});
   }
   function cover(f){ if (f.p === "1B") return BASE[1]; if (f.p === "C") return [0, -.8]; if (f.p === "P") return [0, 17.5];
@@ -246,7 +247,7 @@ NG.defs.ab = () => {
     const outs = S.o; play = o; S.pt = 0;
     const live = Rn.filter(r => !r.out).sort((a, b) => b.b0 - a.b0), bat = Rn[0];
     const rem = (r, k) => Math.max(0, (k - r.p))*27.43/r.spd + (r.b0 === 0 ? Math.max(0, -r.go) : 0);
-    if (o.hr){ live.forEach(r => r.tgt = 4); o.txt = "홈런!!!"; o.hit = 4; tone(523, 1046, .5, "triangle", .12); [784, 1046, 1318, 1568, 2093].forEach((f, k) => tone(f, f, .18, "square", .07, .2 + k*.1)); return; }
+    if (o.hr){ live.forEach(r => { r.tgt = 4; r.spd *= 3.2; r.go = Math.max(r.go, 0); }); o.hrT = fT; o.txt = "홈런!!!"; say("홈런!!!", "🏃 베이스를 힘차게 돌아요", "#ffe066", 150, 1); o.hit = 4; tone(523, 1046, .5, "triangle", .12); [784, 1046, 1318, 1568, 2093].forEach((f, k) => tone(f, f, .18, "square", .07, .2 + k*.1)); return; }
     const f = o.f, vt = 23 + defStat(f.c, "arm")*.14, far = Math.hypot(f.x, f.z) > 50, tThrow = k => Math.hypot(BASE[k % 4][0] - f.x, BASE[k % 4][1] - f.z)/vt + .5 + (far ? .55 : 0) + (Math.hypot(f.x, f.z) > 72 && k >= 2 ? .5 : 0);
     const dist = Math.hypot(f.x, f.z);
     if (o.fly){
@@ -282,7 +283,7 @@ NG.defs.ab = () => {
     if (o.dive) setTimeout(() => SFX.gold(), 40);
     say(o.hr ? (runs >= 4 ? "만루 홈런!!!" : "홈런!!!") : o.txt, runs ? `${runs}점! ${S.sc[1]} : ${S.sc[0]}` : o.outs ? `${S.o}아웃` : "", o.hr || o.dive ? "#ffe066" : o.hit ? "#69db7c" : "#ffa8a8", o.hr ? 160 : 110, big || o.dive ? 1 : 0);
     if (runs && !o.hr) setTimeout(() => SFX.pt(), 50);
-    S.ph = "res"; S.cd = o.hr ? 160 : 110;
+    S.ph = "res"; S.cd = o.hr ? 95 : 100;
   }
 
   /* ---------- 다음 타자 · 공수 교대 · 끝 ---------- */
@@ -408,10 +409,10 @@ NG.defs.ab = () => {
     if (o.rot){ g.translate(p[0], p[1] - sz*.45); g.rotate(o.rot); g.drawImage(emo(e), -sz/2, -sz*.55, sz, sz); } else g.drawImage(emo(e), p[0] - sz/2, p[1] - sz*.98, sz, sz);
     g.restore(); return p;
   }
-  function ballAt(g, C, x, y, z, trail){
+  function ballAt(g, C, x, y, z, big = 1){
     const sh = P(C, x, 0, z), p = P(C, x, y, z); if (!p) return;
     if (sh){ g.globalAlpha = .3; g.fillStyle = "#000"; g.beginPath(); g.ellipse(sh[0], sh[1], Math.max(2, .09*sh[2]), Math.max(1, .04*sh[2]), 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-    const r = Math.max(4.5, .07*p[2]); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.strokeStyle = "#e03131"; g.lineWidth = Math.max(1, r*.18); g.beginPath(); g.arc(p[0] - r*.5, p[1], r*.7, -1, 1); g.stroke(); g.beginPath(); g.arc(p[0] + r*.5, p[1], r*.7, 2.14, 4.14); g.stroke();
+    const r = Math.max(4.5*big, .07*p[2]*big); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.strokeStyle = "#e03131"; g.lineWidth = Math.max(1, r*.18); g.beginPath(); g.arc(p[0] - r*.5, p[1], r*.7, -1, 1); g.stroke(); g.beginPath(); g.arc(p[0] + r*.5, p[1], r*.7, 2.14, 4.14); g.stroke();
   }
 
   /* 타석 화면 (뒤에서 보는 카메라) — 배경은 한 번 그려 둬요 */
@@ -450,13 +451,15 @@ NG.defs.ab = () => {
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); m.sp = m.sp*.7 + d*.3;
     if (d > .01){ m.fx = dx/d; m.fz = dz/d; } m.ph += Math.min(.5, d*2.2) + (m.sp > .02 ? .05 : 0); m.x = x; m.z = z; m.t = now; return m; }
   function board3(Vv){ return {a: `✈️ ${who(noOf_(NG.sids[1]))}`, sa: Vv.sc[1], h: `🏠 ${who(noOf_(NG.sids[0]))}`, sh: Vv.sc[0], i: `${Vv.inn}회 ${Vv.top ? "초" : "말"} · ${Vv.o}아웃`}; }
+  const FTR = [];   // 수비 장면 공 꼬리 (지난 자리)
   function field3D(g, Vv, T, df, b){
     const ch = [], ballP = Vv.ball || [0, 1, 0];
+    if (Vv.ball){ const L = FTR[0]; if (!L || Math.hypot(L[0] - ballP[0], L[1] - ballP[1], L[2] - ballP[2]) > .25) FTR.unshift(ballP.slice()); FTR.length = Math.min(FTR.length, 6); } else FTR.length = 0;
     Vv.F.forEach(([id, x, z, has]) => { const c = cardById(T, id), k = "f" + df + id, m = mover(k, x, z), run = m.sp > .03;
       ch.push({key: k, card: c, team: hexC(df), x, z, fx: x + (run ? m.fx : ballP[0] - x), fz: z + (run ? m.fz : ballP[2] - z), pose: has ? "catch" : run ? "run" : "ready", t: run ? m.ph : ringT, glove: 1, s: 1.9}); });
     Vv.R.forEach(([id, tm, p, out]) => { const c = cardById(T, id), [x, z] = bpos(p), k = "r" + tm + id, m = mover(k, x, z), [nx, nz] = bpos(Math.floor(p) + 1);
       ch.push({key: k, card: c, team: hexC(tm), x: x + .6, z: z - .6, fx: out ? x - 10 : nx, fz: out ? z : nz, pose: out ? "idle" : m.sp > .01 ? "run" : "idle", t: m.ph, s: 1.9, hide: out && p % 1 < .02 && Vv.ph === "res"}); });
-    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [FC.x, FC.y, FC.z], t: [FC.tx, 0, FC.tz], fov: 52, cy: H*.48}, chars: ch, ball: Vv.ball ? ballP : null, shadowAt: [ballP[0], 0, ballP[2]], shadowR: 34, board: board3(Vv)});
+    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [FC.x, FC.y, FC.z], t: [FC.tx, 0, FC.tz], fov: 52, cy: H*.48}, chars: ch, ball: Vv.ball ? ballP : null, ballS: 3.6, trail: Vv.ball ? FTR.slice(1, 5) : null, shadowAt: [ballP[0], 0, ballP[2]], shadowR: 34, board: board3(Vv)});
     g.drawImage(cv, 0, 0, W, H);
     // 공 가진 선수 · 달리는 선수 이름표
     ch.forEach(c => { if (c.hide || !(c.pose === "catch" || c.key[0] === "r")) return; const p = BB3D.project(c.x, 4.4, c.z, W, H); if (!p) return;
@@ -474,7 +477,7 @@ NG.defs.ab = () => {
     if ((Vv.ph === "fly" || Vv.ph === "foulfx") && Vv.pz){
       if (Vv.ph === "foulfx"){ const k = Vv.pt/40, fx = Vv.fx || [1, 40]; ballP = [fx[0]*k*6, 1 + k*8*(fx[1] > 60 ? 1.8 : .6), -k*4 + 1]; }
       else { const t = flightT(), q = pzPos(Vv.pz, t); if (q[2] > -2.5){ ballP = q; trail = [1, 2, 3, 4].map(j => pzPos(Vv.pz, Math.max(0, t - j*.025))); } } }
-    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, trail, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
+    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, ballS: 1.5, trail, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
     g.drawImage(cv, 0, 0, W, H);
   }
   const PIC = (c, side) => (use3D() && BB3D.portrait(c, hexC(side), 192)) || emo(c.e);
@@ -491,7 +494,7 @@ NG.defs.ab = () => {
       Vv.R.forEach(([id, tm, p, out]) => { if (out && p % 1 < .02 && Vv.ph === "res") return; const [x, z] = bpos(p); L.push({x: x + .6, z: z - .6, e: cardById(T, id).e, col: TC[tm], alpha: out ? .45 : 1}); });
       L.forEach(o => { const c = toC(C, o.x, 0, o.z); o.d = c[2]; }); L.sort((a, b) => b.d - a.d);
       L.forEach(o => sprite(g, C, o.x, o.z, o.e, o.col, 3.4, {alpha: o.alpha}));
-      if (Vv.ball) ballAt(g, C, b[0], b[1], b[2]); }
+      if (Vv.ball) ballAt(g, C, b[0], b[1], b[2], 2.6); }
       if (Vv.ph === "field"){ const r = Math.hypot(b[0], b[2]); outlined(g, `${Math.round(r)}m`, W - 90, 120, 26, "#fff"); }
       if (Vv.dv) drawDive(g, Vv, T, df);
     } else {

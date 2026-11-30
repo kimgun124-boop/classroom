@@ -182,6 +182,11 @@ const ABC = (() => {
       q.l = L; w.abb = q; return w; });
   }
 
+  /* ⬆ 자리마다 지금보다 종합이 높은 내 카드 (그 자리 선수만 · 다른 자리에 이미 선 선수는 빼요) */
+  function upgrades(q, T){ const out = {}, used = new Set(POS.map(p => T[p].id));
+    POS.forEach(p => { const best = Object.keys(q.c).filter(id => BY[id] && q.c[id] > 0 && BY[id].pos === p && !used.has(id)).map(id => stat(BY[id], lvOf(q, id))).sort((a, b) => b.ovr - a.ovr)[0];
+      if (best && best.ovr > T[p].ovr) out[p] = best; });
+    return out; }
   /* ---------- 🃏 카드 그림 (HTML) ---------- */
   /* 🖼️ 3D 카드 그림: 선수를 3D로 한 번 찍어 두고 써요 (몇 장씩 천천히 만들어 바꿔 끼워요) */
   const PURL = {}, PICQ = new Set(); let picT = 0;
@@ -215,7 +220,7 @@ const ABC = (() => {
     open(sid, tab){ this.sid = sid || sidOf(ARC.me); this.tab = tab || this.tab; this.css();
       let el = $("#abShop"); if (!el){ el = document.createElement("div"); el.id = "abShop"; document.body.appendChild(el);
         ["keydown", "keyup"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation())); el.onclick = e => this.click(e); }
-      el.hidden = false; this.res = null; this.pick = null; this.det = null; this.paint();
+      el.hidden = false; this.res = null; this.pick = null; this.det = null; this.flipped = new Set(); this.paint();
       if (window.BB3D && !NG.no3d && !BB3D.ready()) BB3D.load(() => { if (!el.hidden) this.paint(); }); },
     close(){ const el = $("#abShop"); if (el) el.hidden = true; if (this.onClose){ const f = this.onClose; this.onClose = null; f(); } },
     paint(){
@@ -223,15 +228,23 @@ const ABC = (() => {
       const own = Object.keys(q.c).filter(id => BY[id] && q.c[id] > 0), tabs = [["gacha", "🎁 카드 뽑기"], ["team", "📋 내 팀"], ["book", `🗂️ 도감 ${own.length}/${ALL.length}`]];
       let body = "";
       if (this.tab === "gacha"){
-        body = `<div class="ab-packs">${PACKS.map(p => `<div class="ab-pack"><div class="ab-pe">${p.e}</div><b>${p.n}</b><small>${p.d}</small>
-          <button class="ab-buy" data-pull="${p.k}:1" ${(w.coins || 0) < COST1 || this.busy ? "disabled" : ""}>1장 · 🪙 ${COST1}</button>
-          <button class="ab-buy p" data-pull="${p.k}:10" ${(w.coins || 0) < COST10 || this.busy ? "disabled" : ""}>10장 · 🪙 ${COST10}<small>⭐⭐ 이상 1장 꼭!</small></button></div>`).join("")}</div>
-          <p class="ab-prob">나올 확률 · ⭐ 일반 60% · ⭐⭐ 희귀 28% · ⭐⭐⭐ 영웅 10% · ⭐⭐⭐⭐ 전설 2% &nbsp;|&nbsp; 같은 카드가 또 나오면 <b>강화 +1</b> (최대 +5, 능력 쑥쑥)</p>
-          ${this.res ? `<div class="ab-res"><h3>🎉 새로 받은 카드</h3><div class="ab-grid">${this.res.map((x, i) => cardHTML(BY[x.id], {lv: x.lv, isNew: x.isNew, cls: "flip", data: ` style="animation-delay:${i*.12}s;--rc:${(BY[x.id].r < 0 ? "#8ce99a" : RAR[BY[x.id].r].c)};--rg:${RAR[BY[x.id].r].g}"`})).join("")}</div>
-            <div class="ab-row"><button class="ab-btn" data-tab="team">📋 내 팀에 넣으러 가기</button><button class="ab-btn" data-res-x>확인</button></div></div>` : ""}`;
+        /* 🎰 (2026.11.30) 새 뽑기 가게: 반짝이는 팩 · 모은 장수 · 어떤 팩이 좋을지 알려 주기 · 카드 뒤집기 연출 */
+        const coins = w.coins || 0, inP = (c, k) => k === "all" || (k === "pit" ? c.pos === "P" : c.pos !== "P");
+        const sprout = POS.filter(p => T[p].r < 0), sP = sprout.includes("P"), sB = sprout.some(p => p !== "P");
+        const rec = !sprout.length ? "" : sP && !sB ? "pit" : sB && !sP ? "bat" : "all";
+        const hint = sprout.length ? `<div class="ab-hint">🌱 아직 <b>새싹 선수</b>가 지키는 자리: ${sprout.map(p => `<span>${PN[p]}</span>`).join("")} <em>→ ${PACKS.find(x => x.k === rec).e} <b>${PACKS.find(x => x.k === rec).n}</b>을 추천해요!</em></div>`
+          : `<div class="ab-hint ok">🏆 모든 자리에 선수가 있어요! 뽑기로 <b>더 센 선수</b>를 찾거나, 같은 카드로 <b>강화</b>해요</div>`;
+        body = `${hint}<div class="ab-packs">${PACKS.map(p => { const L = ALL.filter(c => inP(c, p.k)), got = L.filter(c => q.c[c.id] > 0).length;
+          return `<div class="ab-pack k-${p.k}${rec === p.k ? " rec" : ""}">${rec === p.k ? `<span class="ab-rec">👍 추천</span>` : ""}
+            <div class="ab-foil"><span class="ab-pe">${p.e}</span><b>${p.n}</b><i>${p.d}</i>
+              <div class="ab-gotb"><s style="width:${Math.round(got/L.length*100)}%"></s><em>모은 카드 ${got}/${L.length}</em></div></div>
+            <div class="ab-buys"><button class="ab-buy" data-pull="${p.k}:1" ${coins < COST1 || this.busy ? "disabled" : ""}>1장<span>🪙 ${COST1}</span></button>
+              <button class="ab-buy p" data-pull="${p.k}:10" ${coins < COST10 || this.busy ? "disabled" : ""}>10장<span>🪙 ${COST10}</span><small>⭐⭐ 이상 1장 꼭!</small></button></div></div>`; }).join("")}</div>
+          <div class="ab-odds">${RAR.map((R, i) => `<span style="--rc:${R.c}"><b>${R.s}</b>${R.n} ${Math.round(PROB[i]*100)}%</span>`).join("")}<span class="up">🔁 같은 카드 = <b>강화 +1</b> (최대 +5)</span></div>`;
       } else if (this.tab === "team"){
         const O = order(T);
-        body = `<div class="ab-team"><div class="ab-field">${POS.map(p => { const c = T[p]; return `<button class="ab-slot s-${p}${this.pick === p ? " on" : ""}" data-slot="${p}" style="--rc:${c.r < 0 ? "#8ce99a" : RAR[c.r].c}"><span>${c.e}</span><b>${PS[p]} · ${c.ovr}</b><small>${esc(c.n)}${c.lv ? ` +${c.lv}` : ""}</small></button>`; }).join("")}</div>
+        const UP = upgrades(q, T), nUp = Object.keys(UP).length;
+        body = `${nUp ? `<div class="ab-hint up">⬆ 더 센 선수가 기다리는 자리가 <b>${nUp}곳</b> 있어요! 반짝이는 자리를 누르거나 <b>자동 편성</b>을 눌러요</div>` : ""}<div class="ab-team"><div class="ab-field">${POS.map(p => { const c = T[p]; return `<button class="ab-slot s-${p}${this.pick === p ? " on" : ""}${UP[p] ? " can" : ""}" data-slot="${p}" style="--rc:${c.r < 0 ? "#8ce99a" : RAR[c.r].c}">${UP[p] ? `<i class="ab-upb">⬆ ${UP[p].ovr}</i>` : ""}<span class="ab-sp">${picHTML(c)}</span><b>${PS[p]} · ${c.ovr}</b><small>${esc(c.n)}${c.lv ? ` +${c.lv}` : ""}</small></button>`; }).join("")}</div>
           <div class="ab-side"><div class="ab-pow">💪 팀 전력 <b>${power(T)}</b></div><button class="ab-btn p" data-auto>⚡ 가장 센 팀으로 자동 편성</button>
             <div class="ab-ord"><h4>🏏 타순</h4>${O.map((c, i) => `<div><b>${i + 1}</b>${c.e} ${esc(c.n)} <small>${PS[c.at]}</small></div>`).join("")}<div><b>⚾</b>${T.P.e} ${esc(T.P.n)} <small>선발 투수</small></div></div></div></div>
           ${this.pick ? this.pickList(q) : `<p class="ab-prob">👆 바꾸고 싶은 자리를 눌러요 · 같은 무리(1루↔3루, 2루↔유격, 외야끼리)는 서로 바꿔 서도 돼요</p>`}`;
@@ -242,7 +255,8 @@ const ABC = (() => {
       }
       el.innerHTML = `<div class="ab-box"><div class="ab-hd"><h2>⚾ 동물 프로야구 <small>${esc(who(noOf_(this.sid)))}</small></h2><span class="ab-coin">🪙 ${(w.coins || 0).toLocaleString()}</span><button class="ab-x" data-x>✕</button></div>
         <div class="ab-tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${this.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
-        <div class="ab-body">${body}</div>${this.msg ? `<div class="ab-msg">${this.msg}</div>` : ""}</div>${this.det ? this.detHTML() : ""}`;
+        <div class="ab-body">${body}</div>${this.msg ? `<div class="ab-msg">${this.msg}</div>` : ""}</div>${this.res ? this.revealHTML(q, T) : ""}${this.det ? this.detHTML() : ""}`;
+      this.flash = 0; this.lastFlip = -1;
     },
     /* 🔍 선수 자세히: 3D 그림 · 능력치 (기본 + 스킬) · 공 종류 · 스킬 */
     detHTML(){ const [id, lv] = this.det, c0 = BY[id]; if (!c0) return ""; const c = stat(c0, +lv || 0), R = c0.r < 0 ? {n: "새싹", s: "🌱", c: "#8ce99a", g: "#2b8a3e"} : RAR[c0.r];
@@ -259,6 +273,20 @@ const ABC = (() => {
           <h4>✨ 스킬 · 특성 <small>강화 +3부터 등급이 한 칸 올라가요</small></h4>
           ${(c.sk || []).map(s => { const d = SK[s.k]; return `<div class="ab-skd g${s.g}"><span class="ab-ske">${d.e}</span><div><b>${esc(s.nm || d.n)}</b> <i class="g${s.g}">${GN[s.g]}</i><p>${d.d(skv(s))}${d.w ? " · 🔔 그때만 켜져요" : " · 늘 켜져 있어요"}</p></div></div>`; }).join("") || "<p>스킬이 없어요</p>"}
         </div></div></div>`; },
+    /* 🎴 카드 뒤집기: 뒷면이 빛나는 색 = 등급 힌트! 톡 눌러 한 장씩, 또는 모두 열기 */
+    revealHTML(q, T){
+      const R = this.res, F = this.flipped || new Set(), all = F.size >= R.length, best = Math.max(...R.map(x => BY[x.id].r));
+      const cards = R.map((x, i) => { const c = BY[x.id]; if (!F.has(i)) return `<button class="ab-back r${c.r}" data-flip="${i}" style="animation-delay:${i*.06}s"><span>⚾</span><small>톡!</small></button>`;
+        return cardHTML(c, {lv: x.lv, isNew: x.isNew, cls: (i === this.lastFlip ? "flip" : "") + (x.isNew ? "" : " dup"), data: x.isNew ? "" : ` data-dup="강화 +${x.lv}"`}); }).join("");
+      let foot = `<button class="ab-btn p big" data-flipall>✨ 모두 열기</button>`;
+      if (all){ const nN = R.filter(x => x.isNew).length, nU = R.length - nN, UP = upgrades(q, T), L = Object.keys(UP), [k, n] = this.last || ["all", 1], cost = +n === 10 ? COST10 : COST1;
+        foot = `<div class="ab-sum"><span>🆕 새 선수 <b>${nN}</b></span><span>🔁 강화 <b>${nU}</b></span>${best >= 2 ? `<span class="hot">${RAR[best].s} ${RAR[best].n} 등장!</span>` : ""}</div>
+          ${L.length ? `<div class="ab-upl">⬆ 팀이 더 세져요! ${L.map(p => `<span>${PS[p]} ${T[p].ovr} → <b>${UP[p].ovr}</b> ${esc(UP[p].n)}</span>`).join("")}</div>` : ""}
+          <div class="ab-row">${L.length ? `<button class="ab-btn p big" data-upall>⚡ 더 센 선수로 바로 넣기</button>` : ""}
+            <button class="ab-btn" data-again ${(walletOf(this.sid).coins || 0) < cost || this.busy ? "disabled" : ""}>🎁 한 번 더 (🪙 ${cost})</button>
+            <button class="ab-btn" data-tab="team">📋 내 팀 보기</button><button class="ab-btn" data-res-x>닫기</button></div>`; }
+      return `<div class="ab-rev best${best}${this.flash ? " boom" + this.flash : ""}"><div class="ab-rays"></div><div class="ab-rbox"><h3>${all ? "🎉 새 카드를 받았어요!" : "🎴 카드를 톡 눌러 뒤집어요"}</h3>
+        <div class="ab-rgrid n${R.length}">${cards}</div><div class="ab-rft">${foot}</div></div></div>`; },
     pickList(q){ const p = this.pick, cur = team(q)[p];
       const L = Object.keys(q.c).filter(id => BY[id] && q.c[id] > 0 && canPlay(BY[id], p)).map(id => BY[id]).sort((a, b) => (b.pos === p) - (a.pos === p) || stat(b, lvOf(q, b.id)).ovr - stat(a, lvOf(q, a.id)).ovr);
       return `<div class="ab-pick"><h4>${PN[p]} 자리에 넣을 선수 <small>${L.length ? "카드를 눌러요" : "아직 이 자리 카드가 없어요 · 🎁 뽑기에서 모아요!"}</small></h4>
@@ -271,15 +299,21 @@ const ABC = (() => {
       if (t.id === "abShop" || t.closest("[data-x]")) return this.close();
       const tb = t.closest("[data-tab]"); if (tb){ this.tab = tb.dataset.tab; this.res = null; this.pick = null; this.msg = ""; return this.paint(); }
       if (t.closest("[data-res-x]")){ this.res = null; return this.paint(); }
+      const fp = t.closest("[data-flip]"); if (fp && this.res){ const i = +fp.dataset.flip, r = BY[this.res[i].id].r; this.flipped.add(i); this.lastFlip = i; this.flash = r >= 2 ? r : 0; this.flipTone(r); return this.paint(); }
+      if (t.closest("[data-flipall]") && this.res){ const best = Math.max(...this.res.map(x => BY[x.id].r)); this.res.forEach((x, i) => this.flipped.add(i)); this.flash = best >= 2 ? best : 0; this.fanfare(best); return this.paint(); }
       const fl = t.closest("[data-flt]"); if (fl){ this.flt = fl.dataset.flt; return this.paint(); }
       const sl = t.closest("[data-slot]"); if (sl){ this.pick = this.pick === sl.dataset.slot ? null : sl.dataset.slot; return this.paint(); }
       if (this.busy) return;
       const run = async (f, ok) => { this.busy = true; this.msg = "⏳ 잠깐만요…"; this.paint(); try { const r = await f(); this.msg = ok ? ok(r) : ""; } catch(er){ this.msg = "⚠️ " + (er.message || er); } this.busy = false; this.paint(); };
-      const pl = t.closest("[data-pull]"); if (pl){ const [k, n] = pl.dataset.pull.split(":");
-        return run(async () => { const r = await pull(this.sid, k, +n); this.res = r; const best = Math.max(...r.map(x => BY[x.id].r)); this.fanfare(best); return r; }, r => { const b = Math.max(...r.map(x => BY[x.id].r)); return b >= 3 ? "🌈 우와! ⭐⭐⭐⭐ 전설 카드!!" : b >= 2 ? "✨ ⭐⭐⭐ 영웅 카드가 나왔어요!" : "🎉 카드를 받았어요!"; }); }
+      const ag = t.closest("[data-again]"), pl = t.closest("[data-pull]"); if (pl || ag){ const [k, n] = pl ? pl.dataset.pull.split(":") : this.last;
+        this.last = [k, n]; this.res = null;
+        return run(async () => { const r = await pull(this.sid, k, +n); this.res = r; this.flipped = new Set(); tone(330, 660, .25, "triangle", .08); return r; }, () => ""); }
+      if (t.closest("[data-upall]")){ const q = of(this.sid), UP = upgrades(q, teamCards(team(q), q));
+        return run(async () => { for (const p of Object.keys(UP)) await setPos(this.sid, p, UP[p].id); this.res = null; this.tab = "team"; }, () => "⚡ 더 센 선수로 바꿨어요!"); }
       const pu = t.closest("[data-put]"); if (pu){ const [p, id] = pu.dataset.put.split(":"); return run(() => setPos(this.sid, p, id || null).then(() => { this.pick = null; }), () => "✅ 바꿨어요!"); }
       if (t.closest("[data-auto]")) return run(() => auto(this.sid), () => "⚡ 가장 센 팀으로 짰어요!");
     },
+    flipTone(r){ try { if (r >= 3){ this.fanfare(3); } else if (r >= 2) this.fanfare(2); else if (r >= 1) tone(880, 1175, .1, "triangle", .09); else tone(660, 880, .07, "sine", .07); } catch(e){} },
     fanfare(r){ try { if (r >= 3){ [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, k) => tone(f, f, .16, "triangle", .12, k*.08)); } else if (r >= 2) [659, 880, 1175, 1568].forEach((f, k) => tone(f, f, .12, "triangle", .11, k*.07)); else tone(880, 1320, .12, "triangle", .1); } catch(e){} },
     css(){ if ($("#abCss")) return; const s = document.createElement("style"); s.id = "abCss"; s.textContent = `
 #abShop{position:fixed;inset:0;z-index:9000;background:rgba(8,6,24,.78);display:flex;align-items:center;justify-content:center;padding:12px;font-family:"Gowun Dodum",sans-serif}
@@ -290,11 +324,56 @@ const ABC = (() => {
 .ab-x{font:22px "Jua";background:none;border:0;color:#fff;cursor:pointer;padding:4px 10px}
 .ab-tabs{display:flex;gap:6px;margin:12px 0}.ab-tabs button,.ab-flt button{font:18px "Jua";border:0;border-radius:12px;padding:8px 16px;background:rgba(255,255,255,.08);color:#dbe4ff;cursor:pointer}
 .ab-tabs button.on,.ab-flt button.on{background:#4c6ef5;color:#fff}
-.ab-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.ab-pack{background:linear-gradient(160deg,#283d6b,#172446);border-radius:18px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:8px;border:1px solid rgba(116,143,252,.4)}
-.ab-pe{font-size:54px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}.ab-pack b{font:22px "Jua"}.ab-pack>small{color:#a5b4fc}
 .ab-buy,.ab-btn{font:19px "Jua";border:0;border-radius:14px;padding:10px;cursor:pointer;background:#364fc7;color:#fff}.ab-buy.p,.ab-btn.p{background:linear-gradient(135deg,#f59f00,#e8590c)}
-.ab-buy small{display:block;font:13px "Gowun Dodum";opacity:.9}.ab-buy:disabled{opacity:.4;cursor:default}
+/* 🎰 뽑기 가게 (2026.11.30) */
+.ab-hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:linear-gradient(90deg,rgba(105,219,124,.16),rgba(105,219,124,.04));border:1px solid rgba(105,219,124,.45);border-radius:14px;padding:9px 14px;margin-bottom:12px;font-size:15px}
+.ab-hint span{font:14px "Jua";background:rgba(140,233,154,.22);border-radius:8px;padding:1px 8px}.ab-hint em{font-style:normal;color:#ffe066}.ab-hint.ok{background:rgba(255,212,59,.1);border-color:rgba(255,212,59,.45)}
+.ab-hint.up{background:linear-gradient(90deg,rgba(255,212,59,.2),rgba(255,212,59,.04));border-color:#ffd43b;color:#fff3bf}
+.ab-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ab-pack{position:relative;display:flex;flex-direction:column;gap:10px;border-radius:22px;padding:10px;background:#111a33;border:1px solid rgba(255,255,255,.1);transition:transform .18s}
+.ab-pack:hover{transform:translateY(-3px)}.ab-pack.rec{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.35),0 10px 30px rgba(255,212,59,.18)}
+.ab-rec{position:absolute;right:12px;top:-10px;z-index:2;font:14px "Jua";background:#ffd43b;color:#3b2a00;border-radius:99px;padding:3px 10px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.ab-foil{position:relative;overflow:hidden;border-radius:16px;padding:18px 12px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:var(--pk);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 0 -40px 60px rgba(0,0,0,.25)}
+.k-all .ab-foil{--pk:linear-gradient(150deg,#ff6b9d,#845ef7 55%,#4c6ef5)}.k-pit .ab-foil{--pk:linear-gradient(150deg,#ff922b,#f03e3e 60%,#a61e4d)}.k-bat .ab-foil{--pk:linear-gradient(150deg,#38d9a9,#1c7ed6 60%,#364fc7)}
+.ab-foil::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.09) 0 10deg,transparent 10deg 20deg);animation:abSpin 18s linear infinite}
+.ab-foil::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.4) 48%,transparent 60%);animation:abShine 3.4s infinite}
+@keyframes abSpin{to{transform:rotate(360deg)}}
+.ab-foil>*{position:relative;z-index:1}.ab-pe{font-size:64px;line-height:1.05;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:abBob 2.4s ease-in-out infinite}
+@keyframes abBob{50%{transform:translateY(-5px) rotate(-4deg)}}
+.ab-foil b{font:26px "Jua";text-shadow:0 2px 4px rgba(0,0,0,.4)}.ab-foil i{font-style:normal;font-size:13px;opacity:.95}
+.ab-gotb{position:relative;width:100%;height:20px;margin-top:6px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}.ab-gotb s{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffe066,#fff);opacity:.8}
+.ab-gotb em{position:absolute;inset:0;display:grid;place-items:center;font:12.5px "Jua";font-style:normal;color:#1b1b2f;mix-blend-mode:normal;text-shadow:0 0 3px rgba(255,255,255,.8)}
+.ab-buys{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.ab-buy{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.ab-buy span{font-size:15px;opacity:.95}
+.ab-buy small{display:block;font:11.5px "Gowun Dodum";opacity:.9;margin-top:2px}.ab-buy:disabled,.ab-btn:disabled{opacity:.4;cursor:default;filter:grayscale(.5)}
+.ab-buy:not(:disabled):active,.ab-btn:not(:disabled):active{transform:scale(.96)}
+.ab-odds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 2px}.ab-odds span{font:14px "Jua";border:1px solid var(--rc,#748ffc);color:var(--rc,#dbe4ff);border-radius:99px;padding:3px 11px;background:rgba(0,0,0,.25)}
+.ab-odds span b{margin-right:4px;font-size:11px}.ab-odds .up{color:#b2f2bb;border-color:#51cf66}
+/* 🎴 카드 뒤집기 */
+.ab-rev{position:fixed;inset:0;z-index:9050;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(circle at 50% 45%,#2b2160,#07061a 70%);overflow:hidden}
+.ab-rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,255,255,.05) 0 8deg,transparent 8deg 16deg);animation:abSpin 30s linear infinite;pointer-events:none}
+.ab-rev.best2 .ab-rays{background:repeating-conic-gradient(rgba(177,151,252,.12) 0 8deg,transparent 8deg 16deg)}.ab-rev.best3 .ab-rays{background:repeating-conic-gradient(rgba(255,212,59,.16) 0 8deg,transparent 8deg 16deg)}
+.ab-rev.boom2::after,.ab-rev.boom3::after{content:"";position:absolute;inset:0;pointer-events:none;animation:abBoom .9s ease-out both}
+.ab-rev.boom2::after{background:radial-gradient(circle,rgba(177,151,252,.75),transparent 60%)}.ab-rev.boom3::after{background:radial-gradient(circle,rgba(255,236,153,.95),rgba(255,140,200,.4) 40%,transparent 70%)}
+@keyframes abBoom{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+.ab-rbox{position:relative;width:min(1000px,100%);max-height:100%;overflow:auto;text-align:center;color:#fff}.ab-rbox h3{font:30px "Jua";margin:4px 0 14px;text-shadow:0 3px 8px rgba(0,0,0,.5)}
+.ab-rgrid{display:grid;grid-template-columns:repeat(5,minmax(0,170px));gap:12px;justify-content:center}.ab-rgrid.n1{grid-template-columns:minmax(0,220px)}
+.ab-back{position:relative;aspect-ratio:.68;border-radius:16px;border:3px solid var(--bc);cursor:pointer;color:#fff;background:radial-gradient(circle at 50% 40%,#2a3a74,#0b1230 75%);box-shadow:0 0 22px var(--bg),0 8px 18px rgba(0,0,0,.5);animation:abDeal .45s both,abPulse 1.4s ease-in-out infinite;overflow:hidden;padding:0}
+.ab-back span{font-size:54px;display:block;filter:drop-shadow(0 0 10px var(--bc))}.ab-back small{font:18px "Jua";opacity:.85}
+.ab-back::after{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.18);border-radius:11px}
+.ab-back.r0{--bc:#adb5bd;--bg:rgba(173,181,189,.25)}.ab-back.r1{--bc:#4dabf7;--bg:rgba(77,171,247,.5)}.ab-back.r2{--bc:#b197fc;--bg:rgba(177,151,252,.75)}.ab-back.r3{--bc:#ffd43b;--bg:rgba(255,212,59,.95);background:radial-gradient(circle at 50% 40%,#7a4b00,#1d1000 75%)}
+.ab-back:hover{transform:translateY(-4px) scale(1.03)}
+@keyframes abDeal{0%{opacity:0;transform:translateY(40px) scale(.7) rotate(-6deg)}100%{opacity:1;transform:none}}
+@keyframes abPulse{50%{box-shadow:0 0 34px var(--bg),0 8px 18px rgba(0,0,0,.5)}}
+.ab-rgrid .abc{animation:none}.ab-rgrid .abc.flip{animation:abFlip .55s both}.ab-rgrid .abc-new{top:34px;bottom:auto}.abc.dup::before{content:attr(data-dup);position:absolute;left:6px;top:34px;z-index:2;background:#2f9e44;font:12px "Jua";padding:1px 8px;border-radius:8px}
+.ab-rft{margin-top:16px}.ab-btn.big{font-size:22px;padding:12px 26px;box-shadow:0 6px 18px rgba(232,89,12,.45)}
+.ab-sum{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font:19px "Jua"}.ab-sum span{background:rgba(255,255,255,.08);border-radius:99px;padding:5px 14px}.ab-sum b{color:#ffe066;font-size:22px}.ab-sum .hot{background:linear-gradient(90deg,#f59f00,#e64980)}
+.ab-upl{margin:10px auto 0;max-width:720px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:15px;color:#fff3bf}.ab-upl span{background:rgba(255,212,59,.14);border:1px solid rgba(255,212,59,.5);border-radius:10px;padding:3px 10px}.ab-upl b{color:#69db7c}
+.ab-slot.can{border-color:#ffd43b;animation:abCan 1.2s ease-in-out infinite}@keyframes abCan{50%{box-shadow:0 0 16px rgba(255,212,59,.9)}}
+.ab-upb{position:absolute;right:-8px;top:-10px;font:12px "Jua";font-style:normal;background:#ffd43b;color:#3b2a00;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.ab-sp{display:block;height:44px}.ab-sp .abc-img{width:50px;height:50px;margin:-4px auto -2px}.ab-sp .abc-e{font-size:34px;line-height:1.2}
+@media (max-width:760px){.ab-rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ab-rgrid.n1{grid-template-columns:minmax(0,200px)}.ab-rbox h3{font-size:22px}.ab-back span{font-size:38px}
+  .ab-sp{height:30px}.ab-sp .abc-img{width:34px;height:34px}.ab-sp .abc-e{font-size:22px}.ab-foil{padding:12px 10px}.ab-pe{font-size:48px}}
 .ab-prob{font-size:14px;color:#a5b4fc;margin:12px 2px}.ab-msg{margin-top:10px;font:18px "Jua";color:#ffe066;text-align:center}
 .ab-res{margin-top:10px;background:rgba(255,255,255,.05);border-radius:18px;padding:12px}.ab-res h3{margin:0 0 8px;font:22px "Jua"}
 .ab-row{display:flex;gap:8px;justify-content:center;margin-top:10px}

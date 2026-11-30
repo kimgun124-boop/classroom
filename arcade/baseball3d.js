@@ -414,9 +414,10 @@ const BB3D = {
     });
     this.CH.forEach((G, k) => { if (!seen.has(k)) G.visible = false; });
     // 공
-    if (o.ball){ this.ball.visible = this.bshadow.visible = true; this.ball.position.copy(this.V3(...o.ball)); this.ball.rotation.x += .4; this.bshadow.position.copy(this.V3(o.ball[0], .02, o.ball[2])); }
+    const bs = o.ballS || 1;   // 공 크기 (수비 장면은 멀리서 보니까 크게 · 2026.11.30)
+    if (o.ball){ this.ball.visible = this.bshadow.visible = true; this.ball.scale.setScalar(bs); this.bshadow.scale.setScalar(bs); this.ball.position.copy(this.V3(...o.ball)); this.ball.rotation.x += .4; this.bshadow.position.copy(this.V3(o.ball[0], .02, o.ball[2])); }
     else this.ball.visible = this.bshadow.visible = false;
-    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p) m.position.copy(this.V3(...p)); });
+    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p){ m.position.copy(this.V3(...p)); m.scale.setScalar(bs*(1 - i*.15)); } });
     if (o.board) this.board(o.board);
     const t0 = performance.now(); R.render(S, C); const dt = performance.now() - t0; this.slow = dt > 22 ? this.slow + 1 : Math.max(0, this.slow - 1);
     if (this.slow > 240 && window.NG){ NG.no3d = true; console.warn("[3D 야구] 기기가 느려서 예전 그림으로 바꿔요"); }   // 너무 느린 기기는 예전 그림으로
