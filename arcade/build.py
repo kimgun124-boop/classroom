@@ -236,9 +236,9 @@ def avp(a, b):
 avp('const avatarOf = sid => { const a = (S.avatars||{})[sid]; return a && a.on !== false ? a : null; };',
     'const avatarOf = sid => (typeof avOf === "function" ? avOf(sid) : null);')
 avp('g += BG[a.bg || "sky"] || BG.sky;',
-    'g += (window.AVX && AVX.bg(a, id)) || BG[a.bg || "sky"] || BG.sky;\n    if (window.AVX) g += AVX.under(a, id);')
+    'g += (window.AVX && AVX.bg(a, id)) || BG[a.bg || "sky"] || BG.sky;\n    if (window.AVX) g += AVX.under(a, id);\n    const gB0 = g.length;')
 avp('if (a.tacc && a.tacc !== "none") g += TA[a.tacc] || "";',
-    'if (a.tacc && a.tacc !== "none") g += TA[a.tacc] || "";\n    if (window.AVX) g += AVX.over(a, id);')
+    'if (a.tacc && a.tacc !== "none") g += TA[a.tacc] || "";\n    if (window.AVX){ const wh = AVX.whole && AVX.whole(a, id); if (wh) g = g.slice(0, gB0) + wh; g += AVX.over(a, id); }')
 avp('const frame = FR[fr] || FR.basic;', 'const frame = (window.AVX && AVX.frame(a, id)) || FR[fr] || FR.basic;')
 avp('return `<svg class="avs" viewBox=', 'return `<svg class="avs" xmlns="http://www.w3.org/2000/svg" viewBox=')
 
@@ -251,7 +251,7 @@ for k, v in {
     "/*{{CORE_JS}}*/": rd("core.js"),
     "/*{{AV_JS}}*/": av_js + "\n" + rd("avatar.js"),
     "/*{{GAME_JS}}*/": game_js,
-    "/*{{NEW_JS}}*/": rd("games.js") + "\n" + rd("net.js") + "\n" + rd("lobby.js") + "\n" + rd("gift.js") + "\n" + rd("games2.js") + "\n" + rd("color.js") + "\n" + rd("games3.js") + "\n" + rd("warrior.js") + "\n" + rd("games4.js") + "\n" + rd("games5.js") + "\n" + rd("qdgear.js") + "\n" + rd("bsgear.js") + "\n" + rd("school.js") + "\n" + rd("gens.js") + "\n" + rd("coop.js") + "\n" + rd("games6.js") + "\n" + rd("games7.js") + "\n" + rd("rdart.js") + "\n" + rd("rdworld.js") + "\n" + rd("rdshop.js") + "\n" + rd("vkey.js") + "\n" + rd("praise.js") + "\n" + rd("rhythm.js") + "\n" + rd("social.js") + "\n" + rd("ingame.js") + "\n" + rd("board.js") + "\n" + rd("board2.js") + "\n" + rd("yut4.js") + "\n" + rd("abcards.js") + "\n" + rd("baseball.js") + "\n" + rd("baseball3d.js") + "\n" + rd("chess3d.js") + "\n" + rd("marble3d.js") + "\n" + rd("bg.js") + "\n" + rd("bgames1.js") + "\n" + rd("bgames2.js") + "\n" + rd("bgames3.js") + "\n" + rd("bgames4.js") + "\n" + rd("bgames5.js") + "\n" + rd("voice.js") + "\n" + rd("patchnotes.js"),
+    "/*{{NEW_JS}}*/": rd("games.js") + "\n" + rd("net.js") + "\n" + rd("lobby.js") + "\n" + rd("gift.js") + "\n" + rd("games2.js") + "\n" + rd("color.js") + "\n" + rd("games3.js") + "\n" + rd("warrior.js") + "\n" + rd("games4.js") + "\n" + rd("games5.js") + "\n" + rd("qdgear.js") + "\n" + rd("bsgear.js") + "\n" + rd("school.js") + "\n" + rd("gens.js") + "\n" + rd("coop.js") + "\n" + rd("games6.js") + "\n" + rd("games7.js") + "\n" + rd("rdart.js") + "\n" + rd("rdworld.js") + "\n" + rd("rdshop.js") + "\n" + rd("vkey.js") + "\n" + rd("praise.js") + "\n" + rd("rhythm.js") + "\n" + rd("social.js") + "\n" + rd("ingame.js") + "\n" + rd("board.js") + "\n" + rd("board2.js") + "\n" + rd("yut4.js") + "\n" + rd("abcards.js") + "\n" + rd("baseball.js") + "\n" + rd("ableague.js") + "\n" + rd("baseball3d.js") + "\n" + rd("chess3d.js") + "\n" + rd("marble3d.js") + "\n" + rd("bg.js") + "\n" + rd("bgames1.js") + "\n" + rd("bgames2.js") + "\n" + rd("bgames3.js") + "\n" + rd("bgames4.js") + "\n" + rd("bgames5.js") + "\n" + rd("voice.js") + "\n" + rd("patchnotes.js"),
 }.items():
     assert out.count(k) == 1, k
     out = out.replace(k, v)

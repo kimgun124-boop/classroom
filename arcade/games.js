@@ -156,6 +156,7 @@ const NG = {
   /* 둘이 하는 게임 끝 */
   win(w, scoreTxt){
     if (this.ended) return; this.ended = true;
+    if (this.opt.lg && window.ABL){ (w === 0 ? SFX.rec : SFX.over)(); $("#ngOver").innerHTML = ABL.finish(w, scoreTxt); $("#ngOver").hidden = false; return; }   // 🏆 리그 경기
     const W = this.sids[w], L = this.sids[1 - w], cpu = this.opt.cpu, cpuWon = cpu && w === 1;
     const cn = ARC.duel(this.gid, W, L, cpu) || {w: 0, l: 0};
     (cpuWon ? SFX.over : SFX.rec)();
@@ -166,7 +167,8 @@ const NG = {
   }
 };
 $("#ngOver").addEventListener("click", e => { const b = e.target.closest("[data-ng]"); if (!b) return; if (b.dataset.ng === "again") NG.again(); else NG.close(); });
-$("#ngClose").onclick = () => { if (NG.cur && NG.cur.full && !NG.ended && !NG.cur.spec && !confirm("게임을 그만하고 나갈까요?")) return; NG.close(); };   // 📱 꽉 찬 화면에선 ✕가 판 위에 있어서 잘못 눌러도 바로 나가지 않게
+$("#ngClose").onclick = () => { if (NG.cur && NG.opt && NG.opt.lg && !NG.ended){ if (!confirm("🏆 리그 경기 중이에요! 지금 나가면 기권패가 돼요. 그래도 나갈까요?")) return; NG.close(); return; }
+  if (NG.cur && NG.cur.full && !NG.ended && !NG.cur.spec && !confirm("게임을 그만하고 나갈까요?")) return; NG.close(); };   // 📱 꽉 찬 화면에선 ✕가 판 위에 있어서 잘못 눌러도 바로 나가지 않게
 /* ⌨️ 채팅 글자를 칠 때 화면 키보드가 올라오면 창 크기가 바뀌어요 → 그때마다 게임판을 다시 짜면 버벅이고 글자 칸이 흔들려서
    글자 칸에 있는 동안은 게임판을 그대로 두고, 글자 칸에서 나오면 한 번만 맞춰요 */
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable); };
@@ -190,7 +192,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (fitLater && !
       const m = [...document.querySelectorAll(".arc-modal")].filter(x => !x.hidden).pop();
       if (m){ if (m.id === "mdRdBook" && typeof RDB !== "undefined") RDB.close(); else m.hidden = true; return; }
       if (c.key && c.key("Escape", true, e)) return;
-      if (!NG.ended && !confirm("게임을 그만하고 나갈까요?")) return;
+      if (!NG.ended && !confirm(NG.opt && NG.opt.lg ? "🏆 리그 경기 중이에요! 지금 나가면 기권패가 돼요. 그래도 나갈까요?" : "게임을 그만하고 나갈까요?")) return;
       NG.close(); return; }
     if (NG.ended){ if (e.code === "Enter" || e.code === "Space"){ e.preventDefault(); NG.again(); } return; }
     if (c.key && c.key(e.code, true, e)) e.preventDefault(); });

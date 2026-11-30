@@ -423,6 +423,6 @@ const ABC = (() => {
 @media (max-width:760px){.ab-packs{grid-template-columns:1fr}.ab-team{grid-template-columns:1fr}.ab-field{aspect-ratio:.92}.ab-slot{width:72px;padding:2px 2px 3px;border-radius:10px}.ab-slot span{font-size:22px}.ab-slot b{font-size:11px}.ab-slot small{font-size:9px}.ab-tabs button{font-size:15px;padding:7px 10px;white-space:nowrap}.ab-box{padding:12px}.ab-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.ab-hd h2{font-size:21px}}`;
       document.head.appendChild(s); }
   };
-  return {SK, GN, GC, skv, POS, PN, PS, PT, RAR, ALL, BY, ST, stat, team, teamCards, order, power, cpuTeam, of, lvOf, canPlay, cardHTML, UI, COST1, COST10};
+  return {pic: picHTML, SK, GN, GC, skv, POS, PN, PS, PT, RAR, ALL, BY, ST, stat, team, teamCards, order, power, cpuTeam, of, lvOf, canPlay, cardHTML, UI, COST1, COST10};
 })();
 window.ABC = ABC;

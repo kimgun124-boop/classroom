@@ -729,7 +729,10 @@ const ARC = {
     Object.assign(BDH, window.BD2_HELP || {}, {ab: "🎯 투수: 공 종류 → 던질 곳 톡 → 링이 작을 때 ⚾ 던지기 · 🏏 타자: 공이 홈에 닿을 때 칠 곳을 톡! (키보드: 방향키·1~4·스페이스)"});
     { let sb = $("#duAb"); if (!sb){ sb = document.createElement("button"); sb.id = "duAb"; sb.className = "arc-btn p"; sb.style.cssText = "width:100%;margin:6px 0 10px;font-size:19px"; $("#duHelp").before(sb); }
       sb.hidden = gid !== "ab"; sb.innerHTML = `🃏 선수 카드 뽑기 · 📋 내 팀 만들기 <small style="display:block;font-size:13px;opacity:.85">코인으로 동물 선수를 뽑아 포지션마다 넣어요</small>`;
-      sb.onclick = () => { this.modal("#mdDuel", false); ABC.UI.onClose = () => this.duelMenu(gid); ABC.UI.open(sidOf(me), "gacha"); }; }
+      sb.onclick = () => { this.modal("#mdDuel", false); ABC.UI.onClose = () => this.duelMenu(gid); ABC.UI.open(sidOf(me), "gacha"); };
+      let lb = $("#duAbL"); if (!lb){ lb = document.createElement("button"); lb.id = "duAbL"; lb.className = "arc-btn"; lb.style.cssText = "width:100%;margin:0 0 10px;font-size:19px;background:linear-gradient(180deg,#ffd43b,#f59f00);color:#3b2a00"; sb.after(lb); }
+      lb.hidden = gid !== "ab" || !window.ABL; lb.innerHTML = `🏆 리그전 <small style="display:block;font-size:13px;opacity:.85">우리 반 친구 팀들과 시즌 → 우승하면 동물 투수 아바타!</small>`;
+      lb.onclick = () => { this.modal("#mdDuel", false); ABL.open("lg"); }; }
     $("#duHelp").textContent = BDH[gid] ? BDH[gid] : gid === "vb" ? "태블릿에서는 화면 양쪽 아래 버튼으로 움직여요 (키보드: 1P W·A·D·F / 2P 방향키·Enter)" : gid === "ah" ? "자기 쪽 화면을 손가락으로 끌어서 말렛을 움직여요" : "자기 쪽 화면을 손가락으로 위아래로 끌어요 (키보드: 1P W·S / 2P ↑·↓)";
     $$("#duLv button").forEach(b => b.classList.toggle("on", +b.dataset.v === lv));
     $("#duLv").onclick = e => { const b = e.target.closest("button"); if (b){ lv = +b.dataset.v; $$("#duLv button").forEach(x => x.classList.toggle("on", x === b)); } };

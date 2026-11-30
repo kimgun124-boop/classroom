@@ -1,0 +1,338 @@
+/* =====================================================================
+   🏆 동물 프로야구 리그전 (2026.11.30)
+   - 내 팀 + 우리 반 친구 5팀(친구가 만든 카드 팀 그대로 · 🤖 컴퓨터가 조종)이 한 시즌을 치러요
+   - 정규 시즌 5경기(모두와 한 번씩) → 상위 4팀 준결승 → 결승
+   - 다른 팀끼리 경기는 내 경기가 끝날 때 결과가 나와요(팀 전력으로 계산)
+   - 리그 3단계: 🌱 루키 · ⚾ 프로 · 👑 레전드 (어려울수록 상대 선수가 강화되고 컴퓨터가 똑똑해져요 · 상도 커요)
+   - 우승하면: 🪙 코인 + 🎟️ 아바타 뽑기권 → ⚾ 동물 투수 아바타(내 얼굴 대신 동물 투수가 돼요)
+   - 리그 포인트: 이길 때마다 +3 · 준결승 +3 · 준우승 +8 · 우승 +20 (레전드일수록 더) → 👑 명예의 전당
+   - 경기 중에 나가면 기권패 (시작 전에 알려 줘요)
+   - 저장: 학생 지갑의 abl 칸 (Store.putFields)
+   ===================================================================== */
+const ABL = (() => {
+  const LV = [
+    {n: "루키 리그", e: "🌱", ai: 0, bump: 0, coin: 300, rmax: 1, c: "#69db7c", pt: 1, d: "처음 하는 친구 · 상대 컴퓨터가 순해요"},
+    {n: "프로 리그", e: "⚾", ai: 1, bump: 1, coin: 500, rmax: 2, c: "#4dabf7", pt: 1.5, d: "상대 선수 +1 강화 · 컴퓨터가 보통"},
+    {n: "레전드 리그", e: "👑", ai: 2, bump: 3, coin: 800, rmax: 3, c: "#ffd43b", pt: 2, d: "상대 선수 +3 강화 · 컴퓨터가 아주 똑똑해요"}];
+  const RN = ["일반", "고급", "희귀", "전설"];
+  const COLS = ["#1c7ed6", "#e03131", "#2f9e44", "#f08c00", "#7048e8", "#212529", "#d6336c", "#0c8599"];
+  const CPU = [["🦖", "공룡 랜드"], ["🐉", "드래곤 시티"], ["🦅", "독수리 산맥"], ["🐳", "고래 바다"], ["🦁", "사바나 킹즈"], ["🐼", "대나무 숲"]];
+  const ROUNDS = 5;
+  const me = () => ARC.me, mySid = () => sidOf(ARC.me);
+  const of = sid => { const q = JSON.parse(JSON.stringify(walletOf(sid).abl || {})); q.ch = q.ch || 0; q.pt = q.pt || 0; q.av = q.av || {}; q.tk = q.tk || []; q.hist = q.hist || []; return q; };
+  const save = (sid, q) => Store.putFields(sid, {abl: q});
+
+  /* 6팀이 한 번씩 만나는 대진 (0번 = 나, 늘 첫 칸) */
+  function rr(n){ const a = [...Array(n).keys()], R = []; for (let r = 0; r < n - 1; r++){ const P = []; for (let i = 0; i < n/2; i++) P.push([a[i], a[n - 1 - i]]); R.push(P); a.splice(1, 0, a.pop()); } return R; }
+
+  /* 팀 i의 카드 묶음 (상대는 리그 단계만큼 강화) */
+  function teamQ(s, i){
+    const t = s.T[i]; let q;
+    if (t.k === "me") return ABC.of(mySid());
+    // 🤖 빈자리 컴퓨터 팀은 반 친구 팀 정도로 (너무 세지 않게)
+    if (t.k === "kid") q = ABC.of(sidOf(t.no)); else q = ABC.cpuTeam([0, t.seed % 2, 1 + t.seed % 2][s.lv], t.seed);
+    const L = ABC.team(q), b = t.k === "kid" ? LV[s.lv].bump : [0, 0, 1][s.lv]; q = {c: Object.assign({}, q.c), l: Object.assign({}, L)};
+    Object.values(L).forEach(id => { if (ABC.BY[id] && ABC.BY[id].r >= 0) q.c[id] = Math.min(6, Math.max(1, q.c[id] || 1) + b); });
+    return q;
+  }
+  const powerOf = q => { const L = ABC.team(q); return ABC.power(ABC.teamCards(L, q)); };
+  const nameOf = (s, i) => { const t = s.T[i]; return t.k === "me" ? `${who(me())} (나)` : t.k === "kid" ? `${who(t.no)} 팀` : `${t.e} ${t.nm}`; };
+  const aceOf = (s, i) => { const q = teamQ(s, i), L = ABC.team(q); return ABC.BY[L.P] || ABC.ST.P; };
+  const pic = c => (ABC.pic ? ABC.pic(c) : `<span class="abc-e">${c.e}</span>`);
+
+  /* 순위표 */
+  function table(s){
+    const R = s.T.map((t, i) => ({i, w: 0, l: 0, rs: 0, ra: 0}));
+    for (let r = 0; r < ROUNDS; r++) s.R[r].forEach(([a, b], k) => { const x = s.res[`r${r}-${k}`]; if (!x) return;
+      R[a].rs += x[0]; R[a].ra += x[1]; R[b].rs += x[1]; R[b].ra += x[0]; if (x[2]){ R[a].w++; R[b].l++; } else { R[b].w++; R[a].l++; } });
+    return R.sort((p, q) => q.w - p.w || (q.rs - q.ra) - (p.rs - p.ra) || q.rs - p.rs || p.i - q.i);
+  }
+  /* 컴퓨터끼리 경기: 전력 차이로 이길 확률 */
+  function sim(s, a, b){
+    const pa = s.P[a], pb = s.P[b], p = 1/(1 + Math.exp(-(pa - pb)/4)), aw = Math.random() < p;
+    const lo = Math.floor(Math.random()*4), hi = lo + 1 + Math.floor(Math.random()*4);
+    return aw ? [hi, lo, 1] : [lo, hi, 0];
+  }
+  /* 지금 내 경기: [상대, 결과 칸 이름, 단계 이름] */
+  function myMatch(s){
+    if (s.ph === "reg") return {o: s.R[s.rd][0][1], key: `r${s.rd}-0`, st: `정규 시즌 ${s.rd + 1}라운드`};
+    if (s.ph === "semi"){ const P = s.semi.find(p => p.includes(0)); return P ? {o: P[0] === 0 ? P[1] : P[0], key: `s${s.semi.indexOf(P)}`, st: "🔥 준결승"} : null; }
+    if (s.ph === "final" && s.fin.includes(0)) return {o: s.fin[0] === 0 ? s.fin[1] : s.fin[0], key: "f", st: "🏆 결승전"};
+    return null;
+  }
+  /* 내 경기 결과를 넣고 다음 단계로 */
+  function advance(s, mine){
+    const m = myMatch(s); s.res[m.key] = mine;
+    const win = pair => { const x = s.res[pair.k]; return x[2] ? pair.p[0] : pair.p[1]; };
+    if (s.ph === "reg"){
+      s.R[s.rd].forEach(([a, b], k) => { if (k) s.res[`r${s.rd}-${k}`] = sim(s, a, b); });
+      s.rd++;
+      if (s.rd < ROUNDS) return;
+      const T = table(s).map(x => x.i); s.seed = T;
+      s.semi = [[T[0], T[3]], [T[1], T[2]]];
+      if (!T.slice(0, 4).includes(0)){ s.semi.forEach((p, k) => s.res[`s${k}`] = sim(s, p[0], p[1])); finalSim(s); s.place = T.indexOf(0) + 1; return done(s); }
+      s.ph = "semi"; return;
+    }
+    if (s.ph === "semi"){
+      s.semi.forEach((p, k) => { if (!s.res[`s${k}`]) s.res[`s${k}`] = sim(s, p[0], p[1]); });
+      const W = s.semi.map((p, k) => win({k: `s${k}`, p}));
+      s.fin = [W[0], W[1]];
+      if (!s.fin.includes(0)){ finalSim(s); s.place = 3; return done(s); }
+      if (s.fin[1] === 0) s.fin.reverse();
+      s.ph = "final"; return;
+    }
+    if (s.ph === "final"){ s.champ = mine[2] ? 0 : s.fin[1]; s.place = mine[2] ? 1 : 2; return done(s); }
+  }
+  function finalSim(s){ if (!s.fin){ const W = s.semi.map((p, k) => s.res[`s${k}`][2] ? p[0] : p[1]); s.fin = W; } s.res.f = sim(s, s.fin[0], s.fin[1]); s.champ = s.res.f[2] ? s.fin[0] : s.fin[1]; }
+  /* 시즌 끝: 상 주기 (한 번만) */
+  function done(s){
+    s.ph = "done"; const L = LV[s.lv], place = s.place;
+    s.rw = {pt: Math.round(({1: 20, 2: 8, 3: 3}[place] || 0)*L.pt), coin: place === 1 ? L.coin : place === 2 ? Math.round(L.coin/3) : place === 3 ? 60 : 30, tk: place === 1 ? 1 : 0};
+  }
+  function payout(sid, q){
+    const s = q.s; if (!s || s.ph !== "done" || s.paid) return; s.paid = 1;
+    q.pt += s.rw.pt; if (s.place === 1){ q.ch++; q.tk.push(LV[s.lv].rmax); }
+    if (!q.best || s.place < q.best) q.best = s.place;
+    q.hist.unshift({d: Date.now(), lv: s.lv, pl: s.place}); q.hist = q.hist.slice(0, 12);
+    const c = s.rw.coin; Store.kidTx(sid, w => { w.coins = (w.coins || 0) + c; w.total = (w.total || 0) + c; return w; });
+  }
+
+  /* ---------- 새 시즌 ---------- */
+  function newSeason(lv){
+    const sid = mySid(), q = of(sid), mates = roster().filter(x => !x.t && x.no != me()).map(x => x.no);
+    for (let i = mates.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [mates[i], mates[j]] = [mates[j], mates[i]]; }
+    // 카드를 모은 친구 팀을 먼저 골라요
+    mates.sort((a, b) => ((walletOf(sidOf(b)).abb || {}).n ? 1 : 0) - ((walletOf(sidOf(a)).abb || {}).n ? 1 : 0));
+    const T = [{k: "me"}]; mates.slice(0, 5).forEach(no => T.push({k: "kid", no}));
+    let ci = Math.floor(Math.random()*CPU.length); while (T.length < 6){ const [e, nm] = CPU[ci++ % CPU.length]; T.push({k: "cpu", e, nm, seed: Math.floor(Math.random()*1e6)}); }
+    const s = {id: Date.now(), lv, T, R: rr(6), res: {}, rd: 0, ph: "reg"};
+    s.P = T.map((t, i) => powerOf(teamQ(s, i)));
+    q.s = s; save(sid, q); return q;
+  }
+
+  /* ---------- ▶ 경기 시작 ---------- */
+  function play(){
+    const sid = mySid(), q = of(sid), s = q.s; if (!s) return; const m = myMatch(s); if (!m) return;
+    s.live = m.key; save(sid, q);
+    const oq = teamQ(s, m.o), t = s.T[m.o], oSid = t.k === "kid" ? sidOf(t.no) : sid;
+    UI.close(true); ARC.game = "ab"; ARC.enter(); ARC.prep();
+    NG.play("ab", [sid, oSid], {cpu: true, lv: LV[s.lv].ai, lg: {q: oq, nm: nameOf(s, m.o).replace(" 팀", ""), key: m.key, st: m.st}});
+  }
+  /* 경기가 끝나면 (NG.win에서 불러요) → 결과 창 HTML */
+  const ptsWin = s => Math.round(3*LV[s.lv].pt);
+  function finish(w){
+    const sid = mySid(), q = of(sid), s = q.s, o = NG.opt.lg || {};
+    let sc = [0, 0]; try { sc = NG.cur.dbg.S().sc.slice(); } catch(e){}
+    if (!s || s.live !== o.key) return `<div class="ng-box"><h3>경기 끝!</h3><div class="arc-row"><button class="arc-btn p" data-lgo>🏆 리그로</button></div></div>`;
+    const win = w === 0, m = myMatch(s), st = m.st, oppN = nameOf(s, m.o);
+    delete s.live; advance(s, [sc[0], sc[1], win ? 1 : 0]);
+    if (win){ Store.earn(sid, 40); q.pt += ptsWin(s); }
+    payout(sid, q); save(sid, q);
+    const next = s.ph === "done" ? (s.place === 1 ? "🏆 우승!!! 리그로 가서 상을 확인해요" : `시즌 끝! 최종 ${s.place}위`) : (() => { const n = myMatch(s); return n ? `다음 경기: ${n.st} vs ${nameOf(s, n.o)}` : ""; })();
+    const champ = s.ph === "done" && s.place === 1;
+    return `${win ? NG.conf(champ ? 160 : 70) : ""}<div class="ng-box"><span class="avb">${avHTMLof(sid)}</span>
+      <h3>${champ ? "🏆 우승!!!" : win ? "🎉 승리!" : "😢 아쉬워요"}</h3><div class="sc">${st}</div>
+      <div class="info"><div style="font-size:22px">나 <b>${sc[0]}</b> : <b>${sc[1]}</b> ${esc(oppN)}</div>${win ? `<div class="ng-coin">🪙 승리 보너스 · 리그 포인트 +${Math.round(3*LV[s.lv].pt)}</div>` : ""}
+        <div style="margin-top:6px">${esc(next)}</div></div>
+      <div class="arc-row"><button class="arc-btn p" data-lgo>🏆 리그로 가기</button><button class="arc-btn" data-ng="home">🏠 홈으로</button></div></div>`;
+  }
+  /* 경기 중에 나갔으면 기권패 */
+  function forfeit(sid, q){
+    const s = q.s; if (!s || !s.live) return false; if (window.NG && NG.cur && NG.opt && NG.opt.lg && !NG.ended) return false;
+    const m = myMatch(s); if (!m || m.key !== s.live){ delete s.live; return false; }
+    delete s.live; advance(s, [0, 5, 0]); payout(sid, q); save(sid, q); return true;
+  }
+
+  /* ---------- 🧢 동물 투수 아바타 (손들고 말해요 아바타 위에 그려요) ---------- */
+  const EMO = "Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif";
+  const mix = (h, k) => { const n = parseInt(h.slice(1), 16), f = c => Math.round(c*(1 - k)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  function avSVG(a, id){
+    const c = window.ABC && ABC.BY[a.abp]; if (!c) return "";
+    const col = a.abpC || "#1c7ed6", dk = mix(col, .35), num = (parseInt(c.id.replace(/\D/g, "") || "7") % 99) || 7, leg = c.r >= 3, epic = c.r >= 2;
+    return `<defs><linearGradient id="${id}jy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
+      <radialGradient id="${id}ha" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${leg ? "#fff3bf" : "#ffffff"}" stop-opacity="${leg ? .9 : .45}"/><stop offset="1" stop-color="${leg ? "#ffd43b" : "#ffffff"}" stop-opacity="0"/></radialGradient></defs>
+      ${epic ? `<circle cx="50" cy="47" r="${leg ? 34 : 28}" fill="url(#${id}ha)"/>` : ""}
+      <path d="M14,100 C14,82 28,72 50,72 C72,72 86,82 86,100 Z" fill="url(#${id}jy)"/>
+      <path d="M50,74 L50,100" stroke="#fff" stroke-width="1.3" opacity=".75"/><path d="M41,72.5 L50,80 L59,72.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M17,90 C19,82 24,78 28,77" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/><path d="M83,90 C81,82 76,78 72,77" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>
+      <text x="66" y="94" font-size="12" font-weight="900" fill="#fff" text-anchor="middle" font-family="Jua,sans-serif" stroke="${dk}" stroke-width=".6">${num}</text>
+      <g transform="translate(25 90) rotate(-15)"><ellipse rx="10" ry="11" fill="#a0612b"/><ellipse rx="6.5" ry="7" fill="#c47d3c"/><path d="M-8,-4 L-8,6 M-4,-9 L-4,8 M0,-10 L0,9 M4,-9 L4,8" stroke="#6b3d17" stroke-width=".8"/>
+        <g transform="translate(3 -3)"><circle r="4.2" fill="#fff" stroke="#ced4da" stroke-width=".4"/><path d="M-2.6,-3 Q-1,0 -2.6,3 M2.6,-3 Q1,0 2.6,3" stroke="#e03131" stroke-width=".6" fill="none"/></g></g>
+      <text x="50" y="68" font-size="42" text-anchor="middle" font-family="${EMO}">${c.e}</text>
+      <path d="M31.5,36 Q31,19.5 50,19 Q69,19.5 68.5,36 Q50,32.5 31.5,36 Z" fill="${col}"/><path d="M33,30 Q50,26.5 67,30" stroke="${dk}" stroke-width="1" fill="none" opacity=".6"/>
+      <path d="M48,34.5 Q64,31 78,36.5 Q66,41 48,38 Z" fill="${dk}"/><circle cx="50" cy="19.6" r="1.6" fill="${dk}"/>
+      <text x="50" y="31" font-size="9" text-anchor="middle" fill="#fff" font-family="Jua,sans-serif">★</text>
+      ${leg ? `<text x="84" y="24" font-size="12" text-anchor="middle" font-family="${EMO}">✨</text><text x="15" y="40" font-size="9" text-anchor="middle" font-family="${EMO}">✨</text>` : ""}`;
+  }
+  if (window.AVX) AVX.whole = (a, id) => (a && a.abp && a.abp !== "none") ? avSVG(a, id) : "";
+
+  /* ---------- 🖥️ 리그 화면 ---------- */
+  const UI = {
+    tab: "lg", pick: null, col: null,
+    open(tab){
+      this.css(); let el = $("#ablBox"); if (!el){ el = document.createElement("div"); el.id = "ablBox"; document.body.appendChild(el); el.addEventListener("click", e => this.click(e)); }
+      const sid = mySid(), q = of(sid); if (forfeit(sid, q)) setTimeout(() => toast("🏳️ 지난 리그 경기를 중간에 나가서 기권패가 됐어요"), 300);
+      this.tab = tab || "lg"; el.hidden = false; this.paint();
+      if (window.BB3D && !NG.no3d && !BB3D.ready()) BB3D.load(() => { if (!el.hidden) this.paint(); });
+    },
+    close(quiet){ const el = $("#ablBox"); if (el) el.hidden = true; if (!quiet && !$("#scrHome").hidden) LOBBY.renderGames && LOBBY.renderGames(); },
+    paint(){
+      const el = $("#ablBox"); if (!el || el.hidden) return; const sid = mySid(), q = of(sid);
+      const tabs = [["lg", "🏆 리그"], ["av", `🧢 투수 아바타${q.tk.length ? ` <i>${q.tk.length}</i>` : ""}`], ["hof", "👑 명예의 전당"]];
+      const body = this.tab === "av" ? this.avHTML(sid, q) : this.tab === "hof" ? this.hofHTML() : this.lgHTML(sid, q);
+      el.innerHTML = `<div class="abl-box"><div class="abl-top"><h2>⚾ 동물 프로야구 리그</h2>
+        <div class="abl-me"><span>🏆 우승 <b>${q.ch}</b></span><span>⭐ 리그 포인트 <b>${q.pt}</b></span><span>🎟️ 아바타 뽑기권 <b>${q.tk.length}</b></span></div>
+        <button class="abl-x" data-x>✕</button></div>
+        <div class="abl-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === this.tab ? "on" : ""}">${n}</button>`).join("")}<button data-cards>🃏 카드 뽑기 · 내 팀</button></div>
+        <div class="abl-body">${body}</div></div>`;
+    },
+    lgHTML(sid, q){
+      const s = q.s;
+      if (!s || (s.ph === "done" && this.fresh)) return `<div class="abl-intro"><p>내 팀과 <b>우리 반 친구 5팀</b>이 시즌을 치러요! 친구 팀은 친구가 모은 카드 그대로 나오고 🤖 컴퓨터가 조종해요.</p>
+        <ol><li>⚾ <b>정규 시즌 5경기</b> — 모든 팀과 한 번씩</li><li>🔥 <b>상위 4팀 준결승</b> (1위 vs 4위 · 2위 vs 3위)</li><li>🏆 <b>결승전</b> — 이기면 우승!</li></ol>
+        <p class="abl-warn">⚠️ 리그 경기 중에 나가면 <b>기권패</b>예요. 시간이 넉넉할 때 시작해요!</p></div>
+        <div class="abl-lvs">${LV.map((L, i) => `<button class="abl-lv" data-new="${i}" style="--c:${L.c}"><span class="e">${L.e}</span><b>${L.n}</b><small>${L.d}</small>
+          <span class="rw">🏆 우승 상: 🪙 ${L.coin} · 🎟️ ${RN[L.rmax]} 투수까지 고를 수 있는 아바타 뽑기권</span></button>`).join("")}</div>`;
+      const L = LV[s.lv], tb = table(s), m = myMatch(s);
+      const steps = [...Array(ROUNDS)].map((_, r) => ({n: `${r + 1}R`, on: s.ph === "reg" && s.rd === r, ok: s.rd > r})).concat([{n: "준결승", on: s.ph === "semi", ok: ["final", "done"].includes(s.ph) && !!s.semi}, {n: "결승", on: s.ph === "final", ok: s.ph === "done" && !!s.res.f}]);
+      let main = "";
+      if (s.ph === "done"){
+        const pl = s.place, champ = s.champ != null ? nameOf(s, s.champ) : "";
+        main = `<div class="abl-done ${pl === 1 ? "win" : ""}"><div class="big">${pl === 1 ? "🏆" : pl === 2 ? "🥈" : pl === 3 ? "🥉" : "⚾"}</div>
+          <h3>${pl === 1 ? "우승!!! 축하해요!" : pl === 2 ? "준우승! 정말 잘했어요" : pl === 3 ? "4강 진출!" : `최종 ${pl}위`}</h3>
+          ${pl !== 1 && champ ? `<p>이번 시즌 우승: <b>${esc(champ)}</b></p>` : ""}
+          <p class="rw">받은 상: 🪙 ${s.rw.coin} 코인 · ⭐ 리그 포인트 +${s.rw.pt}${s.rw.tk ? " · 🎟️ 아바타 뽑기권 1장!" : ""}</p>
+          ${s.rw.tk ? `<button class="arc-btn p" data-tab="av">🧢 동물 투수 아바타 고르러 가기</button>` : ""}
+          <button class="arc-btn" data-again>🔁 새 시즌 시작</button></div>`;
+      } else if (m){
+        const me_ = aceOf(s, 0), op = aceOf(s, m.o);
+        main = `<div class="abl-next"><div class="st">${m.st}</div><div class="vs">
+          <div class="tm"><div class="pic">${pic(me_)}</div><b>${esc(nameOf(s, 0))}</b><small>💪 전력 ${powerOf(teamQ(s, 0))}</small></div><span class="v">VS</span>
+          <div class="tm"><div class="pic">${pic(op)}</div><b>${esc(nameOf(s, m.o))}</b><small>💪 전력 ${s.P[m.o]}</small></div></div>
+          <button class="arc-btn p big" data-play>▶ 경기 시작</button><small class="abl-warn">경기 중에 나가면 기권패예요</small></div>`;
+      }
+      const row = x => { const t = s.T[x.i]; return `<tr class="${x.i === 0 ? "me" : ""}"><td>${tb.indexOf(x) + 1}</td><td class="nm">${esc(nameOf(s, x.i))}</td><td>${x.w}</td><td>${x.l}</td><td>${x.rs - x.ra > 0 ? "+" : ""}${x.rs - x.ra}</td><td>${s.P[x.i]}</td></tr>`; };
+      const mine = [];
+      for (let r = 0; r < s.rd; r++){ const x = s.res[`r${r}-0`]; if (x) mine.push([`${r + 1}R`, s.R[r][0][1], x]); }
+      if (s.semi){ const k = s.semi.findIndex(p => p.includes(0)); const x = k >= 0 && s.res[`s${k}`]; if (x) mine.push(["준결승", s.semi[k][0] === 0 ? s.semi[k][1] : s.semi[k][0], s.semi[k][0] === 0 ? x : [x[1], x[0], 1 - x[2]]]); }
+      if (s.fin && s.fin.includes(0) && s.res.f) mine.push(["결승", s.fin[1], s.res.f]);
+      return `<div class="abl-lgh"><span style="color:${L.c}">${L.e} ${L.n}</span><div class="abl-steps">${steps.map(x => `<i class="${x.on ? "on" : x.ok ? "ok" : ""}">${x.n}</i>`).join("")}</div></div>
+        <div class="abl-grid"><div>${main}
+          ${mine.length ? `<h4>📒 내 경기</h4><div class="abl-log">${mine.map(([n, o, x]) => `<span class="${x[2] ? "w" : "l"}">${n} ${x[2] ? "승" : "패"} <b>${x[0]}:${x[1]}</b> ${esc(nameOf(s, o))}</span>`).join("")}</div>` : ""}
+          ${s.semi ? `<h4>🔥 플레이오프</h4><div class="abl-po">${s.semi.map((p, k) => { const x = s.res[`s${k}`]; return `<span>${esc(nameOf(s, p[0]))} ${x ? `<b>${x[0]}:${x[1]}</b>` : "vs"} ${esc(nameOf(s, p[1]))}</span>`; }).join("")}${s.fin ? `<span class="f">🏆 ${esc(nameOf(s, s.fin[0]))} ${s.res.f ? `<b>${s.res.f[0]}:${s.res.f[1]}</b>` : "vs"} ${esc(nameOf(s, s.fin[1]))}</span>` : ""}</div>` : ""}</div>
+          <div><h4>📊 순위표 <small>상위 4팀이 준결승!</small></h4><table class="abl-tb"><tr><th>#</th><th>팀</th><th>승</th><th>패</th><th>득실</th><th>전력</th></tr>${tb.map(row).join("")}</table>
+          ${s.ph !== "done" ? `<button class="abl-quit" data-quit>시즌 그만두고 새로 시작하기</button>` : ""}</div></div>`;
+    },
+    avHTML(sid, q){
+      const a = avOf(sid), P = ABC.ALL.filter(c => c.pos === "P").sort((x, y) => y.r - x.r || x.n.localeCompare(y.n)), best = q.tk.length ? Math.max(...q.tk) : -1;
+      const sel = this.pick && ABC.BY[this.pick] ? this.pick : (a.abp && a.abp !== "none" ? a.abp : null), col = this.col || a.abpC || COLS[0];
+      const prev = sel ? (() => { AVX.still = false; return avatarSVG(Object.assign({}, a, {abp: sel, abpC: col}), ""); })() : avHTMLof(sid);
+      const own = id => !!q.av[id];
+      return `<div class="abl-av"><div class="abl-avl"><div class="abl-prev">${prev}</div>
+          ${sel ? `<b>${esc(ABC.BY[sel].n)}</b><small>${RN[ABC.BY[sel].r]} 투수</small>
+            <div class="abl-cols">${COLS.map(c => `<button data-col="${c}" style="background:${c}" class="${c === col ? "on" : ""}" title="유니폼 색"></button>`).join("")}</div>
+            ${own(sel) ? `<button class="arc-btn p big" data-wear="${sel}">🧢 이 아바타 입기</button>` : best >= ABC.BY[sel].r ? `<button class="arc-btn p big" data-unlock="${sel}">🎟️ 뽑기권으로 갖기</button>` : `<p class="abl-lock">🔒 ${RN[ABC.BY[sel].r]} 투수는 ${LV.find(L => L.rmax >= ABC.BY[sel].r).n} 우승 뽑기권이 있어야 해요</p>`}` : `<p>아래에서 투수를 골라 봐요!</p>`}
+          ${a.abp && a.abp !== "none" ? `<button class="arc-btn" data-wear="">👤 원래 내 얼굴로</button>` : ""}
+          <p class="abl-tip">🏆 리그에서 우승하면 🎟️ 뽑기권을 받아요.<br>🌱 루키 → 고급 투수까지 · ⚾ 프로 → 희귀까지 · 👑 레전드 → 전설 투수까지!</p>
+          <p class="abl-tip">내 뽑기권: ${q.tk.length ? q.tk.map(r => `<b>🎟️ ${RN[r]}까지</b>`).join(" ") : "없어요"}</p></div>
+        <div class="abl-avg">${P.map(c => `<button class="abl-pc r${c.r}${own(c.id) ? " own" : ""}${sel === c.id ? " on" : ""}" data-pick="${c.id}"><span class="pv">${(() => { AVX.still = true; const s = avatarSVG(Object.assign({}, avDefault(1), {abp: c.id, abpC: col, bg: "night", xbg: "none", frame: "none"}), "", "15 13 70 70"); AVX.still = false; return s; })()}</span>
+          <b>${esc(c.n)}</b><small>${own(c.id) ? "✔️ 내 것" : RN[c.r]}</small></button>`).join("")}</div></div>`;
+    },
+    hofHTML(){
+      const L = roster().filter(x => !x.t).map(x => ({no: x.no, q: of(sidOf(x.no))})).filter(x => x.q.ch || x.q.pt).sort((a, b) => b.q.ch - a.q.ch || b.q.pt - a.q.pt);
+      if (!L.length) return `<p class="abl-empty">아직 우승한 친구가 없어요. 첫 번째 챔피언이 되어 봐요! 🏆</p>`;
+      return `<div class="abl-hof">${L.map((x, i) => `<div class="r${i < 3 ? " t" + (i + 1) : ""}"><span class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="avf">${avHTMLof(sidOf(x.no), {still: true, face: true})}</span>
+        <b>${esc(who(x.no))}</b><span class="tr">${"🏆".repeat(Math.min(5, x.q.ch))}${x.q.ch > 5 ? `×${x.q.ch}` : ""}</span><span class="pt">⭐ ${x.q.pt}</span></div>`).join("")}</div>`;
+    },
+    click(e){
+      const t = e.target, sid = mySid();
+      if (t.id === "ablBox" || t.closest("[data-x]")) return this.close();
+      const g = k => t.closest(`[${k}]`);
+      let b;
+      if ((b = g("data-tab"))){ this.tab = b.dataset.tab; this.fresh = 0; return this.paint(); }
+      if (g("data-cards")){ this.close(true); ABC.UI.onClose = () => this.open(this.tab); ABC.UI.open(sid, "team"); return; }
+      if ((b = g("data-new"))){ newSeason(+b.dataset.new); this.fresh = 0; SFX.rec && SFX.rec(); return this.paint(); }
+      if (g("data-again")){ this.fresh = 1; return this.paint(); }
+      if (g("data-quit")){ if (!confirm("지금 시즌을 그만두고 새로 시작할까요? (지금까지 결과는 사라져요)")) return; const q = of(sid); q.s = null; save(sid, q); this.fresh = 0; return this.paint(); }
+      if (g("data-play")) return play();
+      if ((b = g("data-pick"))){ this.pick = b.dataset.pick; return this.paint(); }
+      if ((b = g("data-col"))){ this.col = b.dataset.col; return this.paint(); }
+      if ((b = g("data-unlock"))){ const id = b.dataset.unlock, c = ABC.BY[id], q = of(sid); const i = q.tk.filter(r => r >= c.r).sort((x, y) => x - y)[0]; if (i === undefined) return;
+        q.tk.splice(q.tk.indexOf(i), 1); q.av[id] = Date.now(); save(sid, q); toast(`🎉 ${c.n} 아바타를 얻었어요!`); SFX.rec && SFX.rec(); return this.paint(); }
+      if ((b = g("data-wear"))){ const id = b.dataset.wear; Store.putFields(sid, {"av.abp": id || "none", "av.abpC": this.col || avOf(sid).abpC || COLS[0]}); toast(id ? "🧢 동물 투수 아바타를 입었어요!" : "👤 원래 얼굴로 돌아왔어요"); setTimeout(() => { this.paint(); LOBBY.renderHome && LOBBY.renderHome(); }, 50); return; }
+    },
+    css(){ if ($("#ablCss")) return; const s = document.createElement("style"); s.id = "ablCss"; s.textContent = `
+#ablBox{position:fixed;inset:0;z-index:8900;background:rgba(6,8,24,.8);display:flex;align-items:center;justify-content:center;padding:10px;font-family:"Gowun Dodum",sans-serif;color:#fff}
+#ablBox[hidden]{display:none}
+.abl-box{width:min(1100px,100%);max-height:100%;overflow:auto;border-radius:24px;background:radial-gradient(ellipse at 50% -10%,#24457e,#0d1530 55%,#080c1e);border:3px solid #ffd43b;box-shadow:0 0 50px rgba(255,212,59,.25);padding:16px 18px}
+.abl-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.abl-top h2{font:30px "Jua";margin:0;color:#ffe066;text-shadow:0 3px 0 #7a4a00}
+.abl-me{display:flex;gap:8px;flex-wrap:wrap;flex:1}.abl-me span{background:rgba(255,255,255,.08);border-radius:12px;padding:5px 12px;font:16px "Jua"}.abl-me b{color:#ffe066}
+.abl-x{margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer}
+.abl-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.abl-tabs button{border:0;border-radius:14px;padding:9px 16px;font:18px "Jua";background:rgba(255,255,255,.08);color:#dbe4ff;cursor:pointer}
+.abl-tabs button.on{background:#ffd43b;color:#3b2a00}.abl-tabs button[data-cards]{margin-left:auto;background:#4c6ef5;color:#fff}.abl-tabs i{font-style:normal;background:#e03131;color:#fff;border-radius:9px;padding:0 7px;font-size:13px;margin-left:3px}
+.abl-intro{background:rgba(255,255,255,.05);border-radius:16px;padding:10px 16px;font-size:16px}.abl-intro ol{margin:6px 0;padding-left:22px;line-height:1.7}
+.abl-warn{color:#ffa8a8;font-size:14px}
+.abl-lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.abl-lv{border:3px solid var(--c);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(0,0,0,.25));color:#fff;padding:14px;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:4px;transition:transform .15s}
+.abl-lv:hover{transform:translateY(-3px)}.abl-lv .e{font-size:46px}.abl-lv b{font:24px "Jua";color:var(--c)}.abl-lv small{font-size:14px;color:#dbe4ff}.abl-lv .rw{font-size:13px;background:rgba(0,0,0,.3);border-radius:10px;padding:6px;margin-top:4px}
+.abl-lgh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:20px "Jua"}.abl-steps{display:flex;gap:4px;flex-wrap:wrap}.abl-steps i{font:14px "Jua";font-style:normal;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:#8b95b8}
+.abl-steps i.ok{background:#2b8a3e;color:#fff}.abl-steps i.on{background:#ffd43b;color:#3b2a00;box-shadow:0 0 10px #ffd43b}
+.abl-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:10px}.abl-grid h4{font:19px "Jua";margin:12px 0 6px}.abl-grid h4 small{font:13px "Gowun Dodum";color:#a5b4fc}
+.abl-next{background:linear-gradient(180deg,rgba(76,110,245,.25),rgba(0,0,0,.2));border:2px solid #4c6ef5;border-radius:20px;padding:12px;text-align:center}
+.abl-next .st{font:22px "Jua";color:#ffe066}.abl-next .vs{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}
+.abl-next .tm{flex:1;display:flex;flex-direction:column;align-items:center}.abl-next .tm b{font:18px "Jua"}.abl-next .tm small{color:#a5d8ff}
+.abl-next .pic{height:120px;display:flex;align-items:center;justify-content:center}.abl-next .pic img{width:120px;height:120px}.abl-next .pic .abc-e{font-size:80px}
+.abl-next .v{font:40px "Jua";color:#ff6b6b;text-shadow:0 3px 0 #5c0a0a}.abl-next .abl-warn{display:block;margin-top:4px}
+.abl-done{text-align:center;padding:16px;border-radius:20px;background:rgba(255,255,255,.06)}.abl-done.win{background:radial-gradient(circle,rgba(255,212,59,.35),rgba(0,0,0,.2));border:2px solid #ffd43b}
+.abl-done .big{font-size:84px;line-height:1.1}.abl-done h3{font:30px "Jua";margin:4px 0;color:#ffe066}.abl-done .rw{background:rgba(0,0,0,.3);border-radius:12px;padding:8px}.abl-done .arc-btn{margin:10px 4px 0;font-size:20px;padding:10px 18px}
+.abl-log,.abl-po{display:flex;flex-direction:column;gap:4px}.abl-log span,.abl-po span{background:rgba(255,255,255,.06);border-radius:10px;padding:5px 10px;font-size:15px}
+.abl-log .w{border-left:5px solid #51cf66}.abl-log .l{border-left:5px solid #ff6b6b}.abl-po .f{border:2px solid #ffd43b}
+.abl-tb{width:100%;border-collapse:collapse;font-size:16px}.abl-tb th{font:14px "Jua";color:#a5b4fc;padding:4px}.abl-tb td{padding:6px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}
+.abl-tb td.nm{text-align:left;font-family:"Jua"}.abl-tb tr.me td{background:rgba(255,212,59,.18);color:#ffe066}.abl-tb tr:nth-child(6) td{border-top:2px dashed #ffd43b}
+.abl-quit{margin-top:10px;background:none;border:0;color:#8b95b8;text-decoration:underline;cursor:pointer}
+.abl-av{display:grid;grid-template-columns:300px 1fr;gap:16px}.abl-avl{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.abl-prev{width:220px;height:220px}.abl-prev svg{width:100%;height:100%}.abl-avl b{font:22px "Jua"}
+.abl-cols{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.abl-cols button{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.3);cursor:pointer}.abl-cols button.on{border-color:#fff;box-shadow:0 0 8px #fff}
+.abl-lock{color:#ffa8a8}.abl-tip{font-size:13px;color:#a5b4fc;margin:2px 0}.abl-tip b{color:#ffe066}
+.abl-avg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;align-content:start}
+.abl-pc{border:2px solid #495057;border-radius:14px;background:rgba(255,255,255,.05);color:#fff;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.abl-pc .pv{width:80px;height:80px;border-radius:12px;overflow:hidden;filter:grayscale(.6) brightness(.75)}.abl-pc .pv svg{width:100%;height:100%}.abl-pc.own .pv{filter:none}
+.abl-pc b{font:14px "Jua"}.abl-pc small{font-size:12px;color:#a5b4fc}.abl-pc.r1{border-color:#4dabf7}.abl-pc.r2{border-color:#b197fc}.abl-pc.r3{border-color:#ffd43b;box-shadow:0 0 8px rgba(255,212,59,.5)}
+.abl-pc.on{outline:3px solid #fff;transform:scale(1.04)}.abl-pc.own small{color:#69db7c}
+.abl-hof{display:flex;flex-direction:column;gap:6px}.abl-hof .r{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:14px;padding:6px 12px;font-size:17px}
+.abl-hof .t1{background:linear-gradient(90deg,rgba(255,212,59,.35),rgba(255,255,255,.04))}.abl-hof .rk{width:32px;font:22px "Jua";text-align:center}.abl-hof .avf{width:44px;height:44px}.abl-hof .avf img{width:100%;border-radius:10px}
+.abl-hof b{font-family:"Jua";flex:1}.abl-hof .pt{color:#ffe066;font-family:"Jua"}.abl-empty{text-align:center;font-size:18px;padding:30px}
+@media (max-width:760px){.abl-lvs,.abl-grid,.abl-av{grid-template-columns:1fr}.abl-prev{width:160px;height:160px}}
+/* ⭐ 홈 대표 게임 */
+.ab-hero{grid-column:1/-1;position:relative;overflow:hidden;border-radius:24px;padding:18px 22px;color:#fff;border:3px solid #ffd43b;
+  background:radial-gradient(ellipse at 80% 0%,rgba(255,248,200,.35),transparent 40%),radial-gradient(ellipse at 15% 0%,rgba(255,248,200,.25),transparent 35%),linear-gradient(180deg,#14275a 0%,#1a3a6e 55%,#2f9e44 56%,#237a35 100%);box-shadow:0 8px 30px rgba(255,212,59,.25)}
+.ab-hero:before{content:"";position:absolute;left:50%;bottom:-120px;width:300px;height:300px;transform:translateX(-50%) rotate(45deg);background:#c4834f;opacity:.55;border-radius:10px}
+.ab-hero>*{position:relative}.ab-hero .bd{display:inline-block;background:#ffd43b;color:#3b2a00;font:15px "Jua";border-radius:10px;padding:3px 10px}
+.ab-hero h3{font:34px "Jua";margin:6px 0 2px;text-shadow:0 3px 0 #0b1a3a}.ab-hero p{margin:0 0 10px;font-size:15px;color:#e7f5ff;text-shadow:0 1px 2px #000}
+.ab-hero .an{position:absolute;right:18px;top:12px;font-size:54px;letter-spacing:-6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.ab-hero .bt{display:flex;gap:8px;flex-wrap:wrap}.ab-hero .bt button{border:0;border-radius:16px;padding:10px 16px;font:19px "Jua";cursor:pointer;color:#fff;background:rgba(0,0,0,.45);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.ab-hero .bt button.lg{background:linear-gradient(180deg,#ffd43b,#f59f00);color:#3b2a00}.ab-hero .st{margin-top:8px;font:15px "Jua";color:#fff3bf}
+@media (max-width:700px){.ab-hero .an{display:none}.ab-hero h3{font-size:26px}}
+`; document.head.appendChild(s); }
+  };
+
+  /* ⭐ 홈 대표 게임 칸 */
+  function heroHTML(){
+    const q = of(mySid()), s = q.s, m = s && myMatch(s);
+    const st = s && s.ph !== "done" ? `🏆 ${LV[s.lv].n} 진행 중 · ${m ? m.st : ""}` : q.ch ? `🏆 우승 ${q.ch}번 · ⭐ ${q.pt}점` : "🏆 리그에서 우승하면 동물 투수 아바타!";
+    return `<div class="ab-hero"><span class="bd">⭐ 우리반 대표 게임</span><span class="an">🦁🐯🐻🐼</span>
+      <h3>⚾ 동물 프로야구 3D</h3><p>동물 선수 카드를 모아 내 팀을 만들고 · 친구와 대결하고 · 리그에서 우승해요!</p>
+      <div class="bt"><button class="lg" data-hero="lg">🏆 리그전</button><button data-g="ab">⚔️ 친구와 대결</button><button data-hero="cards">🃏 카드 뽑기</button><button data-hero="av">🧢 투수 아바타</button></div>
+      <div class="st">${st}</div></div>`;
+  }
+  function hero(k){
+    if (!LOBBY.canPlay("ab")) return; UI.css();
+    if (k === "cards"){ ABC.UI.open(mySid(), "gacha"); return; }
+    UI.open(k === "av" ? "av" : "lg");
+  }
+  /* 리그 경기 결과 창의 '리그로 가기' */
+  document.addEventListener("click", e => { const b = e.target.closest("[data-lgo]"); if (!b) return; NG.close(); setTimeout(() => UI.open("lg"), 60); });
+
+  return {LV, UI, of, open: t => UI.open(t), finish, heroHTML, hero, play, newSeason, table, myMatch, avSVG, _sim: sim};
+})();
+window.ABL = ABL;

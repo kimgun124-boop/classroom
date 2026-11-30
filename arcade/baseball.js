@@ -13,6 +13,7 @@
    ===================================================================== */
 NG.defs.ab = () => {
   const W = 1280, H = 720, INN = 3, NEAR = .35, DT = 1/60;
+  const tmName = i => (i == 1 && NG.opt.lg) ? NG.opt.lg.nm : who(noOf_(NG.sids[i]));   // 🏆 리그: 상대 팀 이름
   const cpu = () => NG.opt.cpu, lv = () => NG.opt.lv ?? 1, net = () => NG.opt.net, two = () => !cpu() && !net();
   const isLocal = t => two() || (net() ? (net() === "host" ? t === 0 : t === 1) : t === 0);   // 이 기기에서 조종하는 팀
   const human = t => !(cpu() && t === 1);
@@ -292,7 +293,7 @@ NG.defs.ab = () => {
     if (S.o >= 3){ S.ph = "change"; S.pt = 0; const wasTop = S.top;
       if (wasTop){ S.top = false; } else { S.top = true; S.inn++; }
       S.o = S.b = S.s = 0; S.bs = [0, 0, 0]; S.pz = 0; S.pa = 0; bgKey = "";
-      say(S.top ? `${S.inn}회 초` : `${S.inn}회 말`, `${TN[off()]} ${who(noOf_(NG.sids[off()]))} 공격`, "#fff", 110, 1); return; }
+      say(S.top ? `${S.inn}회 초` : `${S.inn}회 말`, `${TN[off()]} ${tmName(off())} 공격`, "#fff", 110, 1); return; }
     toReady();
   }
   function toReady(){ S.ph = "ready"; S.pt = 0; S.pz = 0; S.sw = 0; swing = null; ball = null; Fd = []; Rn = []; thr = null; play = null; sel.set = false; dv = null; S.dv = 0; }
@@ -307,7 +308,7 @@ NG.defs.ab = () => {
     if (w < 0) return false;
     S.ph = "end"; S.pt = 0; const txt = `${TN[0]} ${h} : ${a} ${TN[1]}${S.tie ? ` · 연장도 동점 → 안타 ${S.h[0]}:${S.h[1]}` : ""}${S.inn > INN ? ` · 연장 ${S.inn}회` : ""}`;
     setTimeout(() => { if (NG.cur !== self) return; if (net() === "host") NET.end(w, null, txt); NG.win(w, txt); }, 1400);
-    say(w === 0 && !S.top && S.o < 3 ? "끝내기!!!" : "경기 끝!", `${who(noOf_(NG.sids[w]))} 승리!`, "#ffe066", 200, 1); return true;
+    say(w === 0 && !S.top && S.o < 3 ? "끝내기!!!" : "경기 끝!", `${tmName(w)} 승리!`, "#ffe066", 200, 1); return true;
   }
 
   /* ---------- 한 장면 ---------- */
@@ -316,7 +317,7 @@ NG.defs.ab = () => {
     S.tm = [TM[0].D, TM[1].D];
     if (S.msg && S.msg[3] > 0) S.msg[3]--; if (S.skp && S.skp[2] > 0) S.skp[2]--;
     S.pt++; ringT += DT;
-    if (S.ph === "intro"){ if (S.pt > (net() === "host" && !remD ? 360 : 200)) { say("1회 초", `${TN[1]} ${who(noOf_(NG.sids[1]))} 공격`, "#fff", 110, 1); S.ph = "change"; S.pt = 1; } return; }
+    if (S.ph === "intro"){ if (S.pt > (net() === "host" && !remD ? 360 : 200)) { say("1회 초", `${TN[1]} ${tmName(1)} 공격`, "#fff", 110, 1); S.ph = "change"; S.pt = 1; } return; }
     if (S.ph === "change"){ if (S.pt > 110) toReady(); return; }
     if (S.ph === "ready"){
       const d = dfn();
@@ -450,7 +451,7 @@ NG.defs.ab = () => {
     if (!m || now - m.t > .5){ m = {x, z, t: now, ph: Math.random()*6, sp: 0, fx: 0, fz: 1}; MV.set(key, m); }
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); m.sp = m.sp*.7 + d*.3;
     if (d > .01){ m.fx = dx/d; m.fz = dz/d; } m.ph += Math.min(.5, d*2.2) + (m.sp > .02 ? .05 : 0); m.x = x; m.z = z; m.t = now; return m; }
-  function board3(Vv){ return {a: `✈️ ${who(noOf_(NG.sids[1]))}`, sa: Vv.sc[1], h: `🏠 ${who(noOf_(NG.sids[0]))}`, sh: Vv.sc[0], i: `${Vv.inn}회 ${Vv.top ? "초" : "말"} · ${Vv.o}아웃`}; }
+  function board3(Vv){ return {a: `✈️ ${tmName(1)}`, sa: Vv.sc[1], h: `🏠 ${tmName(0)}`, sh: Vv.sc[0], i: `${Vv.inn}회 ${Vv.top ? "초" : "말"} · ${Vv.o}아웃`}; }
   const FTR = [];   // 수비 장면 공 꼬리 (지난 자리)
   function field3D(g, Vv, T, df, b){
     const ch = [], ballP = Vv.ball || [0, 1, 0];
@@ -608,7 +609,7 @@ NG.defs.ab = () => {
     rrect(g, 12, 12, 430, 96, 16); g.fillStyle = "rgba(10,14,32,.82)"; g.fill();
     [1, 0].forEach((t, i) => { const y = 38 + i*40, on = (Vv.top ? 1 : 0) === t;
       g.fillStyle = TC[t]; g.fillRect(24, y - 14, 8, 28);
-      outlined(g, `${TN[t]} ${who(noOf_(NG.sids[t]))}${t === 1 && cpu() ? " 🤖" : ""}`, 42, y, 22, on ? "#ffe066" : "#fff", undefined, "left");
+      outlined(g, `${TN[t]} ${tmName(t)}${t === 1 && cpu() ? " 🤖" : ""}`, 42, y, 22, on ? "#ffe066" : "#fff", undefined, "left");
       outlined(g, String(Vv.sc[t]), 300, y, 30, "#fff"); outlined(g, `안타 ${Vv.h[t]}`, 360, y, 16, "#adb5bd"); });
     rrect(g, 452, 12, 250, 96, 16); g.fillStyle = "rgba(10,14,32,.82)"; g.fill();
     outlined(g, `${Vv.inn}회 ${Vv.top ? "▲초" : "▼말"}`, 512, 40, 22, "#fff");
@@ -626,7 +627,7 @@ NG.defs.ab = () => {
     outlined(g, "⚾ 동물 프로야구", W/2, 56, 46, "#ffe066"); outlined(g, `${INN}이닝 경기 · 플레이 볼!`, W/2, 100, 22, "#fff");
     [1, 0].forEach((t, i) => { const x0 = i ? W/2 + 30 : 40, Tt = T[t]; if (!Tt) return;
       rrect(g, x0, 130, W/2 - 70, 560, 22); g.fillStyle = "rgba(255,255,255,.06)"; g.fill(); g.lineWidth = 3; g.strokeStyle = TC[t]; g.stroke();
-      outlined(g, `${TN[t]} ${who(noOf_(NG.sids[t]))}${t === 1 && cpu() ? " 🤖" : ""}`, x0 + 24, 166, 28, "#fff", undefined, "left");
+      outlined(g, `${TN[t]} ${tmName(t)}${t === 1 && cpu() ? " 🤖" : ""}`, x0 + 24, 166, 28, "#fff", undefined, "left");
       outlined(g, `💪 전력 ${Tt.pow}`, x0 + W/2 - 100, 166, 24, "#ffe066", undefined, "right");
       Tt.ord.forEach((c, k) => { const y = 214 + k*48; g.drawImage(PIC(c, t), x0 + 20, y - 26, 52, 52); outlined(g, `${k + 1}. ${c.n}${c.lv ? ` +${c.lv}` : ""}`, x0 + 78, y, 22, "#fff", undefined, "left"); outlined(g, `${ABC.PS[c.at]} · ${c.ovr}`, x0 + W/2 - 100, y, 20, "#a5d8ff", undefined, "right"); });
       const p = Tt.P, y = 214 + 9*48; g.drawImage(PIC(p, t), x0 + 20, y - 26, 52, 52); outlined(g, `⚾ ${p.n}`, x0 + 78, y, 22, "#ffe8cc", undefined, "left"); outlined(g, `투수 · ${p.ovr}`, x0 + W/2 - 100, y, 20, "#ffd8a8", undefined, "right"); });
@@ -660,7 +661,8 @@ NG.defs.ab = () => {
       S = freshS(); pid = 0; remD = null; inp = {pc: 0, sw: 0}; bgKey = ""; V = null; FC = {x: 0, y: 30, z: -26, tx: 0, tz: 40};
       if (net() !== "guest"){
         const d0 = dOf(ABC.of(NG.sids[0])); let d1;
-        if (cpu()) d1 = dOf(ABC.cpuTeam(lv(), Math.floor(Date.now()/86400000)));
+        if (NG.opt.lg) d1 = dOf(NG.opt.lg.q);
+        else if (cpu()) d1 = dOf(ABC.cpuTeam(lv(), Math.floor(Date.now()/86400000)));
         else if (net()) d1 = dOf({c: {}, l: {}});
         else d1 = dOf(ABC.of(NG.sids[1]));
         TM = [teamOf(d0), teamOf(d1)]; TM[0].D = d0; TM[1].D = d1; S.tm = [d0, d1];
@@ -688,7 +690,7 @@ NG.defs.ab = () => {
       if (Vv.ph === "field" && Vv.dv && isLocal(df) && human(df) && (code === "Space" || code === "Enter")){ tapDive(); return true; }
       return false;
     },
-    hud(){ const Vv = curV(); if (!Vv) return ""; return `⚾ ${esc(who(noOf_(NG.sids[1])))} <b>${Vv.sc[1]}</b> : <b>${Vv.sc[0]}</b> ${esc(who(noOf_(NG.sids[0])))} · ${Vv.inn}회${Vv.top ? "초" : "말"} · ${INN}이닝${net() ? " · 🌐 다른 기기 대결" : cpu() ? " · 🤖 컴퓨터" : ""}`; },
+    hud(){ const Vv = curV(); if (!Vv) return ""; return `⚾ ${esc(tmName(1))} <b>${Vv.sc[1]}</b> : <b>${Vv.sc[0]}</b> ${esc(tmName(0))} · ${Vv.inn}회${Vv.top ? "초" : "말"} · ${INN}이닝${net() ? " · 🌐 다른 기기 대결" : cpu() ? " · 🤖 컴퓨터" : ""}`; },
     netAd: {
       snap: () => view(),
       ev: () => [], fx(){},
