@@ -29,7 +29,8 @@ NG.defs.ab = () => {
   const bpos = p => { const i = Math.floor(clamp(p, 0, 3.999)), f = clamp(p, 0, 4) - i, a = BASE[i], b = BASE[(i + 1) % 4]; return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; };
 
   /* ---------- 팀 ---------- */
-  const dOf = q => { const L = ABC.team(q), lvm = {}; Object.values(L).forEach(id => { lvm[id] = ABC.lvOf(q, id); }); return {L, lv: lvm}; };
+  const dOf = (q, sid) => { const L = ABC.team(q), lvm = {}; Object.values(L).forEach(id => { lvm[id] = ABC.lvOf(q, id); });
+    const lk = sid && window.ABL ? ABL.lookOf(sid) : null; return lk ? {L, lv: lvm, lk} : {L, lv: lvm}; };   // lk = 🧢 꾸민 투수 모습
   const TCache = {};
   function teamOf(D){ const k = JSON.stringify(D); if (TCache[k]) return TCache[k];
     const C = {}; ABC.POS.forEach(p => { const c = ABC.BY[D.L[p]] || ABC.ST[p], s = ABC.stat(c, c.r < 0 ? 0 : (D.lv[c.id] || 0)); if (c.pos !== p) s.def = Math.max(25, s.def - 8); s.at = p; C[p] = s; });
@@ -452,12 +453,13 @@ NG.defs.ab = () => {
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); m.sp = m.sp*.7 + d*.3;
     if (d > .01){ m.fx = dx/d; m.fz = dz/d; } m.ph += Math.min(.5, d*2.2) + (m.sp > .02 ? .05 : 0); m.x = x; m.z = z; m.t = now; return m; }
   function board3(Vv){ return {a: `✈️ ${tmName(1)}`, sa: Vv.sc[1], h: `🏠 ${tmName(0)}`, sh: Vv.sc[0], i: `${Vv.inn}회 ${Vv.top ? "초" : "말"} · ${Vv.o}아웃`}; }
+  const lkOf = (Vv, i) => (Vv.tm && Vv.tm[i] && Vv.tm[i].lk) || null;
   const FTR = [];   // 수비 장면 공 꼬리 (지난 자리)
   function field3D(g, Vv, T, df, b){
     const ch = [], ballP = Vv.ball || [0, 1, 0];
     if (Vv.ball){ const L = FTR[0]; if (!L || Math.hypot(L[0] - ballP[0], L[1] - ballP[1], L[2] - ballP[2]) > .25) FTR.unshift(ballP.slice()); FTR.length = Math.min(FTR.length, 6); } else FTR.length = 0;
     Vv.F.forEach(([id, x, z, has]) => { const c = cardById(T, id), k = "f" + df + id, m = mover(k, x, z), run = m.sp > .03;
-      ch.push({key: k, card: c, team: hexC(df), x, z, fx: x + (run ? m.fx : ballP[0] - x), fz: z + (run ? m.fz : ballP[2] - z), pose: has ? "catch" : run ? "run" : "ready", t: run ? m.ph : ringT, glove: 1, s: 1.9}); });
+      ch.push({key: k, card: c, team: hexC(df), x, z, fx: x + (run ? m.fx : ballP[0] - x), fz: z + (run ? m.fz : ballP[2] - z), pose: has ? "catch" : run ? "run" : "ready", t: run ? m.ph : ringT, glove: 1, s: 1.9, look: T[df] && c === T[df].P ? lkOf(Vv, df) : null}); });
     Vv.R.forEach(([id, tm, p, out]) => { const c = cardById(T, id), [x, z] = bpos(p), k = "r" + tm + id, m = mover(k, x, z), [nx, nz] = bpos(Math.floor(p) + 1);
       ch.push({key: k, card: c, team: hexC(tm), x: x + .6, z: z - .6, fx: out ? x - 10 : nx, fz: out ? z : nz, pose: out ? "idle" : m.sp > .01 ? "run" : "idle", t: m.ph, s: 1.9, hide: out && p % 1 < .02 && Vv.ph === "res"}); });
     const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [FC.x, FC.y, FC.z], t: [FC.tx, 0, FC.tz], fov: 52, cy: H*.48}, chars: ch, ball: Vv.ball ? ballP : null, ballS: 3.6, trail: Vv.ball ? FTR.slice(1, 5) : null, shadowAt: [ballP[0], 0, ballP[2]], shadowR: 34, board: board3(Vv)});
@@ -471,14 +473,14 @@ NG.defs.ab = () => {
     const ch = [], D = T[df];
     if (D) ["CF", "LF", "RF", "SS", "2B", "3B", "1B"].forEach(p => { const [x, z] = FP[p]; ch.push({key: "f" + df + D.C[p].id, card: D.C[p], team: hexC(df), x, z, fx: 0, fz: 0, pose: "ready", t: ringT + x, glove: 1, s: "LFCFRF".includes(p) ? 1.7 : 1.25}); });
     if (pit){ const t = Vv.ph === "wind" ? clamp(Vv.pt/42, 0, 1)*.88 : Vv.ph === "fly" ? Math.min(1, .88 + flightT()*.5) : 0;
-      ch.push({key: "p" + df + pit.id, card: pit, team: hexC(df), x: 0, y: .22, z: 18.3, fx: 0, fz: 0, pose: "pitch", t, glove: 1}); }
+      ch.push({key: "p" + df + pit.id, card: pit, team: hexC(df), x: 0, y: .22, z: 18.3, fx: 0, fz: 0, pose: "pitch", t, glove: 1, look: lkOf(Vv, df)}); }
     if (bat){ const L = bat.hand === "L", swT = net() === "guest" && mySw ? (24 - mySw)/24 : Vv.sw ? clamp((flightT() - Vv.sw[0] + .12)/.28, 0, 1) : 0;
       ch.push({key: "b" + of_ + bat.id, card: bat, team: hexC(of_), x: L ? 1.12 : -1.12, z: .3, fx: 0, fz: .3, L, pose: swT > 0 ? "swing" : "stance", t: swT > 0 ? swT : ringT, bat: 1}); }
     let ballP = null, trail = null;
     if ((Vv.ph === "fly" || Vv.ph === "foulfx") && Vv.pz){
       if (Vv.ph === "foulfx"){ const k = Vv.pt/40, fx = Vv.fx || [1, 40]; ballP = [fx[0]*k*6, 1 + k*8*(fx[1] > 60 ? 1.8 : .6), -k*4 + 1]; }
       else { const t = flightT(), q = pzPos(Vv.pz, t); if (q[2] > -2.5){ ballP = q; trail = [1, 2, 3, 4].map(j => pzPos(Vv.pz, Math.max(0, t - j*.025))); } } }
-    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, ballS: 1.5, trail, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
+    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, ballS: 1.5, trail, trailK: (lkOf(Vv, df) || {}).tr, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
     g.drawImage(cv, 0, 0, W, H);
   }
   const PIC = (c, side) => (use3D() && BB3D.portrait(c, hexC(side), 192)) || emo(c.e);
@@ -660,11 +662,11 @@ NG.defs.ab = () => {
     init(){
       S = freshS(); pid = 0; remD = null; inp = {pc: 0, sw: 0}; bgKey = ""; V = null; FC = {x: 0, y: 30, z: -26, tx: 0, tz: 40};
       if (net() !== "guest"){
-        const d0 = dOf(ABC.of(NG.sids[0])); let d1;
-        if (NG.opt.lg) d1 = dOf(NG.opt.lg.q);
+        const d0 = dOf(ABC.of(NG.sids[0]), NG.sids[0]); let d1;
+        if (NG.opt.lg) d1 = dOf(NG.opt.lg.q, NG.opt.lg.sid);
         else if (cpu()) d1 = dOf(ABC.cpuTeam(lv(), Math.floor(Date.now()/86400000)));
         else if (net()) d1 = dOf({c: {}, l: {}});
-        else d1 = dOf(ABC.of(NG.sids[1]));
+        else d1 = dOf(ABC.of(NG.sids[1]), NG.sids[1]);
         TM = [teamOf(d0), teamOf(d1)]; TM[0].D = d0; TM[1].D = d1; S.tm = [d0, d1];
       }
       [...ABC.ALL, ...Object.values(ABC.ST)].forEach(c => emo(c.e));
@@ -695,7 +697,7 @@ NG.defs.ab = () => {
       snap: () => view(),
       ev: () => [], fx(){},
       apply(d){ if (net() !== "guest") return; V = d; if (window.__abTest) window.__abV = d; },
-      mine: () => ({tm: myD || (myD = dOf(ABC.of(NG.sids[1]))), pc: gpc, sel: [gsel.pt, +gsel.x.toFixed(3), +gsel.y.toFixed(3), +(gsel.acc || 0).toFixed(3), gsel.gr != null ? gsel.gr : 1], sw: gswing, dv: gdive}),
+      mine: () => ({tm: myD || (myD = dOf(ABC.of(NG.sids[1]), NG.sids[1])), pc: gpc, sel: [gsel.pt, +gsel.x.toFixed(3), +gsel.y.toFixed(3), +(gsel.acc || 0).toFixed(3), gsel.gr != null ? gsel.gr : 1], sw: gswing, dv: gdive}),
       put(d){ if (net() !== "host" || !d) return;
         if (d.tm && !remD){ remD = d.tm; TM[1] = teamOf(remD); TM[1].D = remD; S.tm = [TM[0].D, remD]; bgKey = ""; }
         if (d.pc > inp.pc){ inp.pc = d.pc; if (S.ph === "ready" && dfn() === 1 && d.sel){ startPitch(PT[d.sel[0]] ? d.sel[0] : "fb", clamp(+d.sel[1], -.5, .5), clamp(+d.sel[2], .2, 1.4), clamp(+d.sel[3], 0, 1), [0, 1, 2].includes(d.sel[4]) ? d.sel[4] : 1); } }

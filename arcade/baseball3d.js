@@ -247,6 +247,7 @@ const BB3D = {
       sock: this.mat(teamCol, {roughness: .6}), shoe: this.mat(0x212529, {roughness: .4}), belt: this.mat(0x1b1b1f), black: this.mat(0x111111, {roughness: .3}), white: this.mat(0xffffff, {roughness: .3}),
       cap: this.mat(teamCol, {roughness: .35, metalness: .1}), glove: this.mat(0x9c5a24, {roughness: .6}), bat: this.mat(0xd7a86e, {roughness: .45}), gold: this.mat(0xffd43b, {roughness: .3, metalness: .6}),
       beak: this.mat(/duck|🐧|🦩|🦢|🐤|🐣|🐔|🦆/.test(card.e) ? 0xff922b : 0xfab005, {roughness: .5}), horn: this.mat(0xf8f0e3, {roughness: .5}), pink: this.mat(0xff8fab, {roughness: .6})};
+    const LK = opt.look || null; if (LK) this.dressM(M, LK, teamCol);   // 🧢 투수 꾸미기
     const sph = (r, ws = 16, hs = 12) => new T.SphereGeometry(r, ws, hs), cap = (r, l) => new T.CapsuleGeometry(r, l, 6, 12), cyl = (a, b, h, n = 12) => new T.CylinderGeometry(a, b, h, n), cone = (r, h, n = 12) => new T.ConeGeometry(r, h, n);
     const add = (par, geo, mat, x = 0, y = 0, z = 0, sc, rot) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sc) m.scale.set(...sc); if (rot) m.rotation.set(...rot); m.castShadow = true; par.add(m); return m; };
     const G = new T.Group(), J = {};
@@ -325,7 +326,7 @@ const BB3D = {
     if (/band/.test(ex)) add(hd, new T.TorusGeometry(.27, .025, 6, 24), M.gold, 0, .32, 0, null, [Math.PI/2, 0, 0]);
     if (/eggshell/.test(ex)) add(hip, sph(.24, 14, 8, 0, Math.PI*2, Math.PI/2, Math.PI/2), this.mat(0xfff9db), 0, .05, 0);
     // 모자 (귀·뿔이 있으면 조금 뒤로)
-    if (!opt.nocap){ const capG = new T.Group(); capG.position.set(0, .3, -.02); hd.add(capG);
+    if (!opt.nocap && (!LK || !LK.cap || LK.cap === "cap")){ const capG = new T.Group(); capG.position.set(0, .3, -.02); hd.add(capG);
       add(capG, new T.SphereGeometry(.27*big, 18, 10, 0, Math.PI*2, 0, Math.PI/2), M.cap, 0, .08, -.02, [1, .7, 1]);
       add(capG, cyl(.2, .2, .02, 20, 1), M.cap, 0, .08, .2, [1, 1, .9]);
       add(capG, sph(.03, 6, 6), M.cap, 0, .27, -.02); }
@@ -334,8 +335,103 @@ const BB3D = {
     if (/tailring/.test(ex)) add(hip, cap(.07, .3), this.mat(0x495057), 0, .05, -.3, null, [-1, 0, 0]);
     if (/tailflat/.test(ex)) add(hip, new T.BoxGeometry(.18, .04, .3), this.mat(0x5d4037), 0, -.12, -.3, null, [-.5, 0, 0]);
     G.userData = {J, ph: 0, card: card.id};
-    G.traverse(o => { if (o.isMesh){ o.castShadow = true; } });
+    if (LK) this.dress(G, J, LK, {hd, sp_, fz, big, M, add, sph, cyl, cone});
+    G.traverse(o => { if (o.isMesh && !o.userData.nos){ o.castShadow = true; } });
     return G;
+  },
+  /* ---------- 🧢 투수 꾸미기 (리그 포인트로 사요) ----------
+     look = {jc: 유니폼 색, js: 무늬(basic·pin·star·flame·galaxy·gold), cap: cap·helmet·crown·band, eye: sun·goggle·heart, neck: chain·medal·scarf,
+             gl: 글러브(brown·black·red·white·gold), fx: 오라(spark·fire·bolt·rainbow), tr: 공 꼬리(ice·fire·rainbow)} */
+  dressM(M, L, tc){
+    const col = L.jc ? parseInt(L.jc.slice(1), 16) : tc;
+    M.cap = this.mat(col, {roughness: .35, metalness: .1}); M.sock = this.mat(col, {roughness: .6});
+    const js = L.js || "basic";
+    M.jer = js === "gold" ? this.mat(0xffc81e, {roughness: .2, metalness: .85}) : js === "basic" ? this.mat(col, {roughness: .55}) : this.jerMat(col, js);
+    M.glove = {black: this.mat(0x1b1b1f, {roughness: .35}), red: this.mat(0xc92a2a, {roughness: .4}), white: this.mat(0xf1f3f5, {roughness: .45}), gold: this.mat(0xffd43b, {roughness: .18, metalness: .9})}[L.gl] || M.glove;
+  },
+  jerMat(col, js){
+    const k = "jer" + col + js; if (this.mats[k]) return this.mats[k];
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), hx = "#" + col.toString(16).padStart(6, "0");
+    if (js === "galaxy"){ const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#1b1442"); gr.addColorStop(.5, "#3b1f7a"); gr.addColorStop(1, "#0b1a3a"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 26; i++){ const x = Math.random()*256, y = Math.random()*256, r = 8 + Math.random()*20, gg = g.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, ["rgba(218,119,242,.5)", "rgba(77,171,247,.45)", "rgba(255,135,135,.35)"][i % 3]); gg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gg; g.fillRect(x - r, y - r, r*2, r*2); }
+      for (let i = 0; i < 120; i++){ g.fillStyle = `rgba(255,255,255,${.4 + Math.random()*.6})`; g.fillRect(Math.random()*256, Math.random()*256, 1.5, 1.5); } }
+    else { g.fillStyle = hx; g.fillRect(0, 0, 256, 256); }
+    if (js === "pin"){ g.fillStyle = "rgba(255,255,255,.85)"; for (let x = 4; x < 256; x += 16) g.fillRect(x, 0, 2.5, 256); }
+    if (js === "star"){ const star = (x, y, r, f) => { g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fillStyle = f; g.fill(); };
+      for (let i = 0; i < 26; i++) star((i*53) % 256, (i*97) % 256, 7 + (i % 3)*3, i % 4 ? "rgba(255,255,255,.9)" : "#ffd43b"); }
+    if (js === "flame"){ for (let L = 0; L < 3; L++){ g.fillStyle = ["#e03131", "#ff922b", "#ffd43b"][L]; g.beginPath(); g.moveTo(0, 256);
+        for (let x = 0; x <= 256; x += 16){ const h = 120 - L*32 + Math.sin(x*.09 + L)*26 + ((x/16) % 2 ? 30 : -10); g.quadraticCurveTo(x - 8, 256 - h*.55, x, 256 - h); g.quadraticCurveTo(x + 4, 256 - h*.4, x + 8, 256 - h*.25); }
+        g.lineTo(256, 256); g.closePath(); g.fill(); } }
+    const t = this.canvasTex(c); t.wrapS = this.T.RepeatWrapping;
+    return (this.mats[k] = new this.T.MeshStandardMaterial({map: t, roughness: js === "galaxy" ? .35 : .5, metalness: js === "galaxy" ? .2 : 0, emissive: js === "galaxy" ? 0x1a1040 : 0x000000}));
+  },
+  dress(G, J, L, h){
+    const T = this.T, {hd, sp_, fz, big, M, add, sph, cyl, cone} = h, col = L.jc ? parseInt(L.jc.slice(1), 16) : null;
+    const gold = this.mat(0xffd43b, {roughness: .15, metalness: .95}), shiny = c => this.mat(c, {roughness: .12, metalness: .35});
+    // 🧢 머리
+    if (L.cap === "helmet"){ const cm = shiny(col ?? M.cap.color.getHex());
+      add(hd, new T.SphereGeometry(.31*big, 26, 16, 0, Math.PI*2, 0, Math.PI*.56), cm, 0, .26, -.02, [1, .92, 1.04]);
+      add(hd, new T.SphereGeometry(.31*big, 20, 8, 0, Math.PI, Math.PI*.42, Math.PI*.2), cm, 0, .3, .02, [1, 1, 1.25], [0, -Math.PI/2, 0]);
+      add(hd, sph(.12, 14, 10), cm, -.25, .2, -.02, [.5, 1, 1]);
+      add(hd, new T.TorusGeometry(.08, .012, 6, 16), this.mat(0x868e96, {metalness: .7, roughness: .3}), 0, .05, fz + .1, null, [Math.PI/2, 0, 0]); }
+    if (L.cap === "crown"){ const cg = new T.Group(); cg.position.set(0, .46, -.02); hd.add(cg);
+      add(cg, new T.CylinderGeometry(.19, .17, .12, 24, 1, true), gold, 0, 0, 0).material.side = T.DoubleSide;
+      for (let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; add(cg, cone(.045, .14, 8), gold, Math.sin(a)*.18, .12, Math.cos(a)*.18); add(cg, sph(.025, 8, 6), gold, Math.sin(a)*.18, .2, Math.cos(a)*.18);
+        add(cg, sph(.028, 10, 8), this.mat([0xe03131, 0x1c7ed6, 0x2f9e44][i % 3], {roughness: .05, metalness: .3, emissive: [0x600000, 0x002060, 0x003000][i % 3]}), Math.sin(a)*.185, 0, Math.cos(a)*.185); } }
+    if (L.cap === "band"){ add(hd, new T.TorusGeometry(.275*big, .04, 8, 28), this.mat(col ?? 0xe03131, {roughness: .6}), 0, .34, 0, null, [Math.PI/2 - .12, 0, 0]);
+      add(hd, new T.BoxGeometry(.05, .14, .02), this.mat(col ?? 0xe03131, {roughness: .6}), .1, .3, -.27, null, [0, 0, .5]); add(hd, new T.BoxGeometry(.05, .14, .02), this.mat(col ?? 0xe03131, {roughness: .6}), .14, .27, -.27, null, [0, 0, -.2]); }
+    // 🕶️ 눈
+    if (L.eye === "sun"){ const lm = this.mat(0x0b0b10, {roughness: .05, metalness: .8});
+      [1, -1].forEach(sd => add(hd, cyl(.07, .07, .025, 18), lm, sd*.1, .27, fz + .015, [1.15, 1, .9], [Math.PI/2, 0, 0]));
+      add(hd, new T.BoxGeometry(.07, .018, .02), gold, 0, .29, fz + .02); [1, -1].forEach(sd => add(hd, new T.BoxGeometry(.015, .015, .26), gold, sd*.19, .29, fz - .1)); }
+    if (L.eye === "goggle"){ add(hd, new T.TorusGeometry(.285*big, .03, 8, 28), this.mat(0x212529, {roughness: .5}), 0, .27, 0, [1, 1, .95], [Math.PI/2, 0, 0]);
+      add(hd, sph(.1, 20, 12), this.mat(0xff922b, {roughness: .02, metalness: .9, emissive: 0x401800}), 0, .27, fz - .02, [2.15, .85, .55]); }
+    if (L.eye === "heart"){ const pm = this.mat(0xff4d8d, {roughness: .1, metalness: .3, emissive: 0x400016});
+      [1, -1].forEach(sd => { const hg = new T.Group(); hg.position.set(sd*.1, .27, fz + .02); hd.add(hg); add(hg, sph(.04, 12, 8), pm, -.03, .015, 0, [1, 1, .4]); add(hg, sph(.04, 12, 8), pm, .03, .015, 0, [1, 1, .4]); add(hg, cone(.06, .07, 4), pm, 0, -.035, 0, [1, 1, .4], [Math.PI, 0, Math.PI/4]); }); }
+    // 📿 목
+    if (L.neck === "chain"){ add(sp_, new T.TorusGeometry(.15, .016, 8, 32), gold, 0, .47, .03, null, [Math.PI/2 - .45, 0, 0]); add(sp_, cyl(.05, .05, .015, 20), gold, 0, .37, .2, null, [Math.PI/2 - .25, 0, 0]); }
+    if (L.neck === "medal"){ add(sp_, new T.TorusGeometry(.14, .02, 6, 24), this.mat(0xe03131, {roughness: .6}), 0, .46, .04, [1, 1, 1], [Math.PI/2 - .5, 0, 0]);
+      add(sp_, cyl(.075, .075, .02, 24), gold, 0, .32, .21, null, [Math.PI/2 - .2, 0, 0]); add(sp_, cyl(.05, .05, .024, 5), this.mat(0xfff3bf, {roughness: .2, metalness: .6}), 0, .32, .215, null, [Math.PI/2 - .2, 0, 0]); }
+    if (L.neck === "scarf"){ const sm = this.mat(col ?? 0xe03131, {roughness: .8}); add(sp_, new T.TorusGeometry(.16, .06, 10, 24), sm, 0, .47, 0, [1, 1, .85], [Math.PI/2, 0, 0]); add(sp_, new T.BoxGeometry(.09, .26, .03), sm, .08, .33, .2, null, [-.2, 0, .15]); }
+    // ✨ 오라
+    if (L.fx && L.fx !== "none"){ const glow = this.glowT || (this.glowT = this.glowTex()), P = [];
+      const base = {spark: 0xffd43b, fire: 0xff6b1a, bolt: 0x4dd4ff, rainbow: 0xffffff}[L.fx] || 0xffffff;
+      for (let i = 0; i < 18; i++){ const s = new T.Sprite(new T.SpriteMaterial({map: glow, color: base, transparent: true, depthWrite: false, blending: T.AdditiveBlending})); s.userData.nos = 1; G.add(s); P.push(s); }
+      const ring = new T.Mesh(new T.RingGeometry(.35, .62, 40), new T.MeshBasicMaterial({color: base, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide}));
+      ring.rotation.x = -Math.PI/2; ring.position.y = .02; ring.userData.nos = 1; G.add(ring);
+      G.userData.fx = {k: L.fx, P, ring}; }
+  },
+  fxTick(G, t){
+    const F = G.userData.fx; if (!F) return; const N = F.P.length;
+    F.P.forEach((s, i) => { const u = i/N; let x, y, z, sc, op = 1;
+      if (F.k === "fire"){ const p = (t*.9 + u*3.7) % 1, a = u*Math.PI*2*3 + t; x = Math.cos(a)*(.38 - p*.18); z = Math.sin(a)*(.38 - p*.18); y = .1 + p*1.9; sc = .5*(1 - p) + .12; op = 1 - p;
+        s.material.color.setHSL(.02 + (1 - p)*.1, 1, .55); }
+      else if (F.k === "bolt"){ const j = Math.floor(t*12 + i*7.3); const r = ((j*9301 + 49297) % 233280)/233280; const a = r*Math.PI*2; x = Math.cos(a)*.45; z = Math.sin(a)*.45; y = .15 + ((j*7) % 17)/17*1.7; sc = .2 + (r > .7 ? .45 : .1); op = r > .3 ? 1 : .2; }
+      else if (F.k === "rainbow"){ const a = u*Math.PI*2 + t*1.6; x = Math.cos(a)*.6; z = Math.sin(a)*.6; y = .9 + Math.sin(a*2 + t)*.5; sc = .28; s.material.color.setHSL((u + t*.2) % 1, 1, .6); }
+      else { const a = u*Math.PI*2*2 + t*1.2; x = Math.cos(a)*.5; z = Math.sin(a)*.5; y = (u*1.9 + t*.25) % 1.9; sc = .1 + Math.abs(Math.sin(t*4 + i))*.22; }
+      s.position.set(x, y, z); s.scale.setScalar(sc); s.material.opacity = op; });
+    F.ring.material.opacity = .35 + Math.sin(t*3)*.15; F.ring.scale.setScalar(1 + Math.sin(t*2)*.06);
+    if (F.k === "rainbow") F.ring.material.color.setHSL((t*.2) % 1, 1, .6);
+  },
+  /* 🧢 꾸미기 미리 보기: 무대 위에서 빙글 돌며 던지는 모습 (2D 캔버스에 그려 줘요) */
+  preview(cv, card, team, look, t, mode){
+    if (this.st !== 2) return false; const T = this.T, R = this.R;
+    if (!this.vS){ const S = this.vS = new T.Scene();
+      const bg = document.createElement("canvas"); bg.width = 4; bg.height = 256; const b = bg.getContext("2d"), gr = b.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#0b1430"); gr.addColorStop(.6, "#1d3266"); gr.addColorStop(1, "#0b1430"); b.fillStyle = gr; b.fillRect(0, 0, 4, 256); S.background = this.canvasTex(bg);
+      S.add(new T.HemisphereLight(0xdfe8ff, 0x2a2f45, 1.3)); const k = new T.DirectionalLight(0xffffff, 2.6); k.position.set(2, 4, 3); k.castShadow = true; k.shadow.mapSize.set(512, 512); S.add(k);
+      const rim = new T.DirectionalLight(0x9ec5ff, 1.6); rim.position.set(-3, 2, -3); S.add(rim);
+      const fl = new T.Mesh(new T.CylinderGeometry(1.1, 1.2, .12, 48), new T.MeshStandardMaterial({color: 0x1a2340, roughness: .4, metalness: .4})); fl.position.y = -.06; fl.receiveShadow = true; S.add(fl);
+      const rg = new T.Mesh(new T.TorusGeometry(1.15, .02, 8, 64), new T.MeshBasicMaterial({color: 0xffd43b})); rg.rotation.x = Math.PI/2; S.add(rg);
+      const mound = new T.Mesh(new T.CylinderGeometry(.75, .9, .08, 40), new T.MeshStandardMaterial({color: 0xb9784a, roughness: .95})); mound.position.y = .02; mound.receiveShadow = true; S.add(mound);
+      this.vC = new T.PerspectiveCamera(30, 1, .1, 30); }
+    const key = card.id + "|" + team + "|" + JSON.stringify(look || {});
+    if (this.vKey !== key){ if (this.vG){ this.vS.remove(this.vG); } this.vG = this.makeChar(card, team, {glove: 1, look}); this.vG.position.y = .06; this.vS.add(this.vG); this.vKey = key; }
+    const G = this.vG, cyc = (t*.42) % 1.7;
+    this.applyPose(G, mode === "idle" || cyc > 1 ? this.pose("idle", t) : this.pose("pitch", cyc));
+    G.rotation.y = mode === "spin" ? t*.7 : -.45 + Math.sin(t*.4)*.5; this.fxTick(G, t);
+    const w = cv.width, h = cv.height; this.vC.aspect = w/h; this.vC.position.set(0, 1.35, 4.2); this.vC.lookAt(0, .95, 0); this.vC.updateProjectionMatrix();
+    R.setSize(w, h, false); this._w = this._h = 0; R.render(this.vS, this.vC);
+    const g = cv.getContext("2d"); g.clearRect(0, 0, w, h); g.drawImage(R.domElement, 0, 0, w, h); return true;
   },
   /* ---------- 🤸 자세 ---------- */
   L: (a, b, t) => a + (b - a)*t,
@@ -403,13 +499,13 @@ const BB3D = {
     // 선수
     const seen = new Set();
     (o.chars || []).forEach(c => {
-      const key = c.key; let G = this.CH.get(key);
-      if (!G){ G = this.makeChar(c.card, c.team, {glove: c.glove, bat: c.bat}); this.CH.set(key, G); S.add(G); }
+      const key = c.key + (c.look ? "|" + JSON.stringify(c.look) : ""); let G = this.CH.get(key);
+      if (!G){ G = this.makeChar(c.card, c.team, {glove: c.glove, bat: c.bat, look: c.look}); this.CH.set(key, G); S.add(G); }
       seen.add(key); G.visible = !c.hide; if (c.hide) return;
       G.position.copy(this.V3(c.x, c.y || 0, c.z)); G.scale.set(c.L ? -1 : 1, 1, 1); G.scale.multiplyScalar(c.s || 1);
       G.lookAt(this.V3(c.fx, (c.y || 0), c.fz));
       if (c.L){ G.rotateY(0); }
-      this.applyPose(G, this.pose(c.pose, c.t || 0));
+      this.applyPose(G, this.pose(c.pose, c.t || 0)); if (G.userData.fx) this.fxTick(G, performance.now()/1000);
       if (c.alpha != null && c.alpha < 1){ G.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = c.alpha; } }); G.userData.faded = 1; }
     });
     this.CH.forEach((G, k) => { if (!seen.has(k)) G.visible = false; });
@@ -417,7 +513,13 @@ const BB3D = {
     const bs = o.ballS || 1;   // 공 크기 (수비 장면은 멀리서 보니까 크게 · 2026.11.30)
     if (o.ball){ this.ball.visible = this.bshadow.visible = true; this.ball.scale.setScalar(bs); this.bshadow.scale.setScalar(bs); this.ball.position.copy(this.V3(...o.ball)); this.ball.rotation.x += .4; this.bshadow.position.copy(this.V3(o.ball[0], .02, o.ball[2])); }
     else this.ball.visible = this.bshadow.visible = false;
-    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p){ m.position.copy(this.V3(...p)); m.scale.setScalar(bs*(1 - i*.15)); } });
+    // ☄️ 공 꼬리: 꾸민 투수는 불꽃·얼음·무지개
+    const TK = {fire: [0xffe066, 0xff922b, 0xfa5252, 0xc92a2a], ice: [0xffffff, 0xa5d8ff, 0x74c0fc, 0x339af0]}[o.trailK], big_ = o.trailK ? 1.7 : 1;
+    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p){ m.position.copy(this.V3(...p)); m.scale.setScalar(bs*(1 - i*.15)*big_);
+      if (o.trailK === "rainbow") m.material.color.setHSL((i*.2 + performance.now()/900) % 1, 1, .6); else m.material.color.setHex(TK ? TK[i] : 0xffffff);
+      m.material.opacity = o.trailK ? .75 - i*.14 : .25 - i*.05; m.material.blending = o.trailK ? this.T.AdditiveBlending : this.T.NormalBlending; } });
+    if (!this.bglow){ this.bglow = new this.T.Sprite(new this.T.SpriteMaterial({map: this.glowTex(), transparent: true, depthWrite: false, blending: this.T.AdditiveBlending})); S.add(this.bglow); }
+    this.bglow.visible = !!(o.ball && o.trailK); if (this.bglow.visible){ this.bglow.position.copy(this.ball.position); this.bglow.scale.setScalar(.75*bs); this.bglow.material.color.setHex(TK ? TK[1] : 0xffffff); }
     if (o.board) this.board(o.board);
     const t0 = performance.now(); R.render(S, C); const dt = performance.now() - t0; this.slow = dt > 22 ? this.slow + 1 : Math.max(0, this.slow - 1);
     if (this.slow > 240 && window.NG){ NG.no3d = true; console.warn("[3D 야구] 기기가 느려서 예전 그림으로 바꿔요"); }   // 너무 느린 기기는 예전 그림으로

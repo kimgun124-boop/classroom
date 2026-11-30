@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="a61c43b4b4">
+<meta name="arc-build" content="af42db9b48">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "a61c43b4b4", K = "arcade.reloaded";
+  var B = "af42db9b48", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -6935,7 +6935,16 @@ const NG = {
   }
 };
 $("#ngOver").addEventListener("click", e => { const b = e.target.closest("[data-ng]"); if (!b) return; if (b.dataset.ng === "again") NG.again(); else NG.close(); });
-$("#ngClose").onclick = () => { if (NG.cur && NG.opt && NG.opt.lg && !NG.ended){ if (!confirm("🏆 리그 경기 중이에요! 지금 나가면 기권패가 돼요. 그래도 나갈까요?")) return; NG.close(); return; }
+/* 🏳️ 다른 기기 친구와 대결 중에 ✕(나가기) → 기권패: 남은 친구가 이겨요 (2026.11.30) */
+NG.forfeit = function(){
+  if (!(this.cur && this.opt && this.opt.net && !this.ended && typeof NET !== "undefined" && NET.role && NET.on)) return false;
+  if (!confirm("지금 나가면 기권패예요! 🏳️ 친구가 이긴 걸로 돼요. 그래도 나갈까요?")) return true;
+  const me = sidOf(ARC.me), opp = this.sids.find(s => s !== me);
+  NET.sendR({t: "ff"});
+  if (NET.role === "host" && opp){ Store.earn(opp, WIN_COIN); Store.putDuel(this.gid, opp, me); }   // 랭킹은 심판(신청한 친구) 기기가 올려요
+  this.ended = true; setTimeout(() => { NET.leave(); NG.close(); toast("🏳️ 기권했어요"); }, 250); return true;
+};
+$("#ngClose").onclick = () => { if (NG.forfeit()) return; if (NG.cur && NG.opt && NG.opt.lg && !NG.ended){ if (!confirm("🏆 리그 경기 중이에요! 지금 나가면 기권패가 돼요. 그래도 나갈까요?")) return; NG.close(); return; }
   if (NG.cur && NG.cur.full && !NG.ended && !NG.cur.spec && !confirm("게임을 그만하고 나갈까요?")) return; NG.close(); };   // 📱 꽉 찬 화면에선 ✕가 판 위에 있어서 잘못 눌러도 바로 나가지 않게
 /* ⌨️ 채팅 글자를 칠 때 화면 키보드가 올라오면 창 크기가 바뀌어요 → 그때마다 게임판을 다시 짜면 버벅이고 글자 칸이 흔들려서
    글자 칸에 있는 동안은 게임판을 그대로 두고, 글자 칸에서 나오면 한 번만 맞춰요 */
@@ -6960,6 +6969,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (fitLater && !
       const m = [...document.querySelectorAll(".arc-modal")].filter(x => !x.hidden).pop();
       if (m){ if (m.id === "mdRdBook" && typeof RDB !== "undefined") RDB.close(); else m.hidden = true; return; }
       if (c.key && c.key("Escape", true, e)) return;
+      if (NG.forfeit()) return;
       if (!NG.ended && !confirm(NG.opt && NG.opt.lg ? "🏆 리그 경기 중이에요! 지금 나가면 기권패가 돼요. 그래도 나갈까요?" : "게임을 그만하고 나갈까요?")) return;
       NG.close(); return; }
     if (NG.ended){ if (e.code === "Enter" || e.code === "Space"){ e.preventDefault(); NG.again(); } return; }
@@ -7910,6 +7920,7 @@ const NET = {
     if (m.t === "start"){ if (this.role === "guest"){ this.gid = m.g; ARC.netGo("guest", m.g, m.a, m.b, m.x); this.flushBd(); } return; }
     if (m.t === "end"){ const A = this.ad(); if (A) A.end(m.w, m.sc, m.txt); return; }
     if (m.t === "re"){ if (this.role === "host"){ toast("🔁 친구가 한 판 더 하재요!"); this.go(); } return; }
+    if (m.t === "ff"){ this.ffd = true; if (NG.cur && NG.opt && NG.opt.net && !NG.ended){ const i = NG.sids.indexOf(sidOf(ARC.me)); NG.win(i < 0 ? 0 : i, "🏳️ 친구가 기권했어요"); } return; }   // 친구가 ✕로 나감 → 내 승리
     if (m.t === "bye") return this.lost(true);
   },
   /* 이긴 쪽/진 쪽 제목을 내 기기 기준으로 */
@@ -7920,6 +7931,7 @@ const NET = {
   lost(bye){
     if (!this.role) return;
     const was = this.on, opp = this.role === "host" ? this.b : this.a;
+    if (this.ffd){ this.ffd = false; this.close(); toast(`🏳️ ${iga(who(opp))} 기권해서 내가 이겼어요!`); return; }   // 이긴 화면은 그대로 둬요
     this.close();
     if (was){ ARC.netQuit(); toast(bye ? `👋 ${iga(who(opp))} 대결을 끝냈어요` : "⚠️ 친구 기기와 연결이 끊겼어요"); }
     else this.fail("⚠️ 친구 기기와 연결이 끊겼어요.");
@@ -24713,7 +24725,8 @@ NG.defs.ab = () => {
   const bpos = p => { const i = Math.floor(clamp(p, 0, 3.999)), f = clamp(p, 0, 4) - i, a = BASE[i], b = BASE[(i + 1) % 4]; return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; };
 
   /* ---------- 팀 ---------- */
-  const dOf = q => { const L = ABC.team(q), lvm = {}; Object.values(L).forEach(id => { lvm[id] = ABC.lvOf(q, id); }); return {L, lv: lvm}; };
+  const dOf = (q, sid) => { const L = ABC.team(q), lvm = {}; Object.values(L).forEach(id => { lvm[id] = ABC.lvOf(q, id); });
+    const lk = sid && window.ABL ? ABL.lookOf(sid) : null; return lk ? {L, lv: lvm, lk} : {L, lv: lvm}; };   // lk = 🧢 꾸민 투수 모습
   const TCache = {};
   function teamOf(D){ const k = JSON.stringify(D); if (TCache[k]) return TCache[k];
     const C = {}; ABC.POS.forEach(p => { const c = ABC.BY[D.L[p]] || ABC.ST[p], s = ABC.stat(c, c.r < 0 ? 0 : (D.lv[c.id] || 0)); if (c.pos !== p) s.def = Math.max(25, s.def - 8); s.at = p; C[p] = s; });
@@ -25136,12 +25149,13 @@ NG.defs.ab = () => {
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); m.sp = m.sp*.7 + d*.3;
     if (d > .01){ m.fx = dx/d; m.fz = dz/d; } m.ph += Math.min(.5, d*2.2) + (m.sp > .02 ? .05 : 0); m.x = x; m.z = z; m.t = now; return m; }
   function board3(Vv){ return {a: `✈️ ${tmName(1)}`, sa: Vv.sc[1], h: `🏠 ${tmName(0)}`, sh: Vv.sc[0], i: `${Vv.inn}회 ${Vv.top ? "초" : "말"} · ${Vv.o}아웃`}; }
+  const lkOf = (Vv, i) => (Vv.tm && Vv.tm[i] && Vv.tm[i].lk) || null;
   const FTR = [];   // 수비 장면 공 꼬리 (지난 자리)
   function field3D(g, Vv, T, df, b){
     const ch = [], ballP = Vv.ball || [0, 1, 0];
     if (Vv.ball){ const L = FTR[0]; if (!L || Math.hypot(L[0] - ballP[0], L[1] - ballP[1], L[2] - ballP[2]) > .25) FTR.unshift(ballP.slice()); FTR.length = Math.min(FTR.length, 6); } else FTR.length = 0;
     Vv.F.forEach(([id, x, z, has]) => { const c = cardById(T, id), k = "f" + df + id, m = mover(k, x, z), run = m.sp > .03;
-      ch.push({key: k, card: c, team: hexC(df), x, z, fx: x + (run ? m.fx : ballP[0] - x), fz: z + (run ? m.fz : ballP[2] - z), pose: has ? "catch" : run ? "run" : "ready", t: run ? m.ph : ringT, glove: 1, s: 1.9}); });
+      ch.push({key: k, card: c, team: hexC(df), x, z, fx: x + (run ? m.fx : ballP[0] - x), fz: z + (run ? m.fz : ballP[2] - z), pose: has ? "catch" : run ? "run" : "ready", t: run ? m.ph : ringT, glove: 1, s: 1.9, look: T[df] && c === T[df].P ? lkOf(Vv, df) : null}); });
     Vv.R.forEach(([id, tm, p, out]) => { const c = cardById(T, id), [x, z] = bpos(p), k = "r" + tm + id, m = mover(k, x, z), [nx, nz] = bpos(Math.floor(p) + 1);
       ch.push({key: k, card: c, team: hexC(tm), x: x + .6, z: z - .6, fx: out ? x - 10 : nx, fz: out ? z : nz, pose: out ? "idle" : m.sp > .01 ? "run" : "idle", t: m.ph, s: 1.9, hide: out && p % 1 < .02 && Vv.ph === "res"}); });
     const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [FC.x, FC.y, FC.z], t: [FC.tx, 0, FC.tz], fov: 52, cy: H*.48}, chars: ch, ball: Vv.ball ? ballP : null, ballS: 3.6, trail: Vv.ball ? FTR.slice(1, 5) : null, shadowAt: [ballP[0], 0, ballP[2]], shadowR: 34, board: board3(Vv)});
@@ -25155,14 +25169,14 @@ NG.defs.ab = () => {
     const ch = [], D = T[df];
     if (D) ["CF", "LF", "RF", "SS", "2B", "3B", "1B"].forEach(p => { const [x, z] = FP[p]; ch.push({key: "f" + df + D.C[p].id, card: D.C[p], team: hexC(df), x, z, fx: 0, fz: 0, pose: "ready", t: ringT + x, glove: 1, s: "LFCFRF".includes(p) ? 1.7 : 1.25}); });
     if (pit){ const t = Vv.ph === "wind" ? clamp(Vv.pt/42, 0, 1)*.88 : Vv.ph === "fly" ? Math.min(1, .88 + flightT()*.5) : 0;
-      ch.push({key: "p" + df + pit.id, card: pit, team: hexC(df), x: 0, y: .22, z: 18.3, fx: 0, fz: 0, pose: "pitch", t, glove: 1}); }
+      ch.push({key: "p" + df + pit.id, card: pit, team: hexC(df), x: 0, y: .22, z: 18.3, fx: 0, fz: 0, pose: "pitch", t, glove: 1, look: lkOf(Vv, df)}); }
     if (bat){ const L = bat.hand === "L", swT = net() === "guest" && mySw ? (24 - mySw)/24 : Vv.sw ? clamp((flightT() - Vv.sw[0] + .12)/.28, 0, 1) : 0;
       ch.push({key: "b" + of_ + bat.id, card: bat, team: hexC(of_), x: L ? 1.12 : -1.12, z: .3, fx: 0, fz: .3, L, pose: swT > 0 ? "swing" : "stance", t: swT > 0 ? swT : ringT, bat: 1}); }
     let ballP = null, trail = null;
     if ((Vv.ph === "fly" || Vv.ph === "foulfx") && Vv.pz){
       if (Vv.ph === "foulfx"){ const k = Vv.pt/40, fx = Vv.fx || [1, 40]; ballP = [fx[0]*k*6, 1 + k*8*(fx[1] > 60 ? 1.8 : .6), -k*4 + 1]; }
       else { const t = flightT(), q = pzPos(Vv.pz, t); if (q[2] > -2.5){ ballP = q; trail = [1, 2, 3, 4].map(j => pzPos(Vv.pz, Math.max(0, t - j*.025))); } } }
-    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, ballS: 1.5, trail, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
+    const cv = BB3D.frame({W, H, k: NG.k || 1, cam: {p: [0, 2.05, -5.4], t: [0, .5, 18.4], fov: 25, cy: H*.52}, chars: ch, ball: ballP, ballS: 1.5, trail, trailK: (lkOf(Vv, df) || {}).tr, shadowAt: [0, 0, 9], shadowR: 14, board: board3(Vv)});
     g.drawImage(cv, 0, 0, W, H);
   }
   const PIC = (c, side) => (use3D() && BB3D.portrait(c, hexC(side), 192)) || emo(c.e);
@@ -25344,11 +25358,11 @@ NG.defs.ab = () => {
     init(){
       S = freshS(); pid = 0; remD = null; inp = {pc: 0, sw: 0}; bgKey = ""; V = null; FC = {x: 0, y: 30, z: -26, tx: 0, tz: 40};
       if (net() !== "guest"){
-        const d0 = dOf(ABC.of(NG.sids[0])); let d1;
-        if (NG.opt.lg) d1 = dOf(NG.opt.lg.q);
+        const d0 = dOf(ABC.of(NG.sids[0]), NG.sids[0]); let d1;
+        if (NG.opt.lg) d1 = dOf(NG.opt.lg.q, NG.opt.lg.sid);
         else if (cpu()) d1 = dOf(ABC.cpuTeam(lv(), Math.floor(Date.now()/86400000)));
         else if (net()) d1 = dOf({c: {}, l: {}});
-        else d1 = dOf(ABC.of(NG.sids[1]));
+        else d1 = dOf(ABC.of(NG.sids[1]), NG.sids[1]);
         TM = [teamOf(d0), teamOf(d1)]; TM[0].D = d0; TM[1].D = d1; S.tm = [d0, d1];
       }
       [...ABC.ALL, ...Object.values(ABC.ST)].forEach(c => emo(c.e));
@@ -25379,7 +25393,7 @@ NG.defs.ab = () => {
       snap: () => view(),
       ev: () => [], fx(){},
       apply(d){ if (net() !== "guest") return; V = d; if (window.__abTest) window.__abV = d; },
-      mine: () => ({tm: myD || (myD = dOf(ABC.of(NG.sids[1]))), pc: gpc, sel: [gsel.pt, +gsel.x.toFixed(3), +gsel.y.toFixed(3), +(gsel.acc || 0).toFixed(3), gsel.gr != null ? gsel.gr : 1], sw: gswing, dv: gdive}),
+      mine: () => ({tm: myD || (myD = dOf(ABC.of(NG.sids[1]), NG.sids[1])), pc: gpc, sel: [gsel.pt, +gsel.x.toFixed(3), +gsel.y.toFixed(3), +(gsel.acc || 0).toFixed(3), gsel.gr != null ? gsel.gr : 1], sw: gswing, dv: gdive}),
       put(d){ if (net() !== "host" || !d) return;
         if (d.tm && !remD){ remD = d.tm; TM[1] = teamOf(remD); TM[1].D = remD; S.tm = [TM[0].D, remD]; bgKey = ""; }
         if (d.pc > inp.pc){ inp.pc = d.pc; if (S.ph === "ready" && dfn() === 1 && d.sel){ startPitch(PT[d.sel[0]] ? d.sel[0] : "fb", clamp(+d.sel[1], -.5, .5), clamp(+d.sel[2], .2, 1.4), clamp(+d.sel[3], 0, 1), [0, 1, 2].includes(d.sel[4]) ? d.sel[4] : 1); } }
@@ -25401,7 +25415,8 @@ NG.defs.ab = () => {
    - 정규 시즌 5경기(모두와 한 번씩) → 상위 4팀 준결승 → 결승
    - 다른 팀끼리 경기는 내 경기가 끝날 때 결과가 나와요(팀 전력으로 계산)
    - 리그 3단계: 🌱 루키 · ⚾ 프로 · 👑 레전드 (어려울수록 상대 선수가 강화되고 컴퓨터가 똑똑해져요 · 상도 커요)
-   - 우승하면: 🪙 코인 + 🎟️ 아바타 뽑기권 → ⚾ 동물 투수 아바타(내 얼굴 대신 동물 투수가 돼요)
+   - 우승하면: 🪙 코인 + ⭐ 리그 포인트 → 🧢 투수 꾸미기(3D): 유니폼·무늬·모자·안경·목걸이·글러브·오라·공 꼬리
+     · 꾸민 모습은 경기에서 내 투수에게 그대로 나와요 (친구 기기에서도) · 🏆 우승 전용 아이템도 있어요
    - 리그 포인트: 이길 때마다 +3 · 준결승 +3 · 준우승 +8 · 우승 +20 (레전드일수록 더) → 👑 명예의 전당
    - 경기 중에 나가면 기권패 (시작 전에 알려 줘요)
    - 저장: 학생 지갑의 abl 칸 (Store.putFields)
@@ -25415,8 +25430,25 @@ const ABL = (() => {
   const COLS = ["#1c7ed6", "#e03131", "#2f9e44", "#f08c00", "#7048e8", "#212529", "#d6336c", "#0c8599"];
   const CPU = [["🦖", "공룡 랜드"], ["🐉", "드래곤 시티"], ["🦅", "독수리 산맥"], ["🐳", "고래 바다"], ["🦁", "사바나 킹즈"], ["🐼", "대나무 숲"]];
   const ROUNDS = 5;
+  /* 🧢 투수 꾸미기 아이템: [값, 이름, 이모지, 가격(⭐ 포인트) 또는 {ch: 우승 횟수}] */
+  const SHOP = [
+    {k: "jc", n: "👕 유니폼 색", it: [["", "팀 색", "🎨", 0], ...COLS.map((c, i) => [c, ["파랑", "빨강", "초록", "주황", "보라", "검정", "분홍", "청록"][i], "", 0])]},
+    {k: "js", n: "🎽 무늬", it: [["basic", "기본", "👕", 0], ["pin", "줄무늬", "📏", 6], ["star", "별무늬", "⭐", 10], ["flame", "불꽃 무늬", "🔥", 15], ["galaxy", "우주", "🌌", 25], ["gold", "황금 유니폼", "🥇", {ch: 1}]]},
+    {k: "cap", n: "🧢 머리", it: [["cap", "야구 모자", "🧢", 0], ["band", "머리띠", "🎀", 5], ["helmet", "반짝 헬멧", "⛑️", 10], ["crown", "황금 왕관", "👑", {ch: 2}]]},
+    {k: "eye", n: "🕶️ 눈", it: [["", "없음", "👀", 0], ["sun", "선글라스", "🕶️", 6], ["heart", "하트 안경", "💗", 8], ["goggle", "고글", "🥽", 12]]},
+    {k: "neck", n: "📿 목", it: [["", "없음", "➖", 0], ["scarf", "목도리", "🧣", 6], ["chain", "금목걸이", "📿", 15], ["medal", "우승 메달", "🏅", {ch: 1}]]},
+    {k: "gl", n: "🧤 글러브", it: [["", "갈색", "🟤", 0], ["black", "검정", "⚫", 4], ["red", "빨강", "🔴", 4], ["white", "하양", "⚪", 4], ["gold", "황금 글러브", "🌟", {ch: 1}]]},
+    {k: "fx", n: "✨ 오라", it: [["", "없음", "➖", 0], ["spark", "반짝반짝", "✨", 15], ["fire", "불꽃 오라", "🔥", 25], ["bolt", "번개 오라", "⚡", 25], ["rainbow", "무지개 오라", "🌈", {ch: 3}]]},
+    {k: "tr", n: "☄️ 공 꼬리", it: [["", "기본", "⚪", 0], ["ice", "얼음 꼬리", "❄️", 10], ["fire", "불꽃 꼬리", "☄️", 12], ["rainbow", "무지개 꼬리", "🌈", {ch: 2}]]}];
+  const itemOf = (k, v) => { const c = SHOP.find(x => x.k === k); return c && c.it.find(x => x[0] === v); };
+  const ptLeft = q => q.pt - (q.sp || 0);
+  const ownIt = (q, k, v) => { const it = itemOf(k, v); if (!it) return false; const p = it[3]; return !p || (typeof p === "object" ? q.ch >= p.ch : !!q.own[k + ":" + v]); };
+  /* 경기에 쓰는 내 투수 모습 (산 것만) */
+  function lookOf(sid){ const q = of(sid), L = q.look || {}, o = {}; let any = 0;
+    SHOP.forEach(c => { const v = L[c.k]; if (v && ownIt(q, c.k, v) && !(c.k === "js" && v === "basic") && !(c.k === "cap" && v === "cap")){ o[c.k] = v; any = 1; } });
+    return any ? o : null; }
   const me = () => ARC.me, mySid = () => sidOf(ARC.me);
-  const of = sid => { const q = JSON.parse(JSON.stringify(walletOf(sid).abl || {})); q.ch = q.ch || 0; q.pt = q.pt || 0; q.av = q.av || {}; q.tk = q.tk || []; q.hist = q.hist || []; return q; };
+  const of = sid => { const q = JSON.parse(JSON.stringify(walletOf(sid).abl || {})); q.ch = q.ch || 0; q.pt = q.pt || 0; q.av = q.av || {}; q.tk = q.tk || []; q.own = q.own || {}; q.sp = q.sp || 0; q.hist = q.hist || []; return q; };
   const save = (sid, q) => Store.putFields(sid, {abl: q});
 
   /* 6팀이 한 번씩 만나는 대진 (0번 = 나, 늘 첫 칸) */
@@ -25484,11 +25516,11 @@ const ABL = (() => {
   /* 시즌 끝: 상 주기 (한 번만) */
   function done(s){
     s.ph = "done"; const L = LV[s.lv], place = s.place;
-    s.rw = {pt: Math.round(({1: 20, 2: 8, 3: 3}[place] || 0)*L.pt), coin: place === 1 ? L.coin : place === 2 ? Math.round(L.coin/3) : place === 3 ? 60 : 30, tk: place === 1 ? 1 : 0};
+    s.rw = {pt: Math.round(({1: 20, 2: 8, 3: 3}[place] || 0)*L.pt), coin: place === 1 ? L.coin : place === 2 ? Math.round(L.coin/3) : place === 3 ? 60 : 30};
   }
   function payout(sid, q){
     const s = q.s; if (!s || s.ph !== "done" || s.paid) return; s.paid = 1;
-    q.pt += s.rw.pt; if (s.place === 1){ q.ch++; q.tk.push(LV[s.lv].rmax); }
+    q.pt += s.rw.pt; if (s.place === 1) q.ch++;
     if (!q.best || s.place < q.best) q.best = s.place;
     q.hist.unshift({d: Date.now(), lv: s.lv, pl: s.place}); q.hist = q.hist.slice(0, 12);
     const c = s.rw.coin; Store.kidTx(sid, w => { w.coins = (w.coins || 0) + c; w.total = (w.total || 0) + c; return w; });
@@ -25561,7 +25593,6 @@ const ABL = (() => {
       <text x="50" y="31" font-size="9" text-anchor="middle" fill="#fff" font-family="Jua,sans-serif">★</text>
       ${leg ? `<text x="84" y="24" font-size="12" text-anchor="middle" font-family="${EMO}">✨</text><text x="15" y="40" font-size="9" text-anchor="middle" font-family="${EMO}">✨</text>` : ""}`;
   }
-  if (window.AVX) AVX.whole = (a, id) => (a && a.abp && a.abp !== "none") ? avSVG(a, id) : "";
 
   /* ---------- 🖥️ 리그 화면 ---------- */
   const UI = {
@@ -25570,18 +25601,19 @@ const ABL = (() => {
       this.css(); let el = $("#ablBox"); if (!el){ el = document.createElement("div"); el.id = "ablBox"; document.body.appendChild(el); el.addEventListener("click", e => this.click(e)); }
       const sid = mySid(), q = of(sid); if (forfeit(sid, q)) setTimeout(() => toast("🏳️ 지난 리그 경기를 중간에 나가서 기권패가 됐어요"), 300);
       this.tab = tab || "lg"; el.hidden = false; this.paint();
-      if (window.BB3D && !NG.no3d && !BB3D.ready()) BB3D.load(() => { if (!el.hidden) this.paint(); });
+      this.draft = null; if (window.BB3D && !BB3D.ready()) BB3D.load(() => { if (!el.hidden) this.paint(); });
     },
     close(quiet){ const el = $("#ablBox"); if (el) el.hidden = true; if (!quiet && !$("#scrHome").hidden) LOBBY.renderGames && LOBBY.renderGames(); },
     paint(){
       const el = $("#ablBox"); if (!el || el.hidden) return; const sid = mySid(), q = of(sid);
-      const tabs = [["lg", "🏆 리그"], ["av", `🧢 투수 아바타${q.tk.length ? ` <i>${q.tk.length}</i>` : ""}`], ["hof", "👑 명예의 전당"]];
+      const tabs = [["lg", "🏆 리그"], ["av", "🧢 투수 꾸미기"], ["hof", "👑 명예의 전당"]];
       const body = this.tab === "av" ? this.avHTML(sid, q) : this.tab === "hof" ? this.hofHTML() : this.lgHTML(sid, q);
       el.innerHTML = `<div class="abl-box"><div class="abl-top"><h2>⚾ 동물 프로야구 리그</h2>
-        <div class="abl-me"><span>🏆 우승 <b>${q.ch}</b></span><span>⭐ 리그 포인트 <b>${q.pt}</b></span><span>🎟️ 아바타 뽑기권 <b>${q.tk.length}</b></span></div>
+        <div class="abl-me"><span>🏆 우승 <b>${q.ch}</b></span><span>⭐ 리그 포인트 <b>${q.pt}</b> <small>(쓸 수 있는 ${ptLeft(q)})</small></span></div>
         <button class="abl-x" data-x>✕</button></div>
         <div class="abl-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === this.tab ? "on" : ""}">${n}</button>`).join("")}<button data-cards>🃏 카드 뽑기 · 내 팀</button></div>
         <div class="abl-body">${body}</div></div>`;
+      if (this.tab === "av") this.loop();
     },
     lgHTML(sid, q){
       const s = q.s;
@@ -25589,7 +25621,7 @@ const ABL = (() => {
         <ol><li>⚾ <b>정규 시즌 5경기</b> — 모든 팀과 한 번씩</li><li>🔥 <b>상위 4팀 준결승</b> (1위 vs 4위 · 2위 vs 3위)</li><li>🏆 <b>결승전</b> — 이기면 우승!</li></ol>
         <p class="abl-warn">⚠️ 리그 경기 중에 나가면 <b>기권패</b>예요. 시간이 넉넉할 때 시작해요!</p></div>
         <div class="abl-lvs">${LV.map((L, i) => `<button class="abl-lv" data-new="${i}" style="--c:${L.c}"><span class="e">${L.e}</span><b>${L.n}</b><small>${L.d}</small>
-          <span class="rw">🏆 우승 상: 🪙 ${L.coin} · 🎟️ ${RN[L.rmax]} 투수까지 고를 수 있는 아바타 뽑기권</span></button>`).join("")}</div>`;
+          <span class="rw">🏆 우승 상: 🪙 ${L.coin} · ⭐ ${Math.round(20*L.pt)} 포인트 · 🧢 우승 전용 꾸미기</span></button>`).join("")}</div>`;
       const L = LV[s.lv], tb = table(s), m = myMatch(s);
       const steps = [...Array(ROUNDS)].map((_, r) => ({n: `${r + 1}R`, on: s.ph === "reg" && s.rd === r, ok: s.rd > r})).concat([{n: "준결승", on: s.ph === "semi", ok: ["final", "done"].includes(s.ph) && !!s.semi}, {n: "결승", on: s.ph === "final", ok: s.ph === "done" && !!s.res.f}]);
       let main = "";
@@ -25598,8 +25630,8 @@ const ABL = (() => {
         main = `<div class="abl-done ${pl === 1 ? "win" : ""}"><div class="big">${pl === 1 ? "🏆" : pl === 2 ? "🥈" : pl === 3 ? "🥉" : "⚾"}</div>
           <h3>${pl === 1 ? "우승!!! 축하해요!" : pl === 2 ? "준우승! 정말 잘했어요" : pl === 3 ? "4강 진출!" : `최종 ${pl}위`}</h3>
           ${pl !== 1 && champ ? `<p>이번 시즌 우승: <b>${esc(champ)}</b></p>` : ""}
-          <p class="rw">받은 상: 🪙 ${s.rw.coin} 코인 · ⭐ 리그 포인트 +${s.rw.pt}${s.rw.tk ? " · 🎟️ 아바타 뽑기권 1장!" : ""}</p>
-          ${s.rw.tk ? `<button class="arc-btn p" data-tab="av">🧢 동물 투수 아바타 고르러 가기</button>` : ""}
+          <p class="rw">받은 상: 🪙 ${s.rw.coin} 코인 · ⭐ 리그 포인트 +${s.rw.pt}</p>
+          <button class="arc-btn p" data-tab="av">🧢 포인트로 내 투수 꾸미러 가기</button>
           <button class="arc-btn" data-again>🔁 새 시즌 시작</button></div>`;
       } else if (m){
         const me_ = aceOf(s, 0), op = aceOf(s, m.o);
@@ -25621,20 +25653,31 @@ const ABL = (() => {
           ${s.ph !== "done" ? `<button class="abl-quit" data-quit>시즌 그만두고 새로 시작하기</button>` : ""}</div></div>`;
     },
     avHTML(sid, q){
-      const a = avOf(sid), P = ABC.ALL.filter(c => c.pos === "P").sort((x, y) => y.r - x.r || x.n.localeCompare(y.n)), best = q.tk.length ? Math.max(...q.tk) : -1;
-      const sel = this.pick && ABC.BY[this.pick] ? this.pick : (a.abp && a.abp !== "none" ? a.abp : null), col = this.col || a.abpC || COLS[0];
-      const prev = sel ? (() => { AVX.still = false; return avatarSVG(Object.assign({}, a, {abp: sel, abpC: col}), ""); })() : avHTMLof(sid);
-      const own = id => !!q.av[id];
-      return `<div class="abl-av"><div class="abl-avl"><div class="abl-prev">${prev}</div>
-          ${sel ? `<b>${esc(ABC.BY[sel].n)}</b><small>${RN[ABC.BY[sel].r]} 투수</small>
-            <div class="abl-cols">${COLS.map(c => `<button data-col="${c}" style="background:${c}" class="${c === col ? "on" : ""}" title="유니폼 색"></button>`).join("")}</div>
-            ${own(sel) ? `<button class="arc-btn p big" data-wear="${sel}">🧢 이 아바타 입기</button>` : best >= ABC.BY[sel].r ? `<button class="arc-btn p big" data-unlock="${sel}">🎟️ 뽑기권으로 갖기</button>` : `<p class="abl-lock">🔒 ${RN[ABC.BY[sel].r]} 투수는 ${LV.find(L => L.rmax >= ABC.BY[sel].r).n} 우승 뽑기권이 있어야 해요</p>`}` : `<p>아래에서 투수를 골라 봐요!</p>`}
-          ${a.abp && a.abp !== "none" ? `<button class="arc-btn" data-wear="">👤 원래 내 얼굴로</button>` : ""}
-          <p class="abl-tip">🏆 리그에서 우승하면 🎟️ 뽑기권을 받아요.<br>🌱 루키 → 고급 투수까지 · ⚾ 프로 → 희귀까지 · 👑 레전드 → 전설 투수까지!</p>
-          <p class="abl-tip">내 뽑기권: ${q.tk.length ? q.tk.map(r => `<b>🎟️ ${RN[r]}까지</b>`).join(" ") : "없어요"}</p></div>
-        <div class="abl-avg">${P.map(c => `<button class="abl-pc r${c.r}${own(c.id) ? " own" : ""}${sel === c.id ? " on" : ""}" data-pick="${c.id}"><span class="pv">${(() => { AVX.still = true; const s = avatarSVG(Object.assign({}, avDefault(1), {abp: c.id, abpC: col, bg: "night", xbg: "none", frame: "none"}), "", "15 13 70 70"); AVX.still = false; return s; })()}</span>
-          <b>${esc(c.n)}</b><small>${own(c.id) ? "✔️ 내 것" : RN[c.r]}</small></button>`).join("")}</div></div>`;
+      const T = ABC.teamCards(ABC.team(ABC.of(sid)), ABC.of(sid)), P = T.P, d = Object.assign({}, q.look || {}, this.draft || {}), cat = SHOP.find(c => c.k === this.cat) || SHOP[0];
+      const need = SHOP.map(c => { const v = d[c.k]; if (!v || ownIt(q, c.k, v)) return null; const it = itemOf(c.k, v); return it ? [c.k, v, it] : null; }).filter(Boolean);
+      const cost = need.reduce((a, x) => a + (typeof x[2][3] === "number" ? x[2][3] : 0), 0), lockCh = need.some(x => typeof x[2][3] === "object");
+      const tile = it => { const v = it[0], p = it[3], on = (d[cat.k] || "") === v || (!d[cat.k] && v === cat.it[0][0]), own = ownIt(q, cat.k, v), sw = cat.k === "jc" && v;
+        return `<button class="abl-it${on ? " on" : ""}${own ? " own" : ""}${typeof p === "object" && !own ? " lock" : ""}" data-it="${v}">
+          <span class="ic"${sw ? ` style="background:${v}"` : ""}>${sw ? "" : it[2]}</span><b>${it[1]}</b>
+          <small>${own ? (p ? "✔️ 내 것" : "무료") : typeof p === "object" ? `🏆 우승 ${p.ch}번` : `⭐ ${p}`}</small></button>`; };
+      return `<div class="abl-lk"><div class="abl-stage"><canvas id="ablPv" width="560" height="640"></canvas>
+          <div class="abl-pvn"><b>${esc(P.n)}</b><small>내 팀 투수 · 경기에서 이 모습으로 나와요!</small></div>
+          <div class="abl-pvb"><button data-pv="pitch" class="${this.pvm !== "spin" ? "on" : ""}">⚾ 던지기</button><button data-pv="spin" class="${this.pvm === "spin" ? "on" : ""}">🔄 빙글빙글</button></div>
+          ${window.BB3D && BB3D.ready() ? "" : `<div class="abl-load">🏟️ 3D 무대를 준비하는 중…</div>`}</div>
+        <div class="abl-shop"><div class="abl-cats">${SHOP.map(c => `<button data-cat="${c.k}" class="${c.k === cat.k ? "on" : ""}">${c.n}</button>`).join("")}</div>
+          <div class="abl-its">${cat.it.map(tile).join("")}</div>
+          <div class="abl-buy">${need.length ? `<div>👀 입어 보는 중: ${need.map(x => `<b>${x[2][1]}</b>`).join(", ")}</div>
+            ${lockCh ? `<p class="abl-lock">🏆 우승 전용 아이템은 리그에서 우승해야 입을 수 있어요!</p>` : `<button class="arc-btn p big" data-buy ${cost > ptLeft(q) ? "disabled" : ""}>⭐ ${cost} 포인트로 사서 입기</button>${cost > ptLeft(q) ? `<p class="abl-lock">포인트가 ${cost - ptLeft(q)} 모자라요. 리그에서 이겨서 모아요!</p>` : ""}`}
+            <button class="arc-btn" data-undo>↩️ 원래대로</button>` : `<button class="arc-btn p big" data-savelk>💾 이 모습으로 경기하기</button>`}
+            <p class="abl-tip">⭐ 쓸 수 있는 포인트 <b>${ptLeft(q)}</b> · 리그에서 이길 때마다 +3 · 우승하면 +20 (높은 리그일수록 더!)</p></div></div></div>`;
     },
+    loop(){ cancelAnimationFrame(this.raf); const t0 = performance.now();
+      const f = () => { const el = $("#ablBox"), cv = $("#ablPv"); if (!el || el.hidden || this.tab !== "av" || !cv) return;
+        this.raf = requestAnimationFrame(f); const B = window.BB3D; if (!B || !B.ready()) return;
+        const sid = mySid(), q = of(sid), A = ABC.of(sid), P = ABC.teamCards(ABC.team(A), A).P, d = Object.assign({}, q.look || {}, this.draft || {}), o = {};
+        Object.keys(d).forEach(k => { if (d[k]) o[k] = d[k]; });
+        try { B.preview(cv, P, 0x1c7ed6, o, (performance.now() - t0)/1000, this.pvm); } catch(e){ console.warn(e); } };
+      this.raf = requestAnimationFrame(f); },
     hofHTML(){
       const L = roster().filter(x => !x.t).map(x => ({no: x.no, q: of(sidOf(x.no))})).filter(x => x.q.ch || x.q.pt).sort((a, b) => b.q.ch - a.q.ch || b.q.pt - a.q.pt);
       if (!L.length) return `<p class="abl-empty">아직 우승한 친구가 없어요. 첫 번째 챔피언이 되어 봐요! 🏆</p>`;
@@ -25652,11 +25695,15 @@ const ABL = (() => {
       if (g("data-again")){ this.fresh = 1; return this.paint(); }
       if (g("data-quit")){ if (!confirm("지금 시즌을 그만두고 새로 시작할까요? (지금까지 결과는 사라져요)")) return; const q = of(sid); q.s = null; save(sid, q); this.fresh = 0; return this.paint(); }
       if (g("data-play")) return play();
-      if ((b = g("data-pick"))){ this.pick = b.dataset.pick; return this.paint(); }
-      if ((b = g("data-col"))){ this.col = b.dataset.col; return this.paint(); }
-      if ((b = g("data-unlock"))){ const id = b.dataset.unlock, c = ABC.BY[id], q = of(sid); const i = q.tk.filter(r => r >= c.r).sort((x, y) => x - y)[0]; if (i === undefined) return;
-        q.tk.splice(q.tk.indexOf(i), 1); q.av[id] = Date.now(); save(sid, q); toast(`🎉 ${c.n} 아바타를 얻었어요!`); SFX.rec && SFX.rec(); return this.paint(); }
-      if ((b = g("data-wear"))){ const id = b.dataset.wear; Store.putFields(sid, {"av.abp": id || "none", "av.abpC": this.col || avOf(sid).abpC || COLS[0]}); toast(id ? "🧢 동물 투수 아바타를 입었어요!" : "👤 원래 얼굴로 돌아왔어요"); setTimeout(() => { this.paint(); LOBBY.renderHome && LOBBY.renderHome(); }, 50); return; }
+      if ((b = g("data-cat"))){ this.cat = b.dataset.cat; return this.paint(); }
+      if ((b = g("data-pv"))){ this.pvm = b.dataset.pv; return this.paint(); }
+      if ((b = g("data-it"))){ const c = SHOP.find(x => x.k === (this.cat || SHOP[0].k)); this.draft = Object.assign({}, this.draft || {}, {[c.k]: b.dataset.it}); return this.paint(); }
+      if (g("data-undo")){ this.draft = null; return this.paint(); }
+      if (g("data-buy") || g("data-savelk")){ const q = of(sid), d = Object.assign({}, q.look || {}, this.draft || {});
+        let cost = 0; for (const c of SHOP){ const v = d[c.k]; if (!v || ownIt(q, c.k, v)) continue; const p = itemOf(c.k, v)[3]; if (typeof p === "object") return toast("🏆 우승 전용 아이템이에요!"); cost += p; }
+        if (cost > ptLeft(q)) return toast("⭐ 포인트가 모자라요");
+        SHOP.forEach(c => { const v = d[c.k]; if (v && !ownIt(q, c.k, v)) q.own[c.k + ":" + v] = Date.now(); });
+        q.sp += cost; q.look = d; save(sid, q); this.draft = null; SFX.rec && SFX.rec(); toast(cost ? `🧢 ⭐${cost}으로 사서 입었어요! 경기에서 이 모습으로 나와요` : "💾 이 모습으로 경기해요!"); return this.paint(); }
     },
     css(){ if ($("#ablCss")) return; const s = document.createElement("style"); s.id = "ablCss"; s.textContent = `
 #ablBox{position:fixed;inset:0;z-index:8900;background:rgba(6,8,24,.8);display:flex;align-items:center;justify-content:center;padding:10px;font-family:"Gowun Dodum",sans-serif;color:#fff}
@@ -25700,6 +25747,20 @@ const ABL = (() => {
 .abl-hof .t1{background:linear-gradient(90deg,rgba(255,212,59,.35),rgba(255,255,255,.04))}.abl-hof .rk{width:32px;font:22px "Jua";text-align:center}.abl-hof .avf{width:44px;height:44px}.abl-hof .avf img{width:100%;border-radius:10px}
 .abl-hof b{font-family:"Jua";flex:1}.abl-hof .pt{color:#ffe066;font-family:"Jua"}.abl-empty{text-align:center;font-size:18px;padding:30px}
 @media (max-width:760px){.abl-lvs,.abl-grid,.abl-av{grid-template-columns:1fr}.abl-prev{width:160px;height:160px}}
+.abl-me small{font:13px "Gowun Dodum";color:#a5b4fc}
+.abl-lk{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:16px}
+.abl-stage{position:relative;border-radius:22px;overflow:hidden;border:2px solid #4c6ef5;background:#0b1430;aspect-ratio:7/8}
+.abl-stage canvas{width:100%;height:100%;display:block}.abl-pvn{position:absolute;left:0;right:0;top:10px;text-align:center;text-shadow:0 2px 4px #000}.abl-pvn b{font:24px "Jua";display:block;color:#ffe066}.abl-pvn small{font-size:13px;color:#dbe4ff}
+.abl-pvb{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center}.abl-pvb button{border:0;border-radius:12px;padding:6px 12px;font:15px "Jua";background:rgba(0,0,0,.55);color:#fff;cursor:pointer}.abl-pvb button.on{background:#ffd43b;color:#3b2a00}
+.abl-load{position:absolute;inset:0;display:grid;place-items:center;font:20px "Jua";color:#a5d8ff}
+.abl-cats{display:flex;flex-wrap:wrap;gap:5px}.abl-cats button{border:0;border-radius:12px;padding:7px 11px;font:15px "Jua";background:rgba(255,255,255,.08);color:#dbe4ff;cursor:pointer}.abl-cats button.on{background:#4c6ef5;color:#fff}
+.abl-its{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:12px 0}
+.abl-it{border:2px solid rgba(255,255,255,.15);border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(0,0,0,.2));color:#fff;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .12s}
+.abl-it:hover{transform:translateY(-2px)}.abl-it .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:rgba(0,0,0,.25)}
+.abl-it b{font:15px "Jua"}.abl-it small{font-size:12px;color:#ffe066}.abl-it.own small{color:#69db7c}.abl-it.lock{opacity:.75}.abl-it.lock small{color:#ffa8a8}
+.abl-it.on{border-color:#ffd43b;box-shadow:0 0 12px rgba(255,212,59,.6);background:linear-gradient(160deg,rgba(255,212,59,.25),rgba(0,0,0,.2))}
+.abl-buy{background:rgba(0,0,0,.25);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.abl-buy b{color:#ffe066}
+@media (max-width:760px){.abl-lk{grid-template-columns:1fr}.abl-stage{max-width:360px;margin:auto;width:100%}}
 /* ⭐ 홈 대표 게임 */
 .ab-hero{grid-column:1/-1;position:relative;overflow:hidden;border-radius:24px;padding:18px 22px;color:#fff;border:3px solid #ffd43b;
   background:radial-gradient(ellipse at 80% 0%,rgba(255,248,200,.35),transparent 40%),radial-gradient(ellipse at 15% 0%,rgba(255,248,200,.25),transparent 35%),linear-gradient(180deg,#14275a 0%,#1a3a6e 55%,#2f9e44 56%,#237a35 100%);box-shadow:0 8px 30px rgba(255,212,59,.25)}
@@ -25716,10 +25777,10 @@ const ABL = (() => {
   /* ⭐ 홈 대표 게임 칸 */
   function heroHTML(){
     const q = of(mySid()), s = q.s, m = s && myMatch(s);
-    const st = s && s.ph !== "done" ? `🏆 ${LV[s.lv].n} 진행 중 · ${m ? m.st : ""}` : q.ch ? `🏆 우승 ${q.ch}번 · ⭐ ${q.pt}점` : "🏆 리그에서 우승하면 동물 투수 아바타!";
+    const st = s && s.ph !== "done" ? `🏆 ${LV[s.lv].n} 진행 중 · ${m ? m.st : ""}` : q.ch ? `🏆 우승 ${q.ch}번 · ⭐ ${q.pt}점` : "🏆 리그에서 이기면 ⭐ 포인트 → 내 투수를 3D로 꾸며요!";
     return `<div class="ab-hero"><span class="bd">⭐ 우리반 대표 게임</span><span class="an">🦁🐯🐻🐼</span>
       <h3>⚾ 동물 프로야구 3D</h3><p>동물 선수 카드를 모아 내 팀을 만들고 · 친구와 대결하고 · 리그에서 우승해요!</p>
-      <div class="bt"><button class="lg" data-hero="lg">🏆 리그전</button><button data-g="ab">⚔️ 친구와 대결</button><button data-hero="cards">🃏 카드 뽑기</button><button data-hero="av">🧢 투수 아바타</button></div>
+      <div class="bt"><button class="lg" data-hero="lg">🏆 리그전</button><button data-g="ab">⚔️ 친구와 대결</button><button data-hero="cards">🃏 카드 뽑기</button><button data-hero="av">🧢 투수 꾸미기</button></div>
       <div class="st">${st}</div></div>`;
   }
   function hero(k){
@@ -25730,7 +25791,7 @@ const ABL = (() => {
   /* 리그 경기 결과 창의 '리그로 가기' */
   document.addEventListener("click", e => { const b = e.target.closest("[data-lgo]"); if (!b) return; NG.close(); setTimeout(() => UI.open("lg"), 60); });
 
-  return {LV, UI, of, open: t => UI.open(t), finish, heroHTML, hero, play, newSeason, table, myMatch, avSVG, _sim: sim};
+  return {lookOf, SHOP, LV, UI, of, open: t => UI.open(t), finish, heroHTML, hero, play, newSeason, table, myMatch, avSVG, _sim: sim};
 })();
 window.ABL = ABL;
 
@@ -25983,6 +26044,7 @@ const BB3D = {
       sock: this.mat(teamCol, {roughness: .6}), shoe: this.mat(0x212529, {roughness: .4}), belt: this.mat(0x1b1b1f), black: this.mat(0x111111, {roughness: .3}), white: this.mat(0xffffff, {roughness: .3}),
       cap: this.mat(teamCol, {roughness: .35, metalness: .1}), glove: this.mat(0x9c5a24, {roughness: .6}), bat: this.mat(0xd7a86e, {roughness: .45}), gold: this.mat(0xffd43b, {roughness: .3, metalness: .6}),
       beak: this.mat(/duck|🐧|🦩|🦢|🐤|🐣|🐔|🦆/.test(card.e) ? 0xff922b : 0xfab005, {roughness: .5}), horn: this.mat(0xf8f0e3, {roughness: .5}), pink: this.mat(0xff8fab, {roughness: .6})};
+    const LK = opt.look || null; if (LK) this.dressM(M, LK, teamCol);   // 🧢 투수 꾸미기
     const sph = (r, ws = 16, hs = 12) => new T.SphereGeometry(r, ws, hs), cap = (r, l) => new T.CapsuleGeometry(r, l, 6, 12), cyl = (a, b, h, n = 12) => new T.CylinderGeometry(a, b, h, n), cone = (r, h, n = 12) => new T.ConeGeometry(r, h, n);
     const add = (par, geo, mat, x = 0, y = 0, z = 0, sc, rot) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sc) m.scale.set(...sc); if (rot) m.rotation.set(...rot); m.castShadow = true; par.add(m); return m; };
     const G = new T.Group(), J = {};
@@ -26061,7 +26123,7 @@ const BB3D = {
     if (/band/.test(ex)) add(hd, new T.TorusGeometry(.27, .025, 6, 24), M.gold, 0, .32, 0, null, [Math.PI/2, 0, 0]);
     if (/eggshell/.test(ex)) add(hip, sph(.24, 14, 8, 0, Math.PI*2, Math.PI/2, Math.PI/2), this.mat(0xfff9db), 0, .05, 0);
     // 모자 (귀·뿔이 있으면 조금 뒤로)
-    if (!opt.nocap){ const capG = new T.Group(); capG.position.set(0, .3, -.02); hd.add(capG);
+    if (!opt.nocap && (!LK || !LK.cap || LK.cap === "cap")){ const capG = new T.Group(); capG.position.set(0, .3, -.02); hd.add(capG);
       add(capG, new T.SphereGeometry(.27*big, 18, 10, 0, Math.PI*2, 0, Math.PI/2), M.cap, 0, .08, -.02, [1, .7, 1]);
       add(capG, cyl(.2, .2, .02, 20, 1), M.cap, 0, .08, .2, [1, 1, .9]);
       add(capG, sph(.03, 6, 6), M.cap, 0, .27, -.02); }
@@ -26070,8 +26132,103 @@ const BB3D = {
     if (/tailring/.test(ex)) add(hip, cap(.07, .3), this.mat(0x495057), 0, .05, -.3, null, [-1, 0, 0]);
     if (/tailflat/.test(ex)) add(hip, new T.BoxGeometry(.18, .04, .3), this.mat(0x5d4037), 0, -.12, -.3, null, [-.5, 0, 0]);
     G.userData = {J, ph: 0, card: card.id};
-    G.traverse(o => { if (o.isMesh){ o.castShadow = true; } });
+    if (LK) this.dress(G, J, LK, {hd, sp_, fz, big, M, add, sph, cyl, cone});
+    G.traverse(o => { if (o.isMesh && !o.userData.nos){ o.castShadow = true; } });
     return G;
+  },
+  /* ---------- 🧢 투수 꾸미기 (리그 포인트로 사요) ----------
+     look = {jc: 유니폼 색, js: 무늬(basic·pin·star·flame·galaxy·gold), cap: cap·helmet·crown·band, eye: sun·goggle·heart, neck: chain·medal·scarf,
+             gl: 글러브(brown·black·red·white·gold), fx: 오라(spark·fire·bolt·rainbow), tr: 공 꼬리(ice·fire·rainbow)} */
+  dressM(M, L, tc){
+    const col = L.jc ? parseInt(L.jc.slice(1), 16) : tc;
+    M.cap = this.mat(col, {roughness: .35, metalness: .1}); M.sock = this.mat(col, {roughness: .6});
+    const js = L.js || "basic";
+    M.jer = js === "gold" ? this.mat(0xffc81e, {roughness: .2, metalness: .85}) : js === "basic" ? this.mat(col, {roughness: .55}) : this.jerMat(col, js);
+    M.glove = {black: this.mat(0x1b1b1f, {roughness: .35}), red: this.mat(0xc92a2a, {roughness: .4}), white: this.mat(0xf1f3f5, {roughness: .45}), gold: this.mat(0xffd43b, {roughness: .18, metalness: .9})}[L.gl] || M.glove;
+  },
+  jerMat(col, js){
+    const k = "jer" + col + js; if (this.mats[k]) return this.mats[k];
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), hx = "#" + col.toString(16).padStart(6, "0");
+    if (js === "galaxy"){ const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#1b1442"); gr.addColorStop(.5, "#3b1f7a"); gr.addColorStop(1, "#0b1a3a"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 26; i++){ const x = Math.random()*256, y = Math.random()*256, r = 8 + Math.random()*20, gg = g.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, ["rgba(218,119,242,.5)", "rgba(77,171,247,.45)", "rgba(255,135,135,.35)"][i % 3]); gg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gg; g.fillRect(x - r, y - r, r*2, r*2); }
+      for (let i = 0; i < 120; i++){ g.fillStyle = `rgba(255,255,255,${.4 + Math.random()*.6})`; g.fillRect(Math.random()*256, Math.random()*256, 1.5, 1.5); } }
+    else { g.fillStyle = hx; g.fillRect(0, 0, 256, 256); }
+    if (js === "pin"){ g.fillStyle = "rgba(255,255,255,.85)"; for (let x = 4; x < 256; x += 16) g.fillRect(x, 0, 2.5, 256); }
+    if (js === "star"){ const star = (x, y, r, f) => { g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fillStyle = f; g.fill(); };
+      for (let i = 0; i < 26; i++) star((i*53) % 256, (i*97) % 256, 7 + (i % 3)*3, i % 4 ? "rgba(255,255,255,.9)" : "#ffd43b"); }
+    if (js === "flame"){ for (let L = 0; L < 3; L++){ g.fillStyle = ["#e03131", "#ff922b", "#ffd43b"][L]; g.beginPath(); g.moveTo(0, 256);
+        for (let x = 0; x <= 256; x += 16){ const h = 120 - L*32 + Math.sin(x*.09 + L)*26 + ((x/16) % 2 ? 30 : -10); g.quadraticCurveTo(x - 8, 256 - h*.55, x, 256 - h); g.quadraticCurveTo(x + 4, 256 - h*.4, x + 8, 256 - h*.25); }
+        g.lineTo(256, 256); g.closePath(); g.fill(); } }
+    const t = this.canvasTex(c); t.wrapS = this.T.RepeatWrapping;
+    return (this.mats[k] = new this.T.MeshStandardMaterial({map: t, roughness: js === "galaxy" ? .35 : .5, metalness: js === "galaxy" ? .2 : 0, emissive: js === "galaxy" ? 0x1a1040 : 0x000000}));
+  },
+  dress(G, J, L, h){
+    const T = this.T, {hd, sp_, fz, big, M, add, sph, cyl, cone} = h, col = L.jc ? parseInt(L.jc.slice(1), 16) : null;
+    const gold = this.mat(0xffd43b, {roughness: .15, metalness: .95}), shiny = c => this.mat(c, {roughness: .12, metalness: .35});
+    // 🧢 머리
+    if (L.cap === "helmet"){ const cm = shiny(col ?? M.cap.color.getHex());
+      add(hd, new T.SphereGeometry(.31*big, 26, 16, 0, Math.PI*2, 0, Math.PI*.56), cm, 0, .26, -.02, [1, .92, 1.04]);
+      add(hd, new T.SphereGeometry(.31*big, 20, 8, 0, Math.PI, Math.PI*.42, Math.PI*.2), cm, 0, .3, .02, [1, 1, 1.25], [0, -Math.PI/2, 0]);
+      add(hd, sph(.12, 14, 10), cm, -.25, .2, -.02, [.5, 1, 1]);
+      add(hd, new T.TorusGeometry(.08, .012, 6, 16), this.mat(0x868e96, {metalness: .7, roughness: .3}), 0, .05, fz + .1, null, [Math.PI/2, 0, 0]); }
+    if (L.cap === "crown"){ const cg = new T.Group(); cg.position.set(0, .46, -.02); hd.add(cg);
+      add(cg, new T.CylinderGeometry(.19, .17, .12, 24, 1, true), gold, 0, 0, 0).material.side = T.DoubleSide;
+      for (let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; add(cg, cone(.045, .14, 8), gold, Math.sin(a)*.18, .12, Math.cos(a)*.18); add(cg, sph(.025, 8, 6), gold, Math.sin(a)*.18, .2, Math.cos(a)*.18);
+        add(cg, sph(.028, 10, 8), this.mat([0xe03131, 0x1c7ed6, 0x2f9e44][i % 3], {roughness: .05, metalness: .3, emissive: [0x600000, 0x002060, 0x003000][i % 3]}), Math.sin(a)*.185, 0, Math.cos(a)*.185); } }
+    if (L.cap === "band"){ add(hd, new T.TorusGeometry(.275*big, .04, 8, 28), this.mat(col ?? 0xe03131, {roughness: .6}), 0, .34, 0, null, [Math.PI/2 - .12, 0, 0]);
+      add(hd, new T.BoxGeometry(.05, .14, .02), this.mat(col ?? 0xe03131, {roughness: .6}), .1, .3, -.27, null, [0, 0, .5]); add(hd, new T.BoxGeometry(.05, .14, .02), this.mat(col ?? 0xe03131, {roughness: .6}), .14, .27, -.27, null, [0, 0, -.2]); }
+    // 🕶️ 눈
+    if (L.eye === "sun"){ const lm = this.mat(0x0b0b10, {roughness: .05, metalness: .8});
+      [1, -1].forEach(sd => add(hd, cyl(.07, .07, .025, 18), lm, sd*.1, .27, fz + .015, [1.15, 1, .9], [Math.PI/2, 0, 0]));
+      add(hd, new T.BoxGeometry(.07, .018, .02), gold, 0, .29, fz + .02); [1, -1].forEach(sd => add(hd, new T.BoxGeometry(.015, .015, .26), gold, sd*.19, .29, fz - .1)); }
+    if (L.eye === "goggle"){ add(hd, new T.TorusGeometry(.285*big, .03, 8, 28), this.mat(0x212529, {roughness: .5}), 0, .27, 0, [1, 1, .95], [Math.PI/2, 0, 0]);
+      add(hd, sph(.1, 20, 12), this.mat(0xff922b, {roughness: .02, metalness: .9, emissive: 0x401800}), 0, .27, fz - .02, [2.15, .85, .55]); }
+    if (L.eye === "heart"){ const pm = this.mat(0xff4d8d, {roughness: .1, metalness: .3, emissive: 0x400016});
+      [1, -1].forEach(sd => { const hg = new T.Group(); hg.position.set(sd*.1, .27, fz + .02); hd.add(hg); add(hg, sph(.04, 12, 8), pm, -.03, .015, 0, [1, 1, .4]); add(hg, sph(.04, 12, 8), pm, .03, .015, 0, [1, 1, .4]); add(hg, cone(.06, .07, 4), pm, 0, -.035, 0, [1, 1, .4], [Math.PI, 0, Math.PI/4]); }); }
+    // 📿 목
+    if (L.neck === "chain"){ add(sp_, new T.TorusGeometry(.15, .016, 8, 32), gold, 0, .47, .03, null, [Math.PI/2 - .45, 0, 0]); add(sp_, cyl(.05, .05, .015, 20), gold, 0, .37, .2, null, [Math.PI/2 - .25, 0, 0]); }
+    if (L.neck === "medal"){ add(sp_, new T.TorusGeometry(.14, .02, 6, 24), this.mat(0xe03131, {roughness: .6}), 0, .46, .04, [1, 1, 1], [Math.PI/2 - .5, 0, 0]);
+      add(sp_, cyl(.075, .075, .02, 24), gold, 0, .32, .21, null, [Math.PI/2 - .2, 0, 0]); add(sp_, cyl(.05, .05, .024, 5), this.mat(0xfff3bf, {roughness: .2, metalness: .6}), 0, .32, .215, null, [Math.PI/2 - .2, 0, 0]); }
+    if (L.neck === "scarf"){ const sm = this.mat(col ?? 0xe03131, {roughness: .8}); add(sp_, new T.TorusGeometry(.16, .06, 10, 24), sm, 0, .47, 0, [1, 1, .85], [Math.PI/2, 0, 0]); add(sp_, new T.BoxGeometry(.09, .26, .03), sm, .08, .33, .2, null, [-.2, 0, .15]); }
+    // ✨ 오라
+    if (L.fx && L.fx !== "none"){ const glow = this.glowT || (this.glowT = this.glowTex()), P = [];
+      const base = {spark: 0xffd43b, fire: 0xff6b1a, bolt: 0x4dd4ff, rainbow: 0xffffff}[L.fx] || 0xffffff;
+      for (let i = 0; i < 18; i++){ const s = new T.Sprite(new T.SpriteMaterial({map: glow, color: base, transparent: true, depthWrite: false, blending: T.AdditiveBlending})); s.userData.nos = 1; G.add(s); P.push(s); }
+      const ring = new T.Mesh(new T.RingGeometry(.35, .62, 40), new T.MeshBasicMaterial({color: base, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide}));
+      ring.rotation.x = -Math.PI/2; ring.position.y = .02; ring.userData.nos = 1; G.add(ring);
+      G.userData.fx = {k: L.fx, P, ring}; }
+  },
+  fxTick(G, t){
+    const F = G.userData.fx; if (!F) return; const N = F.P.length;
+    F.P.forEach((s, i) => { const u = i/N; let x, y, z, sc, op = 1;
+      if (F.k === "fire"){ const p = (t*.9 + u*3.7) % 1, a = u*Math.PI*2*3 + t; x = Math.cos(a)*(.38 - p*.18); z = Math.sin(a)*(.38 - p*.18); y = .1 + p*1.9; sc = .5*(1 - p) + .12; op = 1 - p;
+        s.material.color.setHSL(.02 + (1 - p)*.1, 1, .55); }
+      else if (F.k === "bolt"){ const j = Math.floor(t*12 + i*7.3); const r = ((j*9301 + 49297) % 233280)/233280; const a = r*Math.PI*2; x = Math.cos(a)*.45; z = Math.sin(a)*.45; y = .15 + ((j*7) % 17)/17*1.7; sc = .2 + (r > .7 ? .45 : .1); op = r > .3 ? 1 : .2; }
+      else if (F.k === "rainbow"){ const a = u*Math.PI*2 + t*1.6; x = Math.cos(a)*.6; z = Math.sin(a)*.6; y = .9 + Math.sin(a*2 + t)*.5; sc = .28; s.material.color.setHSL((u + t*.2) % 1, 1, .6); }
+      else { const a = u*Math.PI*2*2 + t*1.2; x = Math.cos(a)*.5; z = Math.sin(a)*.5; y = (u*1.9 + t*.25) % 1.9; sc = .1 + Math.abs(Math.sin(t*4 + i))*.22; }
+      s.position.set(x, y, z); s.scale.setScalar(sc); s.material.opacity = op; });
+    F.ring.material.opacity = .35 + Math.sin(t*3)*.15; F.ring.scale.setScalar(1 + Math.sin(t*2)*.06);
+    if (F.k === "rainbow") F.ring.material.color.setHSL((t*.2) % 1, 1, .6);
+  },
+  /* 🧢 꾸미기 미리 보기: 무대 위에서 빙글 돌며 던지는 모습 (2D 캔버스에 그려 줘요) */
+  preview(cv, card, team, look, t, mode){
+    if (this.st !== 2) return false; const T = this.T, R = this.R;
+    if (!this.vS){ const S = this.vS = new T.Scene();
+      const bg = document.createElement("canvas"); bg.width = 4; bg.height = 256; const b = bg.getContext("2d"), gr = b.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#0b1430"); gr.addColorStop(.6, "#1d3266"); gr.addColorStop(1, "#0b1430"); b.fillStyle = gr; b.fillRect(0, 0, 4, 256); S.background = this.canvasTex(bg);
+      S.add(new T.HemisphereLight(0xdfe8ff, 0x2a2f45, 1.3)); const k = new T.DirectionalLight(0xffffff, 2.6); k.position.set(2, 4, 3); k.castShadow = true; k.shadow.mapSize.set(512, 512); S.add(k);
+      const rim = new T.DirectionalLight(0x9ec5ff, 1.6); rim.position.set(-3, 2, -3); S.add(rim);
+      const fl = new T.Mesh(new T.CylinderGeometry(1.1, 1.2, .12, 48), new T.MeshStandardMaterial({color: 0x1a2340, roughness: .4, metalness: .4})); fl.position.y = -.06; fl.receiveShadow = true; S.add(fl);
+      const rg = new T.Mesh(new T.TorusGeometry(1.15, .02, 8, 64), new T.MeshBasicMaterial({color: 0xffd43b})); rg.rotation.x = Math.PI/2; S.add(rg);
+      const mound = new T.Mesh(new T.CylinderGeometry(.75, .9, .08, 40), new T.MeshStandardMaterial({color: 0xb9784a, roughness: .95})); mound.position.y = .02; mound.receiveShadow = true; S.add(mound);
+      this.vC = new T.PerspectiveCamera(30, 1, .1, 30); }
+    const key = card.id + "|" + team + "|" + JSON.stringify(look || {});
+    if (this.vKey !== key){ if (this.vG){ this.vS.remove(this.vG); } this.vG = this.makeChar(card, team, {glove: 1, look}); this.vG.position.y = .06; this.vS.add(this.vG); this.vKey = key; }
+    const G = this.vG, cyc = (t*.42) % 1.7;
+    this.applyPose(G, mode === "idle" || cyc > 1 ? this.pose("idle", t) : this.pose("pitch", cyc));
+    G.rotation.y = mode === "spin" ? t*.7 : -.45 + Math.sin(t*.4)*.5; this.fxTick(G, t);
+    const w = cv.width, h = cv.height; this.vC.aspect = w/h; this.vC.position.set(0, 1.35, 4.2); this.vC.lookAt(0, .95, 0); this.vC.updateProjectionMatrix();
+    R.setSize(w, h, false); this._w = this._h = 0; R.render(this.vS, this.vC);
+    const g = cv.getContext("2d"); g.clearRect(0, 0, w, h); g.drawImage(R.domElement, 0, 0, w, h); return true;
   },
   /* ---------- 🤸 자세 ---------- */
   L: (a, b, t) => a + (b - a)*t,
@@ -26139,13 +26296,13 @@ const BB3D = {
     // 선수
     const seen = new Set();
     (o.chars || []).forEach(c => {
-      const key = c.key; let G = this.CH.get(key);
-      if (!G){ G = this.makeChar(c.card, c.team, {glove: c.glove, bat: c.bat}); this.CH.set(key, G); S.add(G); }
+      const key = c.key + (c.look ? "|" + JSON.stringify(c.look) : ""); let G = this.CH.get(key);
+      if (!G){ G = this.makeChar(c.card, c.team, {glove: c.glove, bat: c.bat, look: c.look}); this.CH.set(key, G); S.add(G); }
       seen.add(key); G.visible = !c.hide; if (c.hide) return;
       G.position.copy(this.V3(c.x, c.y || 0, c.z)); G.scale.set(c.L ? -1 : 1, 1, 1); G.scale.multiplyScalar(c.s || 1);
       G.lookAt(this.V3(c.fx, (c.y || 0), c.fz));
       if (c.L){ G.rotateY(0); }
-      this.applyPose(G, this.pose(c.pose, c.t || 0));
+      this.applyPose(G, this.pose(c.pose, c.t || 0)); if (G.userData.fx) this.fxTick(G, performance.now()/1000);
       if (c.alpha != null && c.alpha < 1){ G.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = c.alpha; } }); G.userData.faded = 1; }
     });
     this.CH.forEach((G, k) => { if (!seen.has(k)) G.visible = false; });
@@ -26153,7 +26310,13 @@ const BB3D = {
     const bs = o.ballS || 1;   // 공 크기 (수비 장면은 멀리서 보니까 크게 · 2026.11.30)
     if (o.ball){ this.ball.visible = this.bshadow.visible = true; this.ball.scale.setScalar(bs); this.bshadow.scale.setScalar(bs); this.ball.position.copy(this.V3(...o.ball)); this.ball.rotation.x += .4; this.bshadow.position.copy(this.V3(o.ball[0], .02, o.ball[2])); }
     else this.ball.visible = this.bshadow.visible = false;
-    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p){ m.position.copy(this.V3(...p)); m.scale.setScalar(bs*(1 - i*.15)); } });
+    // ☄️ 공 꼬리: 꾸민 투수는 불꽃·얼음·무지개
+    const TK = {fire: [0xffe066, 0xff922b, 0xfa5252, 0xc92a2a], ice: [0xffffff, 0xa5d8ff, 0x74c0fc, 0x339af0]}[o.trailK], big_ = o.trailK ? 1.7 : 1;
+    this.trail.forEach((m, i) => { const p = o.trail && o.trail[i]; m.visible = !!p; if (p){ m.position.copy(this.V3(...p)); m.scale.setScalar(bs*(1 - i*.15)*big_);
+      if (o.trailK === "rainbow") m.material.color.setHSL((i*.2 + performance.now()/900) % 1, 1, .6); else m.material.color.setHex(TK ? TK[i] : 0xffffff);
+      m.material.opacity = o.trailK ? .75 - i*.14 : .25 - i*.05; m.material.blending = o.trailK ? this.T.AdditiveBlending : this.T.NormalBlending; } });
+    if (!this.bglow){ this.bglow = new this.T.Sprite(new this.T.SpriteMaterial({map: this.glowTex(), transparent: true, depthWrite: false, blending: this.T.AdditiveBlending})); S.add(this.bglow); }
+    this.bglow.visible = !!(o.ball && o.trailK); if (this.bglow.visible){ this.bglow.position.copy(this.ball.position); this.bglow.scale.setScalar(.75*bs); this.bglow.material.color.setHex(TK ? TK[1] : 0xffffff); }
     if (o.board) this.board(o.board);
     const t0 = performance.now(); R.render(S, C); const dt = performance.now() - t0; this.slow = dt > 22 ? this.slow + 1 : Math.max(0, this.slow - 1);
     if (this.slow > 240 && window.NG){ NG.no3d = true; console.warn("[3D 야구] 기기가 느려서 예전 그림으로 바꿔요"); }   // 너무 느린 기기는 예전 그림으로
@@ -28617,6 +28780,12 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-11-30f", d: "11월 30일", e: "🧢", t: "내 투수를 3D로 꾸며요!", items: [
+    ["new", "🧢", "투수 꾸미기", "리그 포인트로 내 팀 투수를 꾸며요! 유니폼 색·무늬, 왕관·헬멧, 선글라스·고글, 금목걸이, 황금 글러브까지. 무대 위에서 빙글빙글 돌며 던지는 모습을 미리 볼 수 있어요."],
+    ["new", "🔥", "오라 · 공 꼬리", "투수 몸에서 불꽃·번개·무지개 오라가 피어오르고, 던진 공에 불꽃·얼음·무지개 꼬리가 생겨요!"],
+    ["up", "⚾", "경기에서 그대로", "꾸민 투수가 경기에 그대로 나와요. 친구 기기에서도 내 투수 모습이 보여요."],
+    ["up", "🏳️", "기권하면 친구 승리", "친구와 다른 기기로 대결하다가 ✕를 눌러 나가면 기권패! 남은 친구가 이긴 걸로 랭킹에 들어가요."]
+  ], tip: "황금 유니폼·왕관·무지개 오라는 리그에서 우승해야만 입을 수 있어요!"},
   {id: "2026-11-30e", d: "11월 30일", e: "🎋", t: "윷놀이가 진짜 3D가 됐어요!", items: [
     ["new", "🧊", "입체 윷판", "빨간 옻칠 나무 판에 알록달록 단청 무늬 테두리! 말들은 반짝이는 동물 말(🐯🐧🐸🦄🐥🦊)로 바뀌었고, 업으면 진짜로 위에 쌓여요."],
     ["new", "🎋", "날아오르는 윷가락", "윷을 던지면 윷가락 네 개가 화면 앞으로 휙 날아올라 빙글빙글 돌다가 떨어져요. 뭐가 나올지 두근두근!"],

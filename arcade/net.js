@@ -176,6 +176,7 @@ const NET = {
     if (m.t === "start"){ if (this.role === "guest"){ this.gid = m.g; ARC.netGo("guest", m.g, m.a, m.b, m.x); this.flushBd(); } return; }
     if (m.t === "end"){ const A = this.ad(); if (A) A.end(m.w, m.sc, m.txt); return; }
     if (m.t === "re"){ if (this.role === "host"){ toast("🔁 친구가 한 판 더 하재요!"); this.go(); } return; }
+    if (m.t === "ff"){ this.ffd = true; if (NG.cur && NG.opt && NG.opt.net && !NG.ended){ const i = NG.sids.indexOf(sidOf(ARC.me)); NG.win(i < 0 ? 0 : i, "🏳️ 친구가 기권했어요"); } return; }   // 친구가 ✕로 나감 → 내 승리
     if (m.t === "bye") return this.lost(true);
   },
   /* 이긴 쪽/진 쪽 제목을 내 기기 기준으로 */
@@ -186,6 +187,7 @@ const NET = {
   lost(bye){
     if (!this.role) return;
     const was = this.on, opp = this.role === "host" ? this.b : this.a;
+    if (this.ffd){ this.ffd = false; this.close(); toast(`🏳️ ${iga(who(opp))} 기권해서 내가 이겼어요!`); return; }   // 이긴 화면은 그대로 둬요
     this.close();
     if (was){ ARC.netQuit(); toast(bye ? `👋 ${iga(who(opp))} 대결을 끝냈어요` : "⚠️ 친구 기기와 연결이 끊겼어요"); }
     else this.fail("⚠️ 친구 기기와 연결이 끊겼어요.");
