@@ -415,28 +415,31 @@ NG.defs.yt = () => {
   }
   const DIST = {}; for (let p = -1; p <= 28; p++){ for (let n = 1; n < 40; n++){ const w = walk(p, n); if (w[w.length - 1] === END){ DIST[p] = n; break; } } }
   const roll = () => { const f = [0, 1, 2, 3].map(() => Math.random() < .5); const k = f.filter(Boolean).length; return k === 0 ? 5 : k === 4 ? 4 : k === 1 && f[0] ? -1 : k; };
-  let pc, turn, rs, ph, bonus, win, sel = 0, pend = null, thr = 0, thrR = 0, mvA = null, msg = "";
+  let pc, turn, rs, ph, bonus, win, sel = 0, pend = null, thr = 0, thrR = 0, mvA = null, msg = "", vic = null, cat = [0, 0], combo = 0, bang = 0, thrN = 0;
+  const THR = 56, ANI = YUT3D.ANI, COL = ["#ff922b", "#4dabf7"], U3 = () => YUT3D.on(), SQ = B => ({x: B.x, y: B.y, w: B.w, h: B.w});
   const at = (s, p) => [0, 1, 2, 3].filter(k => pc[s][k] === p);
   const usable = (s, r) => r > 0 ? pc[s].some(p => p !== END) : pc[s].some(p => p >= 0 && p <= 28);
   const canUse = (s, r, k) => { const p = pc[s][k]; return p !== END && (r > 0 || p >= 0); };
   function tidy(){ while (ph === "mv"){ const L = rs.filter(r => usable(turn, r)); if (L.length !== rs.length){ msg = rs.length && !L.length ? "😅 움직일 말이 없어요" : msg; rs = L; } if (rs.length) break;
-      if (bonus > 0){ bonus--; ph = "th"; } else { turn ^= 1; ph = "th"; } break; }
+      if (bonus > 0){ bonus--; ph = "th"; } else { turn ^= 1; ph = "th"; combo = 0; } break; }
     sel = Math.min(sel, Math.max(0, rs.length - 1)); }
   let geoB = null;
   const G = {
     ar: .84, names: ["🟠 주황 팀", "🔵 파랑 팀"], undoOK: false, noFlip: true, uiH: 210,
-    reset(){ pc = [[-1, -1, -1, -1], [-1, -1, -1, -1]]; turn = 0; rs = []; ph = "th"; bonus = 0; win = null; sel = 0; pend = null; thr = 0; mvA = null; msg = ""; this.resigned = null; },
+    reset(){ pc = [[-1, -1, -1, -1], [-1, -1, -1, -1]]; turn = 0; rs = []; ph = "th"; bonus = 0; win = null; sel = 0; pend = null; thr = 0; mvA = null; msg = ""; vic = null; cat = [0, 0]; combo = 0; bang = 0; this.resigned = null;
+      if (YUT3D.st === 0 && !NG.no3d) YUT3D.load(() => this.ctl && this.ctl.dirty()); },
     turn: () => turn, busy: () => thr > 0 || !!mvA,
     apply(mv){ if (win || !mv) return false;
       if (mv.t === "th"){ const r = +mv.r; if (ph !== "th" || !NM[r]) return false;
-        rs.push(r); thr = 42; thrR = r; pend = null; tone(300, 500, .08, "triangle", .08);
+        rs.push(r); thr = THR; thrR = r; thrN++; pend = null; tone(300, 500, .08, "triangle", .08);
         msg = r >= 4 ? `🎉 ${NM[r]}! 한 번 더 던져요` : ""; if (r < 4) ph = "mv"; tidy(); return true; }
       if (mv.t === "mv"){ const i = +mv.i, k = +mv.k, r = rs[i]; if (ph !== "mv" || r === undefined || !(k >= 0 && k < 4) || !canUse(turn, r, k)) return false;
         const from = pc[turn][k], route = walk(from, r), to = route[route.length - 1], grp = from >= 0 ? at(turn, from) : [k];
         grp.forEach(j => pc[turn][j] = to); rs.splice(i, 1); pend = null;
         const ptsFrom = from >= 0 ? from : -1; mvA = {who: turn, grp, pts: [ptsFrom, ...route], t: 0};
         msg = "";
-        if (to !== END){ const hit = at(1 - turn, to); if (hit.length){ hit.forEach(j => pc[1 - turn][j] = -1); bonus++; msg = `💥 ${hit.length > 1 ? `${hit.length}개 ` : ""}잡았어요! 한 번 더`; setTimeout(() => SFX.hit(), 260); } }
+        if (to !== END){ const hit = at(1 - turn, to); if (hit.length){ hit.forEach(j => pc[1 - turn][j] = -1); bonus++; cat[turn] += hit.length; combo++;
+            vic = {p: to, vs: hit.map(() => 1 - turn), txt: `💥 ${combo >= 3 ? "🔥🔥 트리플 잡기!! " : combo === 2 ? "🔥 더블 잡기! " : ""}${ANI[turn]} 냠! ${ANI[1 - turn]} ${hit.length > 1 ? `${hit.length}개 ` : ""}잡았다! 한 번 더`}; } }
         else { msg = `🏁 ${grp.length}개 들어왔어요!`; setTimeout(() => SFX.gold(), 260); }
         if (pc[turn].every(p => p === END)) win = {w: turn, txt: `${this.names[turn]} 말 4개 모두 완주!`};
         else { if (bonus > 0 && rs.length === 0){ bonus--; ph = "th"; } tidy(); }
@@ -445,11 +448,17 @@ NG.defs.yt = () => {
     over(){ return thr || mvA ? null : this.resigned || win; },
     status: () => msg ? {t: msg, c: "#ffe066"} : null,
     step(){ let ch = false; if (thr > 0){ thr--; ch = true; if (thr === 0){ tone(700, 900, .1, "triangle", .1); this.ctl && this.ctl.check(); } }
-      if (mvA){ mvA.t += .14; ch = true; if (mvA.t >= mvA.pts.length - 1){ mvA = null; SFX.pong(); this.ctl && this.ctl.check(); } } return ch; },
-    cardTxt: s => `완주 ${pc[s].filter(p => p === END).length}/4 · 대기 ${pc[s].filter(p => p === -1).length}`,
+      if (mvA){ const b4 = Math.floor(mvA.t); mvA.t += .14; ch = true; if (Math.floor(mvA.t) > b4 && mvA.t < mvA.pts.length - 1) tone(520 + b4*40, 620 + b4*40, .05, "sine", .05);
+        if (mvA.t >= mvA.pts.length - 1){ const lastP = mvA.pts[mvA.pts.length - 1]; mvA = null;
+          if (vic){ const q = PXY[vic.p]; YUT3D.boom(q[0], q[1], vic.vs, COL); msg = vic.txt; vic = null; bang = 26; SFX.hit(); [523, 659, 784, 1046].forEach((f, k) => tone(f, f*1.02, .09, "square", .07, .12 + k*.06)); }
+          else { const q = PXY[lastP === END ? 0 : lastP]; if (q) YUT3D.land(q[0], q[1]); SFX.pong(); }
+          this.ctl && this.ctl.check(); } }
+      if (bang > 0){ bang--; ch = true; } if (YUT3D.fx.length || YUT3D.shake > 0) ch = true;
+      return ch; },
+    cardTxt: s => `완주 ${pc[s].filter(p => p === END).length}/4 · 대기 ${pc[s].filter(p => p === -1).length}${cat[s] ? ` · ⚔️ ${cat[s]}` : ""}`,
     chip(g, x, y, r, s){ B2.stone(g, x, y, r, s ? "bl" : "o"); },
     geo(B){ const S = B.w, pad = S*.09, bx = B.x + pad, by = B.y + pad, bs = S - 2*pad;
-      return {xy: p => [bx + PXY[p][0]*bs, by + PXY[p][1]*bs], home: [{x: B.x + 6, y: B.y + S + 6, w: S/2 - 12, h: B.h - S - 12}, {x: B.x + S/2 + 6, y: B.y + S + 6, w: S/2 - 12, h: B.h - S - 12}], r: S*.04}; },
+      return {xy: p => U3() ? YUT3D.xy(SQ(B), PXY[p][0], PXY[p][1], .5) : [bx + PXY[p][0]*bs, by + PXY[p][1]*bs], home: [{x: B.x + 6, y: B.y + S + 6, w: S/2 - 12, h: B.h - S - 12}, {x: B.x + S/2 + 6, y: B.y + S + 6, w: S/2 - 12, h: B.h - S - 12}], r: S*.04}; },
     pieceAt(x, y, B){ const Q = this.geo(B);
       for (let p = 0; p <= 28; p++){ const [px, py] = Q.xy(p); if ((x - px)**2 + (y - py)**2 < (Q.r*1.9)**2) return {p}; }
       for (let s = 0; s < 2; s++) if (B2.inR(x, y, Q.home[s])) return {home: s};
@@ -460,7 +469,40 @@ NG.defs.yt = () => {
       const key = `${sel}:${pc[turn][k]}`;
       if (pend && pend.key === key) return {t: "mv", i: sel, k};
       pend = {key, k, to: walk(pc[turn][k], r).pop()}; tone(900, 900, .03, "sine", .05); return null; },
+    /* 🎯 지금 고른 결과로 잡을 수 있는 자리 */
+    aims(can){ const out = {to: new Set(), from: new Set()}; if (!can || ph !== "mv" || !rs.length) return out; const r = rs[sel], L = new Set();
+      pc[turn].forEach((p, k) => { if (canUse(turn, r, k)) L.add(p); });
+      L.forEach(f => { const w = walk(f, r); if (!w) return; const to = w[w.length - 1]; if (to !== END && pc[1 - turn].includes(to)){ out.to.add(to); out.from.add(f); } }); return out; },
+    draw3D(g, B, can){ const D = {cols: COL, pcs: [], rings: [], stk: null, anim: !!mvA}, A = this.aims(can), r = rs[sel];
+      const hide = mvA ? new Set(mvA.grp.map(k => mvA.who + ":" + k)) : null;
+      for (let s = 0; s < 2; s++){ const seen = {};
+        pc[s].forEach((p, k) => { if (p < 0 || p === END || (hide && hide.has(s + ":" + k))) return; seen[p] = (seen[p] || 0) + 1; });
+        if (vic && mvA && vic.vs[0] === s) seen[vic.p] = (seen[vic.p] || 0) + vic.vs.length;
+        Object.entries(seen).forEach(([p, n]) => { p = +p; const both = pc[1 - s].includes(p) || (vic && mvA && vic.p === p), du = both ? (s ? .045 : -.045) : 0;
+          D.pcs.push({s, u: PXY[p][0] + du, v: PXY[p][1], n});
+          if (can && s === turn && ph === "mv" && rs.length && !pend && pc[s].some((q, k) => q === p && canUse(s, r, k))) D.rings.push({u: PXY[p][0] + du, v: PXY[p][1], k: A.from.has(p) ? "aim" : "sel"}); }); }
+      if (mvA){ const t = Math.min(mvA.t, mvA.pts.length - 1), a = Math.floor(t), f = t - a, P = q => q === END ? PXY[0] : q < 0 ? [1.12, 1.1] : PXY[q];
+        const p1 = P(mvA.pts[a]), p2 = P(mvA.pts[Math.min(a + 1, mvA.pts.length - 1)]), big = a + 1 >= mvA.pts.length - 1 && vic;
+        D.pcs.push({s: mvA.who, u: p1[0] + (p2[0] - p1[0])*f, v: p1[1] + (p2[1] - p1[1])*f, n: mvA.grp.length, y: Math.sin(f*Math.PI)*(big ? 2.2 : .9), tilt: big ? Math.sin(f*Math.PI*2)*.3 : 0}); }
+      if (pend && can){ const to = pend.to === END ? 0 : pend.to; D.rings.push({u: PXY[to][0], v: PXY[to][1], k: "go"}); if (A.to.has(pend.to)) D.rings.push({u: PXY[to][0], v: PXY[to][1], k: "aim"}); }
+      else if (can) A.to.forEach(p => D.rings.push({u: PXY[p][0], v: PXY[p][1], k: "aim"}));
+      if (thr > 0) D.stk = {k: THR - thr, dur: THR, r: thrR, seed: thrN % 97};
+      const Bq = SQ(B); YUT3D.frame(g, Bq, D, NG.k || 1);
+      if (pend && can){ const to = pend.to === END ? 0 : pend.to, [x, y] = YUT3D.xy(Bq, PXY[to][0], PXY[to][1], 1.9), hit = A.to.has(pend.to), t = pend.to === END ? "🏁 완주! 한 번 더 톡" : hit ? "🎯 잡으러 가요! 한 번 더 톡" : "한 번 더 톡!";
+        g.save(); g.font = `20px "Jua",sans-serif`; const w = g.measureText(t).width + 26; rrect(g, x - w/2, y - 36, w, 36, 18); g.fillStyle = "rgba(255,255,255,.96)"; g.fill(); g.lineWidth = 3; g.strokeStyle = hit ? "#c92a2a" : "#2b8a3e"; g.stroke(); g.restore();
+        outlined(g, t, x, y - 18, 20, hit ? "#c92a2a" : "#2b8a3e"); }
+      if (bang > 0){ g.save(); g.globalAlpha = bang/26*.28; g.fillStyle = "#ff6b6b"; rrect(g, Bq.x, Bq.y, Bq.w, Bq.h, 22); g.fill(); g.restore(); }
+      if (thr > 0 && thr < 20){ g.globalAlpha = Math.min(1, (20 - thr)/6); outlined(g, NM[thrR] + "!", Bq.x + Bq.w/2, Bq.y + Bq.h*.2, Bq.w/7, thrR >= 4 ? "#ffe066" : thrR < 0 ? "#ffa8a8" : "#fff"); g.globalAlpha = 1; } },
+    homes(g, B, can){ const Q = this.geo(B);
+      for (let s = 0; s < 2; s++){ const H = Q.home[s], n = pc[s].filter(p => p === -1).length, d = pc[s].filter(p => p === END).length, on = can && s === turn && ph === "mv" && rs.length && n && rs[sel] > 0;
+        g.save(); rrect(g, H.x, H.y, H.w, H.h, 16); const gr = g.createLinearGradient(H.x, H.y, H.x, H.y + H.h); gr.addColorStop(0, on ? "rgba(255,212,59,.32)" : "rgba(255,255,255,.1)"); gr.addColorStop(1, on ? "rgba(255,160,60,.12)" : "rgba(255,255,255,.03)");
+        if (on){ g.shadowColor = "rgba(255,212,59,.7)"; g.shadowBlur = 16; } g.fillStyle = gr; g.fill(); g.shadowBlur = 0; g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? "#ffd43b" : COL[s] + "99"; g.stroke(); g.restore();
+        outlined(g, `${ANI[s]} 대기 ${n} · 🏁 ${d}${cat[s] ? ` · ⚔️ ${cat[s]}` : ""}`, H.x + H.w/2, H.y + H.h*.28, Math.min(21, H.w/11), "#fff");
+        for (let k = 0; k < 4; k++){ const x = H.x + H.w*(.2 + k*.2), y = H.y + H.h*.68, r = Math.min(H.h*.2, H.w*.08); g.save(); g.globalAlpha = k < n ? 1 : k < n + d ? .35 : .1;
+          const q = g.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r); q.addColorStop(0, "#fff"); q.addColorStop(.3, COL[s]); q.addColorStop(1, s ? "#1864ab" : "#c2410c"); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.lineWidth = 2; g.strokeStyle = "#e0b04a"; g.stroke();
+          g.font = `${r*1.1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ANI[s], x, y + r*.08); g.restore(); } } },
     draw(g, B, flip, can){
+      if (U3()){ try { this.draw3D(g, B, can); this.homes(g, B, can); return; } catch(e){ console.warn("[3D 윷판]", e); YUT3D.st = -1; } }
       const Q = this.geo(B), S = B.w; g.save();
       B2.wood(g, B.x, B.y, S, S, 22, "#f6e3b4", "#e0bf7c");
       g.strokeStyle = "rgba(120,70,20,.55)"; g.lineWidth = 5; g.beginPath();
@@ -493,7 +535,8 @@ NG.defs.yt = () => {
       return rs.map((r, i) => ({x: x0 + i*(cw + 8), y: y0, w: cw, h: wide ? U.h*.42 : 56, t: NM[r], i})); },
     drawUI(g, U, can){ g.save(); rrect(g, U.x, U.y, U.w, U.h, 18); g.fillStyle = "rgba(255,255,255,.07)"; g.fill();
       const wide = U.w > U.h*2, T = this.tb(U);
-      if (thr > 0){ const k = 42 - thr, cx = T.x + T.w/2, cy = T.y + T.h/2;
+      if (thr > 0 && U3()) outlined(g, thr < 20 ? NM[thrR] + "!" : "🎋 휘리릭…", T.x + T.w/2, T.y + T.h/2, Math.min(40, T.h*.55), thr < 20 && thrR >= 4 ? "#ffe066" : "#fff");
+      else if (thr > 0){ const k = THR - thr, cx = T.x + T.w/2, cy = T.y + T.h/2;
         for (let s = 0; s < 4; s++){ const a = k*.5 + s*1.7, x = cx + (s - 1.5)*Math.min(26, T.w/6), y = cy - Math.abs(Math.sin(k*.18 + s))*T.h*.3;
           g.save(); g.translate(x, y); g.rotate(Math.sin(a)*.6); rrect(g, -7, -T.h*.36, 14, T.h*.72, 6); g.fillStyle = Math.sin(a*2) > 0 ? "#f8f0dc" : "#8a5a22"; g.fill(); g.restore(); }
         if (thr < 14) outlined(g, NM[thrR] + "!", cx, cy, Math.min(48, T.h*.7), "#ffe066"); }
