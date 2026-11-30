@@ -95,11 +95,66 @@ const BB3D = {
     gr.addColorStop(0, "#050a1c"); gr.addColorStop(.55, "#0f1f45"); gr.addColorStop(.8, "#26386e"); gr.addColorStop(1, "#3c3f6e"); g.fillStyle = gr; g.fillRect(0, 0, 4, 512); const t = this.canvasTex(c); return t; },
   ballTex(){ const c = document.createElement("canvas"); c.width = 128; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#fbfbf6"; g.fillRect(0, 0, 128, 64);
     g.strokeStyle = "#d9302c"; g.lineWidth = 3; g.setLineDash([3, 3]); g.beginPath(); for (let x = 0; x <= 128; x += 2) g.lineTo(x, 32 + Math.sin(x/128*Math.PI*4)*18); g.stroke(); return this.canvasTex(c); },
-  crowdTex(){ const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#1d2236"; g.fillRect(0, 0, 512, 256);
-    const C = ["#ff6b6b", "#4dabf7", "#ffd43b", "#f8f9fa", "#69db7c", "#da77f2", "#ffa94d", "#e64980", "#3bc9db"];
-    for (let r = 0; r < 16; r++){ g.fillStyle = r % 2 ? "#262c45" : "#20253b"; g.fillRect(0, r*16, 512, 16); for (let k = 0; k < 64; k++){ if (Math.random() < .15) continue; const x = k*8 + Math.random()*3, y = r*16 + 4;
-      g.fillStyle = C[(Math.random()*C.length) | 0]; g.fillRect(x, y + 4, 6, 7); g.fillStyle = "#f1c8a0"; g.beginPath(); g.arc(x + 3, y + 2, 2.6, 0, 7); g.fill(); } }
-    return this.canvasTex(c, [6, 1]); },
+  /* 관중석 그림 (2026.11.30) — 진짜 야구장처럼: 계단식 좌석 · 의자 등받이 · 앉은 사람(머리·머리카락·모자·어깨·팔) · 통로 계단
+     - 한 번만 그려 두고 이어 붙여 써요(사람마다 3D를 만들지 않아서 렉이 없어요)
+     - 그림 한 칸 = 실제 약 20m × 39m: 가로 40석 × 세로 50줄. 1픽셀이 가로·세로 같은 길이라 사람이 길쭉해지지 않아요
+     - 느린 기기(태블릿·크롬북)는 절반 크기로 그려서 메모리를 아껴요 */
+  crowdTex(){
+    const lite = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency || 8) <= 4 || /Android|iPad|iPhone|CrOS/i.test(navigator.userAgent);
+    const k = lite ? .5 : 1, W = 1024, H = 2048, c = document.createElement("canvas"); c.width = W*k; c.height = H*k;
+    const g = c.getContext("2d"); g.scale(k, k);
+    let seed = 20261130; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647, pick = A => A[(rnd()*A.length) | 0];
+    const COLS = 40, ROWS = 50, cw = W/COLS, rh = H/ROWS, AISLE = [0, 20];
+    const SKIN = ["#f3d0b0", "#eec39f", "#e6b48d", "#d9a27a", "#c98f64", "#b57a52", "#8e5a3a"];
+    const HAIR = ["#15100d", "#1c1511", "#241a14", "#2e2119", "#3d2b1f", "#5a3e2a", "#6b4a33", "#2b2b2b", "#8a8378", "#b08850"];
+    const HOME = ["#d8323a", "#c62a33", "#f4f4f4", "#e8e8e8", "#b3262d"], AWAY = ["#1f4fa8", "#2a62c4", "#f4f4f4"];
+    const CASUAL = ["#1d2433", "#2a2f3a", "#15171c", "#e6e6e3", "#d2cdc3", "#6f757e", "#46523a", "#5e4636", "#b9a682", "#3a5677", "#7a2f40", "#c9ad48", "#d58f9e", "#4f8584", "#3a3f4a", "#24364f"];
+    const SEAT = ["#26457a", "#2b4d86", "#22406f"];
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    g.fillStyle = "#3a3f4b"; g.fillRect(0, 0, W, H);
+    for (let r = 0; r < ROWS; r++){            // 위(뒤쪽 높은 줄) → 아래(앞줄) 순서: 앞사람이 뒷사람 아래쪽을 가려요
+      const y0 = r*rh, B = y0 + rh - 7;       // B = 이 줄 사람이 앉은 높이(앞줄 콘크리트 턱 바로 위)
+      g.fillStyle = "#4b505c"; g.fillRect(0, B, W, 7);                 // 콘크리트 계단 턱
+      g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(0, B, W, 1.5);
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, B + 5.5, W, 1.5);
+      for (let col = 0; col < COLS; col++){
+        const x0 = col*cw, cx = x0 + cw/2;
+        if (AISLE.includes(col)){              // 통로 계단
+          g.fillStyle = "#5a5f6b"; g.fillRect(x0 + 2, y0, cw - 4, rh); g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(x0 + 2, y0 + rh/2, cw - 4, 2); g.fillRect(x0 + 2, B + 5, cw - 4, 2);
+          g.fillStyle = "#f2c230"; g.fillRect(x0 + 2, B, cw - 4, 1.5); continue; }
+        // 의자 등받이
+        g.fillStyle = pick(SEAT); rr(cx - 10, B - 15, 20, 15, 3); g.fill();
+        g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(cx - 8, B - 14, 16, 2);
+        if (rnd() < .1) continue;              // 빈자리
+        const sc = .9 + rnd()*.2, lean = (rnd() - .5)*3, px = cx + lean, cheer = rnd() < .07, flag = !cheer && rnd() < .035;
+        const team = rnd(), shirt = team < .42 ? pick(HOME) : team < .55 ? pick(AWAY) : pick(CASUAL), skin = pick(SKIN);
+        const sw = 22*sc, th = 20*sc, top = B - th, hr = 7*sc, hy = top - hr*.5;
+        // 응원: 두 팔 번쩍
+        if (cheer){ g.strokeStyle = shirt; g.lineWidth = 4.5*sc; g.lineCap = "round"; g.beginPath(); g.moveTo(px - sw*.38, top + 4); g.lineTo(px - sw*.55, top - 15*sc); g.moveTo(px + sw*.38, top + 4); g.lineTo(px + sw*.55, top - 15*sc); g.stroke();
+          g.fillStyle = skin; g.beginPath(); g.arc(px - sw*.56, top - 16*sc, 2.4*sc, 0, 7); g.arc(px + sw*.56, top - 16*sc, 2.4*sc, 0, 7); g.fill(); }
+        // 몸통(둥근 어깨) + 그늘 + 팔
+        g.fillStyle = shirt; rr(px - sw/2, top, sw, th + 3, 9*sc); g.fill();
+        if (shirt === HOME[2] || shirt === HOME[3]){ g.fillStyle = "#c62a33"; g.beginPath(); g.ellipse(px - sw*.36, top + 5*sc, 4.5*sc, 4*sc, 0, 0, 7); g.ellipse(px + sw*.36, top + 5*sc, 4.5*sc, 4*sc, 0, 0, 7); g.fill(); }   // 홈 유니폼 빨간 어깨
+        g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(px + sw*.3, top + th*.6, sw*.25, th*.6, 0, 0, 7); g.fill();     // 오른쪽 그늘
+        g.fillStyle = "rgba(255,255,255,.13)"; g.beginPath(); g.ellipse(px - sw*.15, top + 3, sw*.28, 2, 0, 0, 7); g.fill();       // 어깨 빛
+        g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(px - sw/2, B - 5, sw, 5);                                                       // 앞줄 그림자
+        // 목 · 머리
+        g.fillStyle = skin; g.fillRect(px - 2.2*sc, top - 2.5, 4.4*sc, 4);
+        g.fillStyle = skin; g.beginPath(); g.ellipse(px, hy, hr*.9, hr, 0, 0, 7); g.fill();
+        g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(px + hr*.35, hy + 1, hr*.45, hr*.85, 0, 0, 7); g.fill();
+        g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(px, top + 1, hr*.7, 1.8, 0, 0, 7); g.fill();                     // 턱 그림자
+        const cap = rnd() < .24, hair = pick(HAIR);
+        if (cap){ const cc = rnd() < .6 ? "#c62a33" : pick(["#1d2433", "#1f4fa8", "#ececec"]); g.fillStyle = cc; g.beginPath(); g.ellipse(px, hy - hr*.25, hr*.98, hr*.8, 0, Math.PI, 0); g.fill(); g.fillRect(px - hr*.98, hy - hr*.3, hr*1.96, 2.2); }
+        else { g.fillStyle = hair; g.beginPath(); g.ellipse(px, hy - hr*.2, hr*.98, hr*.88, 0, Math.PI*1.02, -Math.PI*.02); g.fill();
+          if (rnd() < .3){ g.fillRect(px - hr*.98, hy - hr*.2, 2.4, hr*1.5); g.fillRect(px + hr*.98 - 2.4, hy - hr*.2, 2.4, hr*1.5); } }   // 긴 머리
+        g.fillStyle = "rgba(20,12,8,.55)"; g.fillRect(px - 2.6*sc, hy + .5, 1.3, 1.3); g.fillRect(px + 1.3*sc, hy + .5, 1.3, 1.3);   // 눈
+        // 작은 응원 깃발·수건
+        if (flag){ g.strokeStyle = "#ddd"; g.lineWidth = 1; g.beginPath(); g.moveTo(px + sw*.45, top + 6); g.lineTo(px + sw*.6, top - 18); g.stroke(); g.fillStyle = rnd() < .7 ? "#d8323a" : "#ffd43b"; g.fillRect(px + sw*.6, top - 18, 9, 6); }
+      }
+    }
+    // 위쪽(먼 줄)일수록 조금 어둡게 → 깊이감
+    const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, "rgba(6,10,24,.38)"); sh.addColorStop(.6, "rgba(6,10,24,.12)"); sh.addColorStop(1, "rgba(6,10,24,0)"); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+    const t = this.canvasTex(c); t.wrapS = t.wrapT = this.T.RepeatWrapping; return t; },
   stadium(){
     const T = this.T, S = this.S, fR = a => 84 + 16*Math.cos(2*a), FH = 3.2;
     const quadStrip = (A, B, mat) => { const pos = [], uv = [], idx = []; A.forEach((p, i) => { pos.push(-A[i][0], A[i][1], A[i][2], -B[i][0], B[i][1], B[i][2]); uv.push(i/(A.length - 1), 0, i/(A.length - 1), 1); if (i){ const k = i*2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
@@ -113,12 +168,14 @@ const BB3D = {
     const sideR = a => { const d = Math.abs(a*180/Math.PI); return d <= 45 ? fR(a) : 84*Math.cos(Math.PI/4)/Math.max(.25, Math.cos(Math.abs(a))) ; };
     [[45, 100], [-100, -45]].forEach(([d0, d1]) => { const A = arc(a => Math.min(130, 59.4/Math.max(.35, Math.cos(Math.abs(a) - Math.PI/4 - .0001)) ), 0, d0, d1, 3).map(([x, y, z]) => [x, y, z]); });
     // 관중석: 담장 뒤로 높아져요 (외야) + 내야 쪽 스탠드
-    const crowdM = new T.MeshStandardMaterial({map: this.crowdTex(), roughness: .9, side: T.DoubleSide});
+    // 그림 한 장을 이어 붙여요: 외야는 9칸, 내야 스탠드는 6칸 (한 칸 ≈ 20m라 사람 크기가 실제 비율과 맞아요)
+    const ct = this.crowdTex(), ct2 = ct.clone(); ct.repeat.set(9, 1); ct2.repeat.set(6, 1); ct2.needsUpdate = true;
+    const crowdM = new T.MeshLambertMaterial({map: ct, side: T.DoubleSide}), crowdM2 = new T.MeshLambertMaterial({map: ct2, side: T.DoubleSide});
     quadStrip(arc(a => fR(a) + 1, FH + .2, -46, 46), arc(a => fR(a) + 34, 24, -46, 46), crowdM);
     quadStrip(arc(a => fR(a) + 34, 24, -46, 46), arc(a => fR(a) + 36, 30, -46, 46), new T.MeshStandardMaterial({color: 0x2b3352, side: T.DoubleSide}));
     [[46, 128], [-128, -46]].forEach(([d0, d1]) => {
       const rIn = a => 62/Math.max(.3, Math.abs(Math.cos(Math.abs(a) - (Math.abs(a) > Math.PI/2 ? Math.PI : 0)))) * 0 + 64, rOut = a => 100;
-      quadStrip(arc(rIn, 1.2, d0, d1, 4), arc(rOut, 22, d0, d1, 4), crowdM);
+      quadStrip(arc(rIn, 1.2, d0, d1, 4), arc(rOut, 22, d0, d1, 4), crowdM2);
       quadStrip(arc(rIn, 0, d0, d1, 4), arc(rIn, 1.2, d0, d1, 4), wallM); });
     // 파울 기둥
     const poleM = new T.MeshStandardMaterial({color: 0xffd43b, emissive: 0x806000, roughness: .5});
