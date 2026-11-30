@@ -454,8 +454,8 @@ const LOBBY = {
     const SEC = {board: `<div class="ag-sec board"><b>🎲 보드게임</b><span>수업 시간에 같이 해요 · 🧒 한 기기에서 둘이 · 🤖 컴퓨터와 · 🌐 다른 기기 친구와</span></div>`,
                  arcade: `<div class="ag-sec arcade"><b>🕹️ 아케이드</b><span>쉬는 시간에 신나게! 점수 대결 · 협동 · 액션 게임</span></div>`};
     let prev = "";
-    /* ⭐ 대표 게임: 동물 프로야구 (꺼 두지 않았으면 어느 칸에서나 맨 위에) */
-    const hero = window.ABL && this.visGames().some(g => g.id === "ab") && gameOn("ab") ? (ABL.UI.css(), ABL.heroHTML()) : "";
+    /* ⭐ 대표 게임: 동물 프로야구 (꺼 두지 않았으면 맨 위에) — 🎲 보드게임 칸에서는 빼요 (효석쌤 요청 2026.11.30) */
+    const hero = F !== "board" && window.ABL && this.visGames().some(g => g.id === "ab") && gameOn("ab") ? (ABL.UI.css(), ABL.heroHTML()) : "";
     this.put("hmGames", hero + (L.length ? "" : `<p class="arc-empty">${F === "board" ? "선생님이 보드게임을 모두 꺼 두었어요" : "선생님이 아케이드 게임을 모두 꺼 두었어요"}</p>`) + L.map(g => {
       const head = cat(g) !== prev ? SEC[cat(g)] : ""; prev = cat(g);
       const B = board(g.id), mine = B.find(x => x.sid === sid), top = B[0], off = !gameOn(g.id);
