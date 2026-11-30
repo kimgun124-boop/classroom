@@ -166,7 +166,7 @@ NG.defs.ab = () => {
     const o = off(); Rn = [{c: B, tm: o, p: 0, b0: 0, tgt: 1, go: -.5, out: 0}];
     S.bs.forEach((r, i) => { if (r){ const [id] = r.split("/"); const c = TM[o].ord.find(x => x.id === id) || ABC.stat(ABC.BY[id] || ABC.ST.P); Rn.push({c, tm: o, p: i + 1, b0: i + 1, tgt: i + 1, go: 0, out: 0}); } });
     Rn.forEach(r => r.spd = 6.6 + defStat(r.c, "spd")*.032);
-    thr = null; play = null; fT = 0; S.ph = "field"; S.pt = 0; chase(); S.sw = 0; planDive();
+    thr = null; chainQ = []; play = null; fT = 0; S.ph = "field"; S.pt = 0; chase(); S.sw = 0; planDive();
     if (window.__abLog) window.__abLog.push([Math.round(res.ev), Math.round(res.la), Math.round(res.sp), +res.q.toFixed(2), B.pow]);
     tone(1400, 600, .07, "square", .12); tone(180, 90, .12, "sawtooth", .1);
     const loud = res.q > .8 && res.ev > 34; if (loud) setTimeout(() => SFX.gold(), 60);
@@ -237,48 +237,101 @@ NG.defs.ab = () => {
       }
     });
     if (thr){ thr.t += DT; const k = clamp(thr.t/thr.d, 0, 1); ball.x = thr.a[0] + (thr.b[0] - thr.a[0])*k; ball.z = thr.a[1] + (thr.b[1] - thr.a[1])*k; ball.y = 1.6 + Math.sin(k*Math.PI)*(1 + thr.d*2); ball.vx = ball.vy = ball.vz = 0; ball.dead = 1;
-      if (k >= 1 && !thr.done){ thr.done = 1; tone(900, 700, .04, "square", .08); } }
+      if (k >= 1 && !thr.done){ thr.done = 1; tone(900, 700, .04, "square", .08); chainArrive(); } }
     if (play && play.hr && !play.fin && fT - play.hrT > 2.4) Rn.forEach(r => { if (!r.out) r.p = 4; });   // ⚡ 홈런은 짧게: 오래 기다리지 않아요
-    if (play && !play.fin){ const moving = Rn.some(r => !r.out && Math.abs(r.tgt - r.p) > .01); if ((!thr || thr.done) && !moving && fT > (play.hr ? play.hrT + 1.2 : 1)) finish(); }
+    if (play && !play.fin){ const moving = Rn.some(r => !r.out && Math.abs(r.tgt - r.p) > .01); if ((!thr || thr.done) && !chainQ.length && !moving && fT > (play.hr ? play.hrT + 1.2 : 1)) finish(); }
     if (fT > 16 && !play) decide({gr: 1, f: Fd.find(f => f.chase) || Fd[0]});
   }
-  function cover(f){ if (f.p === "1B") return BASE[1]; if (f.p === "C") return [0, -.8]; if (f.p === "P") return [0, 17.5];
-    const right = ball.x > 0; if (f.p === "2B" && !right) return [3, 37]; if (f.p === "SS" && right) return [-3, 37]; if (f.p === "3B") return [-17.5, 19.6]; return null; }
+  /* 🧢 (2026.11.30) 베이스 커버: 1루수가 공을 쫓으면 투수가 1루로, 2루는 유격수·2루수 중 공 반대쪽, 3루·홈은 3루수·포수 */
+  function cover(f){ const by = p => Fd.find(x => x.p === p), busy = p => { const x = by(p); return !!x && (x.chase || x.has); };
+    if (f.p === "1B") return BASE[1];
+    if (f.p === "P") return busy("1B") ? BASE[1] : [0, 17.5];
+    if (f.p === "2B" && busy("1B") && busy("P")) return BASE[1];
+    if (f.p === "C") return [0, -.8];
+    const right = ball.x > 0;
+    if (f.p === "2B" && (!right || busy("SS"))) return [BASE[2][0] + .8, BASE[2][1] - .6];
+    if (f.p === "SS" && (right || busy("2B"))) return [BASE[2][0] - .8, BASE[2][1] - .6];
+    if (f.p === "3B") return [-17.5, 19.6];
+    if (f.p === "SS" && busy("3B")) return [-17.5, 19.6];
+    return null; }
   /* 결과 정하기 (공을 잡은 순간) */
   function decide(o){
     const outs = S.o; play = o; S.pt = 0;
     const live = Rn.filter(r => !r.out).sort((a, b) => b.b0 - a.b0), bat = Rn[0];
     const rem = (r, k) => Math.max(0, (k - r.p))*27.43/r.spd + (r.b0 === 0 ? Math.max(0, -r.go) : 0);
     if (o.hr){ live.forEach(r => { r.tgt = 4; r.spd *= 3.2; r.go = Math.max(r.go, 0); }); o.hrT = fT; o.txt = "홈런!!!"; say("홈런!!!", "🏃 베이스를 힘차게 돌아요", "#ffe066", 150, 1); o.hit = 4; tone(523, 1046, .5, "triangle", .12); [784, 1046, 1318, 1568, 2093].forEach((f, k) => tone(f, f, .18, "square", .07, .2 + k*.1)); return; }
-    const f = o.f, vt = 23 + defStat(f.c, "arm")*.14, far = Math.hypot(f.x, f.z) > 50, tThrow = k => Math.hypot(BASE[k % 4][0] - f.x, BASE[k % 4][1] - f.z)/vt + .5 + (far ? .55 : 0) + (Math.hypot(f.x, f.z) > 72 && k >= 2 ? .5 : 0);
-    const dist = Math.hypot(f.x, f.z);
+    const f = o.f, vt = 23 + defStat(f.c, "arm")*.14, dist = Math.hypot(f.x, f.z), far = dist > 50;
+    /* ⚾ (2026.11.30) 공을 잡은 수비수가 루까지 공을 보내는 시간: 루 바로 옆이면 직접 밟고, 아니면 던져요 */
+    const tTo = (k, from = [f.x, f.z], relay = false) => { const b = BASE[k % 4], d = Math.hypot(b[0] - from[0], b[1] - from[1]);
+      if (!relay && d < 2.6) return d/f.sp + .1; return d/(relay ? 30 : vt) + (relay ? .4 : .45) + (!relay && far ? .55 : 0) + (!relay && dist > 72 && k >= 2 ? .5 : 0); };
+    const tThrow = k => tTo(k);
+    const onB = b => live.find(r => r !== bat && r.b0 === b);
     if (o.fly){
       bat.out = 1; bat.tgt = bat.p; o.outs = 1; o.txt = dist > 45 ? "뜬공 아웃" : ball.vy > -1 && Math.abs(ball.vx) + Math.abs(ball.vz) > 15 ? "라이너 아웃" : "뜬공 아웃";
-      live.filter(r => r !== bat).forEach(r => { r.tgt = r.b0; if (outs + 1 < 3){ if (r.b0 === 3 && dist > 56){ r.tgt = 4; o.sac = 1; } else if (r.b0 === 2 && dist > 78 && f.x > 0) r.tgt = 3; } });
-      if (o.sac) o.txt = "희생 플라이!"; if (o.dive) o.txt = o.sac ? "호수비! 희생 플라이" : "🧤 호수비!!!"; throwTo(f, o.sac ? 0 : 2); tone(700, 500, .05, "square", .1); return;
+      o.chain = [];
+      // 🏃 뜬공이 잡히면 주자는 원래 루로 돌아가야 해요 — 너무 멀리 나갔으면 그 루로 던져 아웃(더블 아웃)
+      live.filter(r => r !== bat).sort((a, b) => b.b0 - a.b0).forEach(r => { r.tgt = r.b0;
+        const back = Math.max(0, r.p - r.b0)*27.43/r.spd;
+        if (outs + o.outs < 3 && back > .6 && !o.chain.length && tTo(r.b0) < back){ o.chain.push({k: r.b0, r}); o.outs++; o.txt = "더블 아웃!"; return; }
+        // 🏃 태그업: 루에 붙어 있던 주자는 잡은 뒤 다음 루로 뛸 수 있어요 (희생 플라이)
+        if (outs + o.outs < 3 && r.p - r.b0 < .08){ if (r.b0 === 3 && dist > 56){ r.tgt = 4; o.sac = 1; } else if (r.b0 === 2 && dist > 78 && f.x > 0) r.tgt = 3; } });
+      if (o.sac) o.txt = "희생 플라이!"; if (o.dive) o.txt = o.sac ? "호수비! 희생 플라이" : "🧤 호수비!!!";
+      if (!o.chain.length){ const lead = live.filter(r => r !== bat && r.tgt > r.b0).sort((a, b) => b.tgt - a.tgt)[0];   // 뛰는 주자가 가는 루로, 없으면 가까운 내야로
+        o.chain.push({k: lead ? lead.tgt % 4 : (f.x > 12 ? 1 : f.x < -12 ? 3 : 2)}); }
+      runChain(f, o.chain); tone(700, 500, .05, "square", .1); return;
     }
-    const infield = dist < 44 && Math.abs(f.x) < 32;
-    if (o.gr && infield && fT < 4.2){
-      const r1 = live.find(r => r.b0 === 1), forced1 = !!r1;
-      if (forced1 && outs < 2){ const t2 = fT + tThrow(2) - fT; if (t2 < rem(r1, 2)){ r1.out = 1; r1.tgt = 2; o.outs = 1; const t1 = t2 + .5 + 27.43/vt; if (t1 < rem(bat, 1)){ bat.out = 1; bat.tgt = 1; o.outs = 2; o.txt = "병살!"; } else { bat.tgt = 1; o.txt = "2루에서 아웃!"; }
-          live.filter(r => !r.out && r !== bat).forEach(r => r.tgt = r.b0 + 1); throwTo(f, 2); return; } }
-      if (tThrow(1) < rem(bat, 1)){ bat.out = 1; bat.tgt = 1; o.outs = 1; o.txt = "땅볼 아웃"; live.filter(r => r !== bat).forEach(r => r.tgt = (outs + 1 < 3) ? Math.min(4, r.b0 + 1) : r.b0); throwTo(f, 1); return; }
-      o.txt = "내야 안타!"; o.hit = 1; bat.tgt = 1; push(live); throwTo(f, 1); return;
+    if (o.gr){
+      /* ⚾ 땅볼: 포스 아웃 규칙대로 — 타자는 1루로, 뒤 루가 모두 차 있는 주자만 '밀려서' 꼭 뛰어야 해요(포스) */
+      const forcedTo = r => { if (r === bat) return 1; for (let b = 1; b < r.b0; b++) if (!onB(b)) return 0; return r.b0 + 1; };
+      const opts = live.map(r => ({r, k: forcedTo(r)})).filter(x => x.k).map(x => ({...x, t: tTo(x.k), left: rem(x.r, x.k)}));
+      const can = opts.filter(x => x.t < x.left - .05);
+      let first = null;
+      if (can.length){
+        if (outs === 2) first = can.sort((a, b) => (b.left - b.t) - (a.left - a.t))[0];          // 2아웃: 가장 확실한 곳 하나
+        else { const lead = can.filter(x => x.k > 1).sort((a, b) => b.k - a.k);                    // 0·1아웃: 앞 주자(병살 노리기) → 아니면 1루
+          first = lead.find(x => x.k === 4 || x.k === 3) || lead.find(x => x.k === 2) || can.find(x => x.k === 1) || can[0]; }
+      }
+      if (first){
+        o.force = 1; o.chain = [{k: first.k, r: first.r}]; o.outs = 1; first.r.tgt = first.k;
+        let t = first.t;
+        if (outs + 1 < 3 && first.k !== 1){ const t1 = t + tTo(1, BASE[first.k % 4], true);   // 🔁 병살: 그 루에서 1루로
+          if (t1 < rem(bat, 1) - .05){ o.chain.push({k: 1, r: bat}); o.outs = 2; } }
+        if (!o.chain.some(c => c.r === bat)) bat.tgt = 1;
+        // 다른 주자: 밀린 주자는 한 루 앞으로, 안 밀린 주자는 오른쪽 땅볼이면 한 루 더, 아니면 제자리
+        live.filter(r => r !== bat && !o.chain.some(c => c.r === r)).forEach(r => { r.tgt = forcedTo(r) ? r.b0 + 1 : (f.x > 4 && r.b0 === 2 ? 3 : r.b0); });
+        const kn = {1: "1루", 2: "2루", 3: "3루", 4: "홈"};
+        o.txt = o.outs === 2 ? "병살!" : first.k === 1 ? (f.p === "1B" && Math.hypot(BASE[1][0] - f.x, BASE[1][1] - f.z) < 2.6 ? "1루 땅볼 아웃" : "땅볼 아웃") : `${kn[first.k]}에서 포스 아웃!`;
+        push(live.filter(r => !o.chain.some(c => c.r === r))); runChain(f, o.chain); return;
+      }
+      if (["P", "C", "1B", "2B", "SS", "3B"].includes(f.p)){   // 아무 데서도 못 잡으면 내야 안타 — 타자가 가는 1루로 던져요
+        o.txt = "내야 안타!"; o.hit = 1; bat.tgt = 1;
+        live.filter(r => r !== bat).forEach(r => r.tgt = forcedTo(r) ? r.b0 + 1 : r.b0);
+        push(live); o.chain = [{k: 1}]; runChain(f, o.chain); return;
+      }
     }
     // 외야로 빠진 안타
     let k = 1; for (let b = 2; b <= 3; b++) if (rem(bat, b) - .15 < tThrow(b)) k = b; else break;
     bat.tgt = k; o.hit = k; o.txt = ["", "안타!", "2루타!", "3루타!"][k];
     live.filter(r => r !== bat).forEach(r => { let g = r.b0 + 1; for (let b = r.b0 + 1; b <= 4; b++) if (rem(r, b) < tThrow(b) + 1.4 || (b === r.b0 + 2 && (outs === 2 || far))) g = b; else break; r.tgt = g; });
-    push(live); throwTo(f, Math.min(3, k + 1));
+    push(live);
+    const lead = live.filter(r => !r.out).sort((a, b) => b.tgt - a.tgt)[0];   // 가장 앞에서 뛰는 주자가 가는 루로 (홈이면 홈으로)
+    o.chain = [{k: lead && lead !== bat && lead.tgt >= 3 ? lead.tgt % 4 : Math.min(3, k + 1)}]; runChain(f, o.chain);
   }
   function push(live){   // 뒤 주자를 앞지르거나 같은 루에 둘이 서지 않게 (뒤 주자가 앞 주자를 밀어요)
     let prev = null; live.filter(r => !r.out).sort((a, b) => a.b0 - b.b0).forEach(r => { r.tgt = Math.max(r.tgt, r.b0); if (prev !== null && prev < 4 && r.tgt <= prev) r.tgt = prev + 1; r.tgt = Math.min(4, r.tgt); prev = r.tgt; });
   }
+  /* 공 던지기 사슬: 루 → 루로 이어 던지고(병살), 공이 루에 닿는 순간 그 주자가 아웃돼요 */
+  let chainQ = [];
+  function runChain(f, ch){ chainQ = ch.slice(1); const c = ch[0]; throwTo(f, c.k); thr.out = c.r || null; thr.k = c.k; }
+  function chainArrive(){ if (thr.out){ thr.out.out = 1; thr.out.tgt = Math.min(thr.out.p, thr.k || 4); }
+    if (chainQ.length){ const c = chainQ.shift(), a = thr.b, b = BASE[c.k % 4], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      thr = {a: [a[0], a[1]], b, t: -.18, d: Math.max(.25, d/30), out: c.r || null, k: c.k}; } }
   function throwTo(f, base){ const b = BASE[base % 4], d = Math.hypot(b[0] - f.x, b[1] - f.z); thr = {a: [f.x, f.z], b, t: -.25, d: Math.max(.25, d/(23 + defStat(f.c, "arm")*.14))}; f.has = false; }
   function finish(){
     const o = play; o.fin = 1; const off_ = off(); let runs = 0; const nb = [0, 0, 0];
     if (window.__abLog && window.__abLog.length) window.__abLog[window.__abLog.length - 1].push(o.txt, o.f ? Math.round(Math.hypot(o.f.x, o.f.z)) : 0, +fT.toFixed(1), ball.land ? Math.round(Math.hypot(ball.land[0], ball.land[1])) : -1);
     Rn.forEach(r => { if (r.out) return; if (r.tgt >= 4) runs++; else if (r.tgt >= 1) nb[r.tgt - 1] = r.c.id + "/" + off_; });
+    if (S.o + (o.outs || 0) >= 3) runs = 0;   // ⚾ 세 번째 아웃(포스·뜬공·타자 1루 아웃)이 나오면 그 플레이의 점수는 없어요
     S.bs = nb; S.sc[off_] += runs; S.o += o.outs || 0;
     if (o.hit) S.h[off_]++; endPA("bip", !!o.hit);
     const big = o.hr || runs >= 2 || o.txt === "병살!";
@@ -297,7 +350,7 @@ NG.defs.ab = () => {
       say(S.top ? `${S.inn}회 초` : `${S.inn}회 말`, `${TN[off()]} ${tmName(off())} 공격`, "#fff", 110, 1); return; }
     toReady();
   }
-  function toReady(){ S.ph = "ready"; S.pt = 0; S.pz = 0; S.sw = 0; swing = null; ball = null; Fd = []; Rn = []; thr = null; play = null; sel.set = false; dv = null; S.dv = 0; }
+  function toReady(){ S.ph = "ready"; S.pt = 0; S.pz = 0; S.sw = 0; swing = null; ball = null; Fd = []; Rn = []; thr = null; chainQ = []; play = null; sel.set = false; dv = null; S.dv = 0; }
   function gameOver(){
     const [h, a] = S.sc; let w = -1;
     if (!S.top && S.inn >= INN && h > a) w = 0;                                   // 끝내기 (마지막 말 공격에서 앞서요)
@@ -339,7 +392,7 @@ NG.defs.ab = () => {
     }
     if (S.ph === "foulfx"){ if (S.pt > 40) callPitch("foul"); return; }
     if (S.ph === "field"){ fieldStep(); return; }
-    if (S.ph === "res"){ if (ball && thr && !thr.done) fieldStep(); if (--S.cd <= 0) afterRes(); return; }
+    if (S.ph === "res"){ if (ball && thr && (!thr.done || chainQ.length)) fieldStep(); if (--S.cd <= 0) afterRes(); return; }
   }
 
   /* ---------- 보기 (심판 기기는 상태로 만들고, 친구 기기는 받은 걸 그대로) ---------- */
@@ -708,7 +761,7 @@ NG.defs.ab = () => {
       reset(){}
     },
     /* 🧪 시험용 */
-    dbg: {ft: () => flightT(), auto(){ if (S.ph === "ready") cpuPitch(); else if (S.ph === "fly" && !cpuSw && !swing && S.pz[11] < .02) planCpuSwing(); }, S: () => S, dv: () => dv, pressDive, ball: () => ball, Fd: () => Fd, Rn: () => Rn, contact, startBIP, doSwing, startPitch, sel: () => sel, scr2plate, plate2scr, zoneScr, pzPos}
+    dbg: {ft: () => flightT(), auto(){ if (S.ph === "ready") cpuPitch(); else if (S.ph === "fly" && !cpuSw && !swing && S.pz[11] < .02) planCpuSwing(); }, S: () => S, dv: () => dv, pressDive, play: () => play, ball: () => ball, Fd: () => Fd, Rn: () => Rn, contact, startBIP, doSwing, startPitch, sel: () => sel, scr2plate, plate2scr, zoneScr, pzPos}
   };
   return self;
 };
