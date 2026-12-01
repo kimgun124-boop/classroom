@@ -37,8 +37,11 @@ const ABL = (() => {
     SHOP.forEach(c => { const v = L[c.k]; if (v && ownIt(q, c.k, v) && !(c.k === "js" && v === "basic") && !(c.k === "cap" && v === "cap")){ o[c.k] = v; any = 1; } });
     return any ? o : null; }
   const me = () => ARC.me, mySid = () => sidOf(ARC.me);
-  const of = sid => { const q = JSON.parse(JSON.stringify(walletOf(sid).abl || {})); q.ch = q.ch || 0; q.pt = q.pt || 0; q.av = q.av || {}; q.tk = q.tk || []; q.own = q.own || {}; q.sp = q.sp || 0; q.hist = q.hist || []; return q; };
-  const save = (sid, q) => Store.putFields(sid, {abl: q});
+  /* 🛠️ (2026.12.01) 서버(Firestore)는 '배열 안의 배열'을 저장하지 못해요 — 시즌 대진표(R)가 바로 그 모양이라 저장이 늘 거절되고,
+     거절되면 서버의 옛 자료로 되돌아가 시즌이 사라져서 '경기 시작'이 안 됐어요. 그래서 시즌·기록은 글자(JSON)로 바꿔 저장하고, 읽을 땐 둘 다 받아요 */
+  const unj = v => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch(e){ return null; } };
+  const of = sid => { const q = JSON.parse(JSON.stringify(walletOf(sid).abl || {})); q.s = unj(q.s) || undefined; q.hist = unj(q.hist); q.ch = q.ch || 0; q.pt = q.pt || 0; q.av = q.av || {}; q.tk = q.tk || []; q.own = q.own || {}; q.sp = q.sp || 0; q.hist = q.hist || []; return q; };
+  const save = (sid, q) => { const o = Object.assign({}, q); o.s = q.s ? JSON.stringify(q.s) : null; o.hist = JSON.stringify(q.hist || []); return Store.putFields(sid, {abl: o}); };
 
   /* 6팀이 한 번씩 만나는 대진 (0번 = 나, 늘 첫 칸) */
   function rr(n){ const a = [...Array(n).keys()], R = []; for (let r = 0; r < n - 1; r++){ const P = []; for (let i = 0; i < n/2; i++) P.push([a[i], a[n - 1 - i]]); R.push(P); a.splice(1, 0, a.pop()); } return R; }
