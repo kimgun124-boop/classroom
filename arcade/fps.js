@@ -1,6 +1,6 @@
 /* =====================================================================
    🎯 블록 페인트 대작전 (2026.12.09 · 같은 날 전면 개편) — 블록 군사기지 1인칭 페인트 슈팅
-   - 🏳️ 점령지전(A·B·C 깃발을 지켜 점수) · ⚔️ 팀 데스매치 · 🔴 4 대 4 (사람 최대 8명 + 빈자리 🤖)
+   - 🏳️ 점령지전(A·B·C 깃발을 지켜 점수) · ⚔️ 팀 데스매치 · 👥 1대1~6대6 팀 인원 선택 (사람 최대 8명 · 빈자리 🤖 채우기 또는 사람끼리만)
    - 🧱 군사기지 맵: 모래주머니·컨테이너·벙커·가운데 고지(계단) — 한 칸 높이는 저절로 올라가고, 점프로 상자 위까지!
    - 🧎 앉기(C·Ctrl / 📱 단추): 작아져서 덜 맞고, 더 정확해요 · 대신 느려요
    - 🛒 코인 상점: 🐾 동물 얼굴 · 🪖 전투복 위장 · 🔫 블래스터 4종 · 🎨 블래스터 무늬 — 지갑(kids/{sid}.fp)에 저장
@@ -387,6 +387,8 @@ NG.defs.fp = () => {
   const LV = [{n: "쉬움", acc: .075, react: 45, turn: .07, me: .55, rng: 28}, {n: "보통", acc: .05, react: 30, turn: .1, me: .75, rng: 34}, {n: "어려움", acc: .03, react: 18, turn: .14, me: 1, rng: 42}];
   const TIME = 5*60*60;
   const O = NG.opt || {}, party = O.party || null, myIdx = party === "guest" ? (O.idx | 0) : 0;
+  /* 👥 팀 인원 · 빈자리 채우기: 혼자는 고른 값 · 온라인은 방장이 seed에 함께 넣어 보내요 (seed = ((r·2 + 사람끼리만)·7 + 팀 인원)·맵 수 + 맵) */
+  const SQ = O.seed ? Math.floor(O.seed/MAPS.length) : 0, TS = Math.min(6, Math.max(1, (O.ts | 0) || (SQ % 7) || 4)), FILL = O.fill != null ? !!O.fill : !(Math.floor(SQ/7) % 2);
   let outbox = [], oseq = 0, lastQ = {}, EVQ = [], TRQ = [], sendT = 0, myLife = -1, inN = {};
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
   let ZN = [], capT = 0, msgV = 0;
@@ -768,9 +770,9 @@ NG.defs.fp = () => {
     m.innerHTML = `<div class="box"><h2>🎯 블록 페인트 대작전</h2><p>🏳️ <b>점령지전</b>: A·B·C 깃발 고리 안에 서 있으면 점령! 점령한 곳이 많을수록 점수가 빨리 올라요.</p><p>💻 WASD 이동 · 마우스 조준 · 클릭 발사 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기</p><button class="go">▶ 출동!</button></div>`;
     m.addEventListener("pointerdown", e => { e.stopPropagation(); if (e.target.closest(".go")){ m.remove(); start(); } }); root.appendChild(m); }
   function start(){ if (!HM){ buildMap(); buildWalk(); } A = [];
-    const H = NG.sids.slice(0, 8), cnt = [0, 0];
+    const H = NG.sids.slice(0, 12), cnt = [0, 0], N = Math.max(TS, Math.ceil(H.length/2));   // 👥 팀 인원 (사람이 더 많으면 그만큼 늘려요)
     H.forEach((sid, j) => { const t = j % 2; A.push(mkActor(t, cnt[t]++, j, sid)); });
-    [0, 1].forEach(t => { while (cnt[t] < 4) A.push(mkActor(t, cnt[t]++, A.length)); });
+    if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
     sc = [0, 0]; tLeft = TIME; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
@@ -944,11 +946,11 @@ NG.defs.fp = () => {
 
 /* ======================= 🎯 시작 창 · 🛒 상점 ======================= */
 const FPM = {
-  lv: 1, goal: 150, gm: "dom", tab: "go", map: -1,
+  lv: 1, goal: 150, gm: "dom", tab: "go", map: -1, ts: 4, fill: 1,
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
-  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
-  save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm, map: this.map})); } catch(e) {} },
+  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
+  save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm, map: this.map, ts: this.ts, fill: this.fill})); } catch(e) {} },
   css(){ if ($("#fpmCss")) return; const s = document.createElement("style"); s.id = "fpmCss"; s.textContent = `
 .fpm-tabs{display:flex;gap:6px;margin:4px 0 10px}.fpm-tabs button{flex:1;font:17px "Jua",sans-serif;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-tabs button.on{border-color:#ffd43b;background:rgba(255,212,59,.18)}
 .fpm-coin{text-align:right;font:16px "Jua",sans-serif;margin:-4px 0 6px}.fpm-sec{font:16px "Jua",sans-serif;margin:10px 0 6px}
@@ -984,15 +986,17 @@ const FPM = {
         <div class="wb-row"><span>🗺️ 맵</span>${seg("fpP", [[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])), this.map)}</div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"]], this.gm)}</div>
         <div class="wb-row"><span>🏁 목표</span>${seg("fpG", goals, this.goal)}</div>
+        <div class="wb-row"><span>👥 팀 인원</span>${seg("fpT", [1, 2, 3, 4, 5, 6].map(n => [n, `${n}대${n}`]), this.ts)}</div>
+        <div class="wb-row"><span>🤖 빈자리 <small style="opacity:.7">(온라인)</small></span>${seg("fpF", [[1, "🤖 컴퓨터로 채우기"], [0, "🙋 사람끼리만"]], this.fill)}</div>
         <div class="wb-row"><span>🤖 컴퓨터 실력</span>${seg("fpL", [[0, "쉬움"], [1, "보통"], [2, "어려움"]], this.lv)}</div>
         <div class="wb-row"><span>🖱️ 돌리는 감도</span>${seg("fpS", [[.6, "느리게"], [1, "보통"], [1.5, "빠르게"], [2.2, "아주 빠르게"]], (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })())}</div>
         <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>
-        <div class="wb-sec"><h3>🎯 혼자 하기 <small>나 + 🤖 3명 vs 🤖 4명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
-        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>`;
+        <div class="wb-sec"><h3>🎯 혼자 하기 <small>${this.ts > 1 ? `나 + 🤖 ${this.ts - 1}명` : "나 혼자"} vs 🤖 ${this.ts}명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
+        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명 · 번갈아 빨강·파랑 · ${this.ts}대${this.ts}${this.fill ? " · 빈자리는 🤖" : " · 사람끼리만"}</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
-      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
-      $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap()}); };
+      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
+      $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap(), ts: this.ts, fill: 1}); };
     } else if (this.tab === "bag"){
       /* 🎒 내 장비: 지금 입은 것 + 내가 가진 것 (눌러서 바로 갈아입기) */
       const eq = FPG.eq(sid), own = c => FPG[FPG.cats[c]].filter(it => FPG.owns(sid, c, it.k));
@@ -1039,11 +1043,11 @@ const FPM = {
     this.members = [ARC.me].concat(this.members.filter(no => no !== ARC.me && live.includes(no))).slice(0, this.MAX);
     const M = this.members; if (M.length < 2){ toast("친구가 1명 이상 들어와야 시작할 수 있어요 (혼자면 ▶ 출동!)"); this.renderRooms(); return; }
     this.started = true; Store.fs.updateDoc(this.ref(this.pid), {st: "play", n: M.length}).catch(() => {});
-    const s0 = Math.floor(Math.random()*1e8)*FPM.MAPS.length + FPM.MAPS.length, seed = s0 + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
+    const K = FPM.MAPS.length, seed = (((Math.floor(Math.random()*1e6) + 1)*2 + (FPM.fill ? 0 : 1))*7 + FPM.ts)*K + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
     M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm}); } } });
     this.seq = 0; this.lastGv = -1;
     const md = $("#mdWb"); if (md) md.hidden = true;
     if (!again){ ARC.game = "fp"; ARC.enter(); ARC.prep(); }
-    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, map: seed % FPM.MAPS.length});
+    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, map: seed % FPM.MAPS.length, ts: FPM.ts, fill: FPM.fill});
   };
 })();
