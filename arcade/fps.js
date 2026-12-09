@@ -846,8 +846,15 @@ NG.defs.fp = () => {
       o = FPC.build(T, a.look, a.team, a.ix); try { this.merge(o.g, o.teamM); } catch(e){ console.warn("[페인트 대작전] 묶기", e); }
       const sh = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), this.blob); sh.rotation.x = -Math.PI/2; sh.position.y = .02; o.g.add(sh);
       o.mark = new T.Mesh(new T.ConeGeometry(.14, .22, 4), new T.MeshBasicMaterial({color: TEAM[a.team].c3})); o.mark.rotation.x = Math.PI; o.mark.position.y = 2.5; o.g.add(o.mark);   // 우리 팀 ▼
+      /* 🏷️ 이름표: 누구인지 머리 위에 (우리 팀은 벽 너머로도 · 상대 팀은 보일 때만) */
+      { const c = document.createElement("canvas"); c.width = 320; c.height = 72; const x = c.getContext("2d"), nm = `${a.ani} ${a.name}`;
+        x.font = "bold 34px 'Jua', sans-serif"; const w = Math.min(312, x.measureText(nm).width + 28);
+        x.fillStyle = "rgba(12,16,24,.72)"; x.beginPath(); x.roundRect((320 - w)/2, 8, w, 54, 18); x.fill(); x.lineWidth = 4; x.strokeStyle = TEAM[a.team].c; x.stroke();
+        x.fillStyle = a.hum ? "#ffffff" : "#ced4da"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(nm, 160, 36, 300);
+        const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const ally = me && a.team === me.team;
+        o.tag = new T.Sprite(new T.SpriteMaterial({map: tx, transparent: true, depthTest: !ally, depthWrite: false, sizeAttenuation: false})); o.tag.scale.set(.36, .081, 1); o.tag.position.y = 2.95; o.tag.renderOrder = 6; o.g.add(o.tag); }   // 멀리 있어도 같은 크기로 읽혀요
       this.S.add(o.g); this.chars.set(a, o); return o; },
-    unchar(a){ const o = this.chars.get(a); if (!o || !this.S) return; this.S.remove(o.g); o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); this.chars.delete(a); },
+    unchar(a){ const o = this.chars.get(a); if (!o || !this.S) return; this.S.remove(o.g); if (o.tag){ o.tag.material.map.dispose(); o.tag.material.dispose(); } o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); this.chars.delete(a); },
     /* 내 블래스터 (1인칭) */
     gun(){ const T = FPS3.T; if (!T || !this.cam) return; if (this.view) this.cam.remove(this.view); const W = me ? me.w : "rf", sk = me && me.look ? me.look.skin : "team", tm = me ? me.team : 0, tc = TEAM[tm].c3;
       const g = FPC.gun(T, W, FPC.gunMat(T, sk, tc), tc, true); try { this.merge(g); } catch(e) {}
@@ -879,7 +886,8 @@ NG.defs.fp = () => {
         else { o.g.position.set(b.x, b.y, b.z); o.g.rotation.y = b.yaw; } const sw = b.mv > .1 ? Math.sin(b.step)*.7 : 0;
         if (b.cr){ o.body.position.y = -.42; o.legL.rotation.x = o.legR.rotation.x = -1.1; } else { o.body.position.y = 0; o.legL.rotation.x = sw; o.legR.rotation.x = -sw; }
         o.head.rotation.x = -b.pitch*.5; o.armR.rotation.x = -1.35 - b.pitch*.6; o.armL.rotation.x = -1.2 - b.pitch*.6;
-        o.mark.visible = b.team === me.team; o.teamM.emissive.setHex(b.hitT > 0 ? 0xffffff : 0); if (!(b.hitT > 0)) o.teamM.emissive.set(TEAM[b.team].c3).multiplyScalar(.25); }
+        o.mark.visible = b.team === me.team;
+        if (o.tag){ const ally = b.team === me.team, dd = Math.hypot(b.x - me.x, b.z - me.z); if (!ally && (frame + b.ix) % 8 === 0) b.seenMe = dd < 40 && see(me, b); o.tag.visible = ally ? dd < 60 : !!b.seenMe; } o.teamM.emissive.setHex(b.hitT > 0 ? 0xffffff : 0); if (!(b.hitT > 0)) o.teamM.emissive.set(TEAM[b.team].c3).multiplyScalar(.25); }
       if (this.ZM) this.ZM.forEach(M => { M.g.visible = mode === "dom"; });
       if (this.ZM && mode === "dom") ZN.forEach((z, j) => { const M = this.ZM[j]; if (!M) return; const col = z.own >= 0 ? TEAM[z.own].c3 : z.cap > 0 ? 0xffb3b3 : z.cap < 0 ? 0xb3d4ff : 0xffffff, pulse = z.cnt && z.cnt[0] && z.cnt[1] ? .5 + .5*Math.sin(frame*.3) : 1;
         M.ring.material.color.setHex(col); M.fillM.material.color.setHex(col); M.beam.material.color.setHex(col); M.flag.material.color.setHex(z.own >= 0 ? TEAM[z.own].c3 : 0xe9ecef);
