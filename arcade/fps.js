@@ -730,14 +730,17 @@ NG.defs.fp = () => {
   .fp-tab table{border-collapse:collapse;width:100%;font-size:16px}.fp-tab td{padding:3px 8px}.fp-tab tr.me td{color:#ffd43b}.fp-tab h4{margin:6px 0 4px;font-size:18px}
   .fp-btn{position:absolute;pointer-events:auto;border:2px solid rgba(255,255,255,.6);background:rgba(12,16,22,.45);color:#fff;border-radius:50%;font:22px "Jua",sans-serif;display:none;align-items:center;justify-content:center;touch-action:none}
   .fp-btn.on{background:rgba(255,212,59,.55)}.fp-touch .fp-btn{display:flex}
-  .fp-fire{right:calc(24px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom));width:100px;height:100px;font-size:40px;background:rgba(255,77,79,.45)}
-  .fp-fire2{left:calc(28px + env(safe-area-inset-left));bottom:calc(210px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:28px;background:rgba(255,77,79,.4)}
-  .fp-aim{right:calc(142px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:62px;height:62px}
-  .fp-jmp{right:calc(134px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));width:60px;height:60px}
-  .fp-crb{right:calc(206px + env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:24px}
-  .fp-rld{right:calc(34px + env(safe-area-inset-right));bottom:calc(234px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:20px}
-  .fp-sw{right:calc(208px + env(safe-area-inset-right));bottom:calc(128px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:20px}
-  .fp-tb{right:calc(96px + env(safe-area-inset-right));bottom:calc(244px + env(safe-area-inset-bottom));width:46px;height:46px;font-size:18px}
+  /* 📱 태블릿 단추 (2026.12.09): 크게 '발사' 하나를 오른손 엄지 자리에 · 누른 채 끌면 조준도 같이 돼요 · 나머지는 그 둘레에 작게 */
+  .fp-btn b{display:block;font:13px "Jua",sans-serif;line-height:1;margin-top:2px;text-shadow:0 1px 2px #000}.fp-btn{flex-direction:column;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .fp-fire{right:calc(34px + env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));width:clamp(118px,19vmin,156px);height:clamp(118px,19vmin,156px);font-size:clamp(42px,7vmin,56px);background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.75),rgba(201,42,42,.62));border:4px solid rgba(255,255,255,.85);box-shadow:0 0 0 6px rgba(255,77,79,.25),0 6px 18px rgba(0,0,0,.4)}
+  .fp-fire b{font-size:18px}.fp-fire.on{background:radial-gradient(circle at 50% 40%,rgba(255,212,59,.85),rgba(240,140,0,.7));transform:scale(.95)}
+  .fp-fire2{left:calc(26px + env(safe-area-inset-left));bottom:calc(232px + env(safe-area-inset-bottom));width:clamp(80px,12vmin,100px);height:clamp(80px,12vmin,100px);font-size:34px;background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.6),rgba(201,42,42,.5));border:3px solid rgba(255,255,255,.75)}
+  .fp-aim{right:calc(34px + clamp(118px,19vmin,156px) + 22px + env(safe-area-inset-right));bottom:calc(58px + clamp(118px,19vmin,156px) - 40px + env(safe-area-inset-bottom));width:70px;height:70px;font-size:26px}
+  .fp-jmp{right:calc(34px + clamp(118px,19vmin,156px) + 22px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:70px;height:70px;font-size:28px}
+  .fp-crb{right:calc(34px + clamp(118px,19vmin,156px) + 104px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
+  .fp-sw{right:calc(46px + env(safe-area-inset-right));bottom:calc(58px + clamp(118px,19vmin,156px) + 18px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
+  .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}.fp-touch .fp-rld,.fp-touch .fp-tb{display:none}
+  @media (max-height:520px){.fp-fire2{bottom:calc(112px + env(safe-area-inset-bottom));width:72px;height:72px;font-size:28px}}
   .fp-joy{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,16,22,.25);display:none}
   .fp-joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
   .fp-touch .fp-am{right:auto;left:calc(240px + env(safe-area-inset-left));min-width:150px}
@@ -757,8 +760,8 @@ NG.defs.fp = () => {
       <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
       <div class="fp-hp fp-pn"></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · 1·2 무기 · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
-      <div class="fp-btn fp-fire" data-b="fire">🎨</div><div class="fp-btn fp-fire2" data-b="fire">🎨</div><div class="fp-btn fp-aim" data-b="aim">🎯</div><div class="fp-btn fp-jmp" data-b="jump">⤴</div>
-      <div class="fp-btn fp-crb" data-b="cr">🧎</div><div class="fp-btn fp-rld" data-b="rld">🔄</div><div class="fp-btn fp-sw" data-b="sw">🔁</div><div class="fp-btn fp-tb" data-b="tab">📋</div>
+      <div class="fp-btn fp-fire" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-fire2" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-aim" data-b="aim">🎯<b>조준</b></div><div class="fp-btn fp-jmp" data-b="jump">⤴<b>점프</b></div>
+      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄</div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋</div>
     </div><div class="fp-load">🧱 군사 기지를 짓는 중…</div></div>`; }
   /* 시작 창을 거치지 않고 열렸을 때 */
   function menu(){ const m = document.createElement("div"); m.className = "fp-menu";
@@ -894,8 +897,10 @@ NG.defs.fp = () => {
       if (party) PARTY.attach(self, null);
       setTouch(matchMedia("(pointer:coarse)").matches);
       root.querySelectorAll(".fp-btn").forEach(b => { const k = b.dataset.b;
-        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); b.classList.add("on"); });
-        const up = e => { e.stopPropagation(); btn(k, false); if (k !== "aim" && k !== "cr") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); b.classList.add("on"); if (k === "fire") b._p = {x: e.clientX, y: e.clientY}; });
+        if (k === "fire") b.addEventListener("pointermove", e => { if (!b._p) return; e.stopPropagation(); const zk = scoped && me ? (me.w === "sn" ? .3 : .6) : 1, kk = .0062*sens*zk;   // 🎨 발사 단추를 누른 채 끌면 그쪽으로 조준해요
+          look.dx += (e.clientX - b._p.x)*kk; look.dy += (e.clientY - b._p.y)*kk; b._p.x = e.clientX; b._p.y = e.clientY; });
+        const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
       root.addEventListener("touchstart", e => e.preventDefault(), {passive: false}); root.addEventListener("contextmenu", e => e.preventDefault());
       this._plc = () => { locked = document.pointerLockElement === (G3.R && G3.R.domElement); }; document.addEventListener("pointerlockchange", this._plc);
       /* 🗺️ 맵: 혼자는 고른 맵 · 온라인 친구는 방장이 정한 시작 번호(seed)로 같은 맵 (seed를 맵 수로 나눈 나머지) */
