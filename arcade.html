@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="62d435fba2">
+<meta name="arc-build" content="6ce9a1f2eb">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "62d435fba2", K = "arcade.reloaded";
+  var B = "6ce9a1f2eb", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -26946,7 +26946,7 @@ const FPC = {
 
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
-  const SX = 56, SY = 10, SZ = 40;
+  const SX = 84, SY = 12, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
   const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23};
   const SEE = b => b === B.LEAF || b === B.PINE;   // 나뭇잎은 뒤가 비쳐요
   const V = new Uint8Array(SX*SY*SZ);
@@ -26959,11 +26959,12 @@ NG.defs.fp = () => {
   /* 왼쪽(빨강)만 그리면 오른쪽(파랑)은 거울 → 두 팀 공평 · quad는 위아래(A↔C)도 거울 */
   function both(x0, x1, y0, y1, z0, z1, t){ fill(x0, x1, y0, y1, z0, z1, t); fill(mx(x0), mx(x1), y0, y1, z0, z1, t === B.RED ? B.BLUE : t); }
   function quad(x0, x1, y0, y1, z0, z1, t){ both(x0, x1, y0, y1, z0, z1, t); both(x0, x1, y0, y1, mz(z0), mz(z1), t); }
+  const lane = (x0, z0, z1, t) => { fill(x0, mx(x0), 0, 0, z0, z1, t); fill(x0, mx(x0), 0, 0, mz(z0), mz(z1), t); };
   /* 🏠 기지 (모든 맵 같은 자리: 빨강 서쪽 · 파랑 동쪽 · 문 셋) */
-  function base(floor, wall, deco){ both(1, 9, 0, 0, 1, SZ - 2, floor);
-    both(11, 11, 1, 3, 1, SZ - 2, wall); both(11, 11, 1, 3, 4, 8, B.AIR); both(11, 11, 1, 3, 17, 22, B.AIR); both(11, 11, 1, 3, 31, 35, B.AIR);
-    [[1, 3], [9, 16], [23, 30], [36, 38]].forEach(([a, b]) => both(11, 11, 3, 3, a, b, B.RED));
-    both(9, 9, 1, 1, 12, 14, deco); both(9, 9, 1, 1, 25, 27, deco); both(3, 4, 1, 2, 2, 3, B.CRATE); both(3, 4, 1, 2, 36, 37, B.CRATE); }
+  function base(floor, wall, deco){ both(1, 13, 0, 0, 1, SZ - 2, floor);
+    both(15, 15, 1, 3, 1, SZ - 2, wall); both(15, 15, 1, 3, 6, 11, B.AIR); both(15, 15, 1, 3, 25, 32, B.AIR); both(15, 15, 1, 3, 46, 51, B.AIR);
+    [[1, 5], [12, 24], [33, 45], [52, 56]].forEach(([a, b]) => both(15, 15, 3, 3, a, b, B.RED));
+    both(13, 13, 1, 1, 17, 20, deco); both(13, 13, 1, 1, 37, 40, deco); both(3, 4, 1, 2, 2, 3, B.CRATE); both(3, 4, 1, 2, 54, 55, B.CRATE); both(2, 2, 1, 1, 10, 10, B.BARREL); both(2, 2, 1, 1, 47, 47, B.BARREL); }
   function border(m, top){ fill(0, SX - 1, 1, 4, 0, 0, m); fill(0, SX - 1, 1, 4, SZ - 1, SZ - 1, m); fill(0, 0, 1, 4, 0, SZ - 1, m); fill(SX - 1, SX - 1, 1, 4, 0, SZ - 1, m); if (top){ fill(0, SX - 1, 4, 4, 0, 0, top); fill(0, SX - 1, 4, 4, SZ - 1, SZ - 1, top); } }
   function tree(x, z, h = 3, leaf = B.LEAF){ both(x, x, 1, h, z, z, B.LOG); both(x - 1, x + 1, h + 1, h + 2, z - 1, z + 1, leaf); both(x, x, h + 3, h + 3, z, z, leaf); }
   /* 높은 곳 + 사방 계단 (가운데 B 고지에 써요) */
@@ -26971,84 +26972,101 @@ NG.defs.fp = () => {
     const cz = Math.floor((z0 + z1)/2), cx = Math.floor((x0 + x1)/2);
     fill(x0 - 2, x0 - 2, 1, 1, cz, cz + 1, m); fill(x0 - 1, x0 - 1, 1, 2, cz, cz + 1, m); fill(x1 + 2, x1 + 2, 1, 1, cz, cz + 1, m); fill(x1 + 1, x1 + 1, 1, 2, cz, cz + 1, m);
     fill(cx, cx + 1, 1, 1, z0 - 2, z0 - 2, m); fill(cx, cx + 1, 1, 2, z0 - 1, z0 - 1, m); fill(cx, cx + 1, 1, 1, z1 + 2, z1 + 2, m); fill(cx, cx + 1, 1, 2, z1 + 1, z1 + 1, m); }
+  /* 🏢 2층 건물: 안쪽 계단으로 2층에 올라가 창문으로 내다봐요 (f = both · quad) */
+  function house2(f, x0, x1, z0, z1, wall, slab){ const zm = Math.floor((z0 + z1)/2);
+    f(x0, x1, 1, 6, z0, z1, wall); f(x0 + 1, x1 - 1, 1, 5, z0 + 1, z1 - 1, B.AIR); f(x0 + 1, x1 - 1, 3, 3, z0 + 1, z1 - 1, slab);
+    f(x0 + 1, x0 + 1, 3, 3, z0 + 1, z0 + 2, B.AIR); f(x0 + 1, x0 + 1, 1, 1, z0 + 1, z0 + 1, slab); f(x0 + 1, x0 + 1, 1, 2, z0 + 2, z0 + 2, slab); f(x0 + 1, x0 + 1, 1, 3, z0 + 3, z0 + 3, slab);
+    f(x1, x1, 1, 2, zm, zm + 1, B.AIR); f(x0, x0, 1, 2, z1 - 2, z1 - 1, B.AIR);   // 문 둘
+    f(x0 + 3, x1 - 2, 2, 2, z0, z0, B.AIR); f(x0 + 3, x1 - 2, 2, 2, z1, z1, B.AIR);   // 1층 창
+    f(x0 + 2, x1 - 1, 4, 4, z0, z0, B.AIR); f(x0 + 2, x1 - 1, 4, 4, z1, z1, B.AIR); f(x1, x1, 4, 4, z0 + 1, z1 - 1, B.AIR); f(x0, x0, 4, 4, z0 + 4, z1 - 1, B.AIR); }   // 2층 큰 창
+  /* 🏠 단층집: 바깥 상자 계단으로 지붕에 올라가요 */
+  function house1(f, x0, x1, z0, z1, wall){ f(x0, x1, 1, 3, z0, z1, wall); f(x0 + 1, x1 - 1, 1, 2, z0 + 1, z1 - 1, B.AIR);
+    f(x0 + 2, x0 + 3, 1, 2, z1, z1, B.AIR); f(x1, x1, 2, 2, z0 + 2, z1 - 2, B.AIR); f(x0, x0, 2, 2, z0 + 2, z1 - 2, B.AIR);
+    f(x1 + 1, x1 + 1, 1, 1, z0, z0, B.CRATE); f(x1 + 1, x1 + 1, 1, 2, z0 + 1, z0 + 1, B.CRATE); }
+  /* 🗼 망루: 다리 넷 · 높은 발판 · 바깥 계단 */
+  function tower(f, x, z, m, leg){ f(x, x, 1, 3, z, z, leg); f(x + 2, x + 2, 1, 3, z, z, leg); f(x, x, 1, 3, z + 2, z + 2, leg); f(x + 2, x + 2, 1, 3, z + 2, z + 2, leg);
+    f(x, x + 2, 4, 4, z, z + 2, m); f(x, x + 2, 5, 5, z, z, m); f(x, x, 5, 5, z, z + 2, m); f(x + 2, x + 2, 5, 5, z, z + 2, m);
+    f(x + 1, x + 1, 1, 3, z + 3, z + 3, m); f(x + 1, x + 1, 1, 2, z + 4, z + 4, m); f(x + 1, x + 1, 1, 1, z + 5, z + 5, m); }
+  function car(f, x, z, c){ f(x, x + 3, 1, 1, z, z + 1, c); f(x + 1, x + 2, 2, 2, z, z + 1, B.METAL); }
+  /* ---------- 🪖 군사 기지 ---------- */
+  function buildBase(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); lane(17, 4, 13, B.DIRT); fill(0, SX - 1, 0, 0, 27, 30, B.ROAD);
+    border(B.CONC, B.HAZ); base(B.CONC, B.CONC, B.SAND);
+    /* 🏢 긴 벙커 둘 (문 · 창 · 옥상: 바깥 상자 계단) */
+    [[16, 21], [36, 41]].forEach(([z0, z1]) => { fill(20, mx(20), 1, 3, z0, z1, B.BRICK); fill(21, mx(21), 1, 3, z0 + 1, z1 - 1, B.AIR); fill(20, mx(20), 4, 4, z0, z1, B.CONC);
+      both(24, 25, 1, 2, z0, z1, B.AIR); fill(40, 43, 1, 2, z0, z1, B.AIR); [30, 34].forEach(x => { both(x, x + 1, 2, 2, z0, z0, B.AIR); both(x, x + 1, 2, 2, z1, z1, B.AIR); }); });
+    quad(22, 22, 1, 3, 22, 22, B.CRATE); quad(22, 22, 1, 2, 23, 23, B.CRATE); quad(22, 22, 1, 1, 24, 24, B.CRATE);   // 벙커 옥상 계단
+    /* 🅱️ 가운데 고지 */
+    mesa(37, 46, 24, 33, B.CONC, B.HAZ); quad(37, 38, 3, 3, 24, 24, B.SAND); quad(37, 37, 3, 3, 24, 25, B.SAND);
+    /* 🅰️ · 🅲 점령지: 모래주머니 · 뒤쪽 2단 컨테이너 · 망루 */
+    quad(39, 40, 1, 1, 5, 5, B.SAND); quad(36, 36, 1, 1, 7, 9, B.SAND); quad(39, 40, 1, 1, 12, 12, B.SAND);
+    fill(35, 48, 1, 2, 1, 2, B.CONT); fill(37, 46, 3, 4, 1, 2, B.RUST); fill(35, 48, 1, 2, SZ - 3, SZ - 2, B.RUST); fill(37, 46, 3, 4, SZ - 3, SZ - 2, B.CONT);
+    quad(33, 33, 1, 1, 2, 2, B.CRATE); quad(34, 34, 1, 2, 2, 2, B.CRATE); quad(36, 36, 3, 3, 1, 2, B.CRATE);
+    tower(quad, 26, 1, B.PLANK, B.LOG);
+    /* 📦 엄폐물 */
+    quad(21, 22, 1, 2, 6, 7, B.CRATE); quad(20, 20, 1, 1, 7, 7, B.CRATE); quad(31, 31, 1, 1, 10, 11, B.BARREL); quad(27, 28, 1, 1, 12, 12, B.SAND);
+    quad(27, 29, 1, 2, 23, 24, B.CONT); quad(32, 33, 1, 1, 24, 25, B.CRATE); quad(34, 34, 1, 1, 22, 22, B.BARREL); both(20, 20, 1, 1, 27, 28, B.SAND); both(24, 25, 1, 1, 30, 30, B.SAND);
+    [[7, 12], [7, 45]].forEach(([x, z]) => tree(x, z)); }
   /* ---------- 🏜️ 사막 마을 ---------- */
-  function buildDesert(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DUNE); fill(0, SX - 1, 0, 0, 19, 20, B.DIRT); fill(13, SX - 14, 0, 0, 4, 7, B.DIRT); fill(13, SX - 14, 0, 0, 32, 35, B.DIRT);
+  function buildDesert(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DUNE); fill(0, SX - 1, 0, 0, 27, 30, B.DIRT); lane(18, 6, 10, B.DIRT);
     border(B.SANDST); base(B.PLANK, B.SANDST, B.BARREL);
-    /* 흙벽돌 집 넷 (문 · 창 · 바깥 계단으로 지붕에 올라가요) */
-    const house = (x0, x1, z0, z1, dz) => { quad(x0, x1, 1, 3, z0, z1, B.SANDST); quad(x0 + 1, x1 - 1, 1, 2, z0 + 1, z1 - 1, B.AIR); quad(x0, x1, 3, 3, z0, z1, B.SANDST);
-      quad(x0 + 2, x0 + 3, 1, 2, dz, dz, B.AIR); quad(x1, x1, 2, 2, z0 + 2, z0 + 2, B.AIR); quad(x1 + 1, x1 + 1, 1, 1, z1, z1, B.CRATE); quad(x1 + 1, x1 + 1, 1, 2, z1 - 1, z1 - 1, B.CRATE); };
-    house(15, 20, 8, 12, 12);
-    /* 가운데 B: 2층 흙벽돌 광장 */
-    mesa(24, 31, 17, 22, B.SANDST, B.PLANK); both(24, 25, 3, 3, 17, 17, B.CRATE); both(24, 24, 3, 3, 21, 22, B.CRATE);
-    /* A · C 시장 광장: 낮은 담 · 상자 · 드럼통 */
-    quad(24, 25, 1, 1, 2, 2, B.SANDST); quad(22, 22, 1, 1, 4, 5, B.SANDST); quad(25, 26, 1, 1, 9, 9, B.SANDST); quad(18, 18, 1, 2, 3, 3, B.CRATE); quad(21, 21, 1, 1, 8, 8, B.BARREL);
-    /* 길 사이 담 (군데군데 뚫려 있어요) */
-    [[13, 14], [25, 26]].forEach(([z0, z1]) => { fill(22, 33, 1, 2, z0, z1, B.SANDST); fill(26, 29, 1, 2, z0, z1, B.AIR); });
-    /* 야자수 */
-    [[6, 6], [6, 33], [13, 17], [13, 22]].forEach(([x, z]) => tree(x, z, 4)); }
+    house2(quad, 19, 25, 13, 20, B.SANDST, B.PLANK); house1(quad, 29, 33, 14, 19, B.SANDST);
+    /* 🌉 길 위 아치 (계단으로 올라가 위를 걸어요) */
+    both(22, 23, 1, 3, 25, 25, B.SANDST); both(22, 23, 1, 3, 32, 32, B.SANDST); both(22, 23, 3, 3, 25, 32, B.SANDST); both(21, 21, 1, 2, 24, 24, B.CRATE); both(20, 20, 1, 1, 24, 24, B.CRATE);
+    /* 🅱️ 2층 시장 광장 + 차양 */
+    mesa(36, 47, 23, 34, B.SANDST, B.PLANK); quad(37, 37, 3, 4, 24, 24, B.LOG); quad(37, 39, 5, 5, 24, 25, B.PLANK); quad(36, 36, 3, 3, 27, 27, B.CRATE);
+    /* 🅰️ · 🅲 시장 골목 */
+    quad(38, 39, 1, 1, 5, 5, B.SANDST); quad(36, 36, 1, 1, 7, 9, B.SANDST); quad(38, 39, 1, 1, 12, 12, B.SANDST); quad(33, 34, 1, 2, 4, 5, B.CRATE); quad(35, 35, 1, 1, 11, 11, B.BARREL);
+    quad(30, 30, 1, 2, 2, 2, B.LOG); quad(30, 33, 3, 3, 2, 3, B.PLANK);   // 노점 차양
+    [[7, 8], [7, 49], [17, 24], [17, 33], [27, 11], [27, 46]].forEach(([x, z]) => tree(x, z, 4)); }
   /* ---------- ❄️ 설원 요새 ---------- */
-  function buildSnow(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOW); fill(19, SX - 20, 0, 0, 2, 9, B.ICE); fill(19, SX - 20, 0, 0, 30, 37, B.ICE);
+  function buildSnow(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOW); lane(27, 3, 14, B.ICE);
     border(B.CONC, B.SNOW); base(B.PLANK, B.CONC, B.SNOW);
-    /* 가운데 요새: 성벽 고리 · 문 넷 · 네 귀퉁이 망루(계단) */
-    fill(21, 34, 1, 3, 14, 25, B.CONC); fill(22, 33, 1, 3, 15, 24, B.AIR); fill(21, 34, 3, 3, 14, 14, B.SNOW); fill(21, 34, 3, 3, 25, 25, B.SNOW);
-    fill(21, 21, 1, 2, 19, 20, B.AIR); fill(34, 34, 1, 2, 19, 20, B.AIR); fill(27, 28, 1, 2, 14, 14, B.AIR); fill(27, 28, 1, 2, 25, 25, B.AIR);
-    [[21, 14], [21, 24], [33, 14], [33, 24]].forEach(([x, z]) => { fill(x, x + 1, 1, 2, z, z + 1, B.CONC); fill(x, x + 1, 3, 3, z, z + 1, B.SNOW); });
-    quad(18, 18, 1, 1, 14, 14, B.CONC); quad(19, 19, 1, 2, 14, 14, B.CONC); quad(20, 20, 1, 3, 14, 14, B.CONC);   // 망루 계단 (성벽 위도 걸을 수 있어요)
-    quad(25, 26, 1, 1, 17, 17, B.CRATE); quad(29, 30, 1, 1, 22, 22, B.CRATE);
-    /* A · C: 얼음 호수 위 · 눈 더미 엄폐 */
-    quad(24, 25, 1, 1, 3, 3, B.SNOW); quad(22, 22, 1, 1, 6, 7, B.SNOW); quad(26, 27, 1, 1, 9, 9, B.SNOW); quad(16, 17, 1, 2, 5, 6, B.CRATE); quad(15, 15, 1, 1, 6, 6, B.CRATE);
-    /* 침엽수 숲 */
-    [[6, 6], [6, 33], [14, 11], [14, 28], [17, 16], [17, 23]].forEach(([x, z]) => tree(x, z, 3, B.PINE)); }
+    /* 🏰 가운데 요새: 성벽 고리(위를 걸어요) · 문 넷 · 네 귀퉁이 망루 · 안쪽 2층 막사 */
+    fill(30, 53, 1, 3, 19, 38, B.CONC); fill(31, 52, 1, 3, 20, 37, B.AIR); fill(30, 53, 3, 3, 19, 19, B.SNOW); fill(30, 53, 3, 3, 38, 38, B.SNOW);
+    fill(30, 30, 1, 2, 27, 30, B.AIR); fill(53, 53, 1, 2, 27, 30, B.AIR); fill(40, 43, 1, 2, 19, 19, B.AIR); fill(40, 43, 1, 2, 38, 38, B.AIR);
+    [[30, 19], [30, 37], [52, 19], [52, 37]].forEach(([x, z]) => { fill(x, x + 1, 1, 3, z, z + 1, B.CONC); fill(x, x + 1, 4, 4, z, z + 1, B.SNOW); });
+    quad(27, 27, 1, 1, 19, 19, B.CONC); quad(28, 28, 1, 2, 19, 19, B.CONC); quad(29, 29, 1, 3, 19, 19, B.CONC);
+    house2(quad, 32, 37, 21, 26, B.CONC, B.PLANK); quad(39, 40, 1, 1, 23, 23, B.CRATE);
+    /* 🅰️ · 🅲 얼음 호수 · 눈 더미 · 오두막 */
+    quad(38, 39, 1, 1, 5, 5, B.SNOW); quad(36, 36, 1, 1, 7, 9, B.SNOW); quad(38, 39, 1, 1, 12, 12, B.SNOW); quad(32, 33, 1, 2, 4, 5, B.CRATE);
+    house1(quad, 19, 24, 9, 14, B.PLANK);
+    quad(18, 23, 1, 1, 22, 22, B.SNOW); quad(24, 24, 1, 1, 22, 24, B.SNOW);   // 눈 참호
+    [[7, 8], [7, 49], [19, 4], [17, 18], [25, 26], [21, 31]].forEach(([x, z]) => tree(x, z, 3, B.PINE)); }
   /* ---------- 🌴 정글 유적 ---------- */
-  function buildJungle(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); fill(12, SX - 13, 0, 0, 4, 7, B.DIRT); fill(12, SX - 13, 0, 0, 32, 35, B.DIRT); fill(12, SX - 13, 0, 0, 19, 20, B.DIRT);
+  function buildJungle(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); lane(16, 6, 10, B.DIRT); fill(0, SX - 1, 0, 0, 27, 30, B.DIRT);
     border(B.MOSS); base(B.PLANK, B.MOSS, B.LEAF);
-    /* 가운데 B: 계단식 피라미드 (꼭대기에서 점령!) */
-    fill(21, 34, 1, 1, 14, 25, B.MOSS); fill(22, 33, 2, 2, 15, 24, B.MOSS); fill(23, 32, 3, 3, 16, 23, B.MOSS); fill(26, 29, 4, 4, 16, 16, B.MOSS); fill(26, 29, 4, 4, 23, 23, B.MOSS);
-    /* A · C: 무너진 기둥 · 돌담 */
-    quad(23, 23, 1, 3, 3, 3, B.MOSS); quad(26, 26, 1, 2, 2, 2, B.MOSS); quad(22, 22, 1, 1, 7, 8, B.MOSS); quad(25, 26, 1, 1, 9, 9, B.MOSS); quad(17, 18, 1, 2, 5, 6, B.CRATE);
-    /* 수풀 벽 (길을 나눠요, 군데군데 뚫림) */
-    [[11, 12], [27, 28]].forEach(([z0, z1]) => { fill(14, 41, 1, 2, z0, z1, B.LEAF); fill(18, 19, 1, 2, z0, z1, B.AIR); fill(27, 28, 1, 2, z0, z1, B.AIR); fill(36, 37, 1, 2, z0, z1, B.AIR); });
-    /* 큰 나무들 */
-    [[6, 6], [6, 33], [15, 16], [15, 23], [20, 9], [20, 30]].forEach(([x, z]) => tree(x, z, 4)); }
+    /* 🅱️ 4층 계단 피라미드 (꼭대기에서 점령!) */
+    fill(31, 52, 1, 1, 18, 39, B.MOSS); fill(33, 50, 2, 2, 20, 37, B.MOSS); fill(35, 48, 3, 3, 22, 35, B.MOSS); fill(37, 46, 4, 4, 24, 33, B.MOSS); quad(37, 37, 5, 6, 24, 24, B.MOSS);
+    /* 🌳 나무 위 집 둘 + 흔들 다리 */
+    [[18, 12], [26, 12]].forEach(([x, z]) => { quad(x + 2, x + 2, 1, 3, z, z, B.LOG); quad(x, x + 4, 4, 4, z - 2, z + 2, B.PLANK); quad(x, x + 4, 7, 8, z - 2, z + 2, B.LEAF); });
+    quad(23, 25, 4, 4, 12, 12, B.PLANK); quad(20, 20, 1, 3, 15, 15, B.PLANK); quad(20, 20, 1, 2, 16, 16, B.PLANK); quad(20, 20, 1, 1, 17, 17, B.PLANK);
+    /* 수풀 벽 (군데군데 뚫림) */
+    quad(17, 29, 1, 2, 23, 24, B.LEAF); quad(20, 21, 1, 2, 23, 24, B.AIR); quad(26, 27, 1, 2, 23, 24, B.AIR);
+    /* 🅰️ · 🅲 무너진 신전 */
+    quad(38, 38, 1, 3, 5, 5, B.MOSS); quad(36, 36, 1, 2, 9, 9, B.MOSS); quad(39, 40, 1, 1, 12, 12, B.MOSS);
+    quad(32, 32, 1, 3, 2, 2, B.MOSS); quad(32, 32, 1, 3, 6, 6, B.MOSS); quad(32, 34, 4, 4, 2, 6, B.MOSS); quad(16, 17, 1, 2, 15, 16, B.CRATE);
+    [[7, 8], [7, 49], [13, 20], [13, 37]].forEach(([x, z]) => tree(x, z, 4)); }
+  /* ---------- 🏙️ 블록 시가지 ---------- */
+  function buildCity(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.CONC); fill(0, SX - 1, 0, 0, 26, 31, B.ROAD); lane(16, 6, 10, B.ROAD); both(30, 32, 0, 0, 1, SZ - 2, B.ROAD);
+    border(B.BRICK, B.CONC); base(B.CONC, B.BRICK, B.BARREL);
+    /* 🏢 2층 건물 넷 + 큰길 위 공중 다리 (2층끼리 이어져요) */
+    house2(quad, 18, 27, 13, 21, B.BRICK, B.PLANK); both(22, 23, 3, 3, 21, 36, B.PLANK); both(22, 23, 4, 5, 21, 21, B.AIR); both(22, 23, 4, 5, 36, 36, B.AIR);
+    house1(quad, 34, 38, 13, 18, B.BRICK);
+    /* 🅱️ 가운데 광장 (한 칸 높아요) · 화단 */
+    fill(36, 47, 1, 1, 23, 34, B.CONC); quad(36, 37, 2, 2, 23, 23, B.LEAF); quad(36, 36, 2, 2, 23, 24, B.LEAF); quad(39, 39, 2, 3, 23, 23, B.METAL);
+    /* 🅰️ · 🅲 교차로: 세워 둔 차 · 버스 정류장 · 가로등 */
+    car(quad, 35, 4, B.RUST); car(quad, 24, 7, B.CONT); car(quad, 27, 27, B.RUST);
+    quad(37, 37, 1, 2, 12, 12, B.METAL); quad(37, 40, 3, 3, 11, 12, B.METAL); quad(28, 28, 1, 3, 12, 12, B.METAL); quad(33, 33, 1, 1, 9, 10, B.CRATE);
+    [[28, 23], [28, 34], [8, 9], [8, 48]].forEach(([x, z]) => tree(x, z, 3)); }
   function buildMap(){ (MAPS[mapI] || MAPS[0]).build(); }
-  function buildBase(){
-    V.fill(0);
-    fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS);
-    fill(13, SX - 14, 0, 0, 2, 9, B.DIRT); fill(13, SX - 14, 0, 0, 30, 37, B.DIRT); fill(0, SX - 1, 0, 0, 19, 20, B.ROAD);   // 흙길 · 가운데 아스팔트
-    /* 바깥 담장 */
-    fill(0, SX - 1, 1, 4, 0, 0, B.CONC); fill(0, SX - 1, 1, 4, SZ - 1, SZ - 1, B.CONC); fill(0, 0, 1, 4, 0, SZ - 1, B.CONC); fill(SX - 1, SX - 1, 1, 4, 0, SZ - 1, B.CONC);
-    fill(0, SX - 1, 4, 4, 0, 0, B.HAZ); fill(0, SX - 1, 4, 4, SZ - 1, SZ - 1, B.HAZ);
-    /* 🏠 기지: 콘크리트 바닥 · 문 셋 · 팀 깃발 줄 · 모래주머니 */
-    both(1, 9, 0, 0, 1, SZ - 2, B.CONC);
-    both(11, 11, 1, 3, 1, SZ - 2, B.CONC); both(11, 11, 1, 3, 4, 8, B.AIR); both(11, 11, 1, 3, 17, 22, B.AIR); both(11, 11, 1, 3, 31, 35, B.AIR);
-    [[1, 3], [9, 16], [23, 30], [36, 38]].forEach(([a, b]) => both(11, 11, 3, 3, a, b, B.RED));
-    both(9, 9, 1, 1, 12, 14, B.SAND); both(9, 9, 1, 1, 25, 27, B.SAND); both(3, 4, 1, 2, 2, 3, B.CRATE); both(3, 4, 1, 2, 36, 37, B.CRATE); both(2, 2, 1, 1, 8, 8, B.BARREL); both(2, 2, 1, 1, 31, 31, B.BARREL);
-    /* 🏢 벙커 두 동 (길 셋을 나눠요) · 문 · 창문 */
-    [[11, 14], [25, 28]].forEach(([z0, z1]) => { fill(15, 40, 1, 3, z0, z1, B.BRICK); fill(16, 39, 1, 3, z0 + 1, z1 - 1, B.AIR); fill(15, 40, 4, 4, z0, z1, B.CONC);
-      [[18, 19], [36, 37]].forEach(([x0, x1]) => fill(x0, x1, 1, 2, z0, z1, B.AIR));
-      [22, 32].forEach(x => { fill(x, x + 1, 2, 2, z0, z0, B.AIR); fill(x, x + 1, 2, 2, z1, z1, B.AIR); }); });
-    /* 🅱️ 가운데 고지: 2칸 높이 콘크리트 · 가장자리 노란 줄 · 사방 계단 · 위에 모래주머니 엄폐 */
-    fill(24, 31, 1, 2, 17, 22, B.CONC); fill(24, 31, 2, 2, 17, 17, B.HAZ); fill(24, 31, 2, 2, 22, 22, B.HAZ); fill(24, 24, 2, 2, 17, 22, B.HAZ); fill(31, 31, 2, 2, 17, 22, B.HAZ);
-    both(22, 22, 1, 1, 19, 20, B.CONC); both(23, 23, 1, 2, 19, 20, B.CONC);
-    fill(27, 28, 1, 1, 15, 15, B.CONC); fill(27, 28, 1, 2, 16, 16, B.CONC); fill(27, 28, 1, 1, 24, 24, B.CONC); fill(27, 28, 1, 2, 23, 23, B.CONC);
-    both(24, 25, 3, 3, 17, 17, B.SAND); both(24, 25, 3, 3, 22, 22, B.SAND); both(24, 24, 3, 3, 17, 18, B.SAND); both(24, 24, 3, 3, 21, 22, B.SAND);
-    /* 🅰️ 북쪽 · 🅲 남쪽 점령지: 모래주머니 원 · 뒤쪽 컨테이너 망루(상자 계단으로 올라가요) */
-    quad(25, 26, 1, 1, 3, 3, B.SAND); quad(23, 23, 1, 1, 5, 6, B.SAND); quad(25, 26, 1, 1, 8, 8, B.SAND);
-    fill(24, 31, 1, 2, 1, 1, B.CONT); fill(24, 31, 1, 2, SZ - 2, SZ - 2, B.RUST);
-    both(22, 22, 1, 1, 1, 1, B.CRATE); both(23, 23, 1, 2, 1, 1, B.CRATE); both(22, 22, 1, 1, SZ - 2, SZ - 2, B.CRATE); both(23, 23, 1, 2, SZ - 2, SZ - 2, B.CRATE);
-    /* 📦 길가 엄폐물 (상자 · 드럼통 · 컨테이너) */
-    quad(16, 17, 1, 2, 5, 6, B.CRATE); quad(15, 15, 1, 1, 6, 6, B.CRATE); quad(20, 20, 1, 1, 3, 3, B.BARREL); quad(20, 20, 1, 1, 8, 8, B.BARREL);
-    both(16, 17, 1, 1, 17, 17, B.CRATE); both(16, 17, 1, 1, 22, 22, B.CRATE); both(19, 20, 1, 2, 16, 16, B.CONT); both(19, 20, 1, 2, 23, 23, B.RUST); both(18, 18, 1, 1, 16, 16, B.CRATE); both(18, 18, 1, 1, 23, 23, B.CRATE);
-    /* 🌳 나무 몇 그루 (기지 뒤) */
-    [[5, 10], [5, 29]].forEach(([x, z]) => { both(x, x, 1, 3, z, z, B.LOG); both(x - 1, x + 1, 4, 5, z - 1, z + 1, B.LEAF); both(x, x, 6, 6, z, z, B.LEAF); });
-  }
-  /* 🗺️ 맵 4곳 — 하늘·안개 색, 점령지 자리가 달라요 */
-  const ZABC = yb => [{n: "A", x: 27.5, y: 1, z: 5.5, r: 3.2}, {n: "B", x: 27.5, y: yb, z: 19.5, r: 3.1}, {n: "C", x: 27.5, y: 1, z: 33.5, r: 3.2}];
+  /* 🗺️ 맵 다섯 곳 — 하늘·안개 색, 점령지 높이가 달라요 */
+  const ZABC = yb => [{n: "A", x: CX, y: 1, z: 8.5, r: 3.6}, {n: "B", x: CX, y: yb, z: CZ, r: 3.6}, {n: "C", x: CX, y: 1, z: SZ - 8.5, r: 3.6}];
   const MAPS = [
     {k: "base", e: "🪖", n: "군사 기지", build: () => buildBase(), zones: ZABC(3), sky: [0x4f6f96, 0xb9c6cf, 0xf0cf9c], fog: 0xd8c7a6, gr: 0x5a4a32, sun: 0xffe2b8},
     {k: "desert", e: "🏜️", n: "사막 마을", build: () => buildDesert(), zones: ZABC(3), sky: [0x3b78c2, 0x9cc6e8, 0xffe0a8], fog: 0xf0d9a8, gr: 0x8a6a3a, sun: 0xfff0c8},
     {k: "snow", e: "❄️", n: "설원 요새", build: () => buildSnow(), zones: ZABC(1), sky: [0x6d86a8, 0xc8d6e5, 0xeef3f8], fog: 0xdde6ef, gr: 0xb0bcc8, sun: 0xeaf2ff},
-    {k: "jungle", e: "🌴", n: "정글 유적", build: () => buildJungle(), zones: ZABC(4), sky: [0x3f7fa8, 0x9fd0c8, 0xe8f0c8], fog: 0xb8cfa8, gr: 0x3a5a2a, sun: 0xfff2cc}];
+    {k: "jungle", e: "🌴", n: "정글 유적", build: () => buildJungle(), zones: ZABC(5), sky: [0x3f7fa8, 0x9fd0c8, 0xe8f0c8], fog: 0xb8cfa8, gr: 0x3a5a2a, sun: 0xfff2cc},
+    {k: "city", e: "🏙️", n: "블록 시가지", build: () => buildCity(), zones: ZABC(2), sky: [0x52708f, 0xb4c3d1, 0xf2d6b3], fog: 0xcfd4d8, gr: 0x4a4a4a, sun: 0xffe8c8}];
   let mapI = 0; let ZONES0 = MAPS[0].zones;
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
@@ -27088,7 +27106,7 @@ NG.defs.fp = () => {
   let outbox = [], oseq = 0, lastQ = {}, EVQ = [], TRQ = [], sendT = 0, myLife = -1, inN = {};
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
   let ZN = [], capT = 0, msgV = 0;
-  const SPAWN = [[3, 15], [3, 24], [5, 17], [5, 22], [7, 15], [7, 24], [2, 19], [8, 20], [6, 12], [6, 27]];
+  const SPAWN = [[3, 22], [3, 35], [6, 25], [6, 32], [9, 22], [9, 35], [2, 28], [11, 29], [8, 16], [8, 41]];
   function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];
     a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 120; a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
     a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.path = null; a.tg = null; a.goalZ = null; }
@@ -27237,9 +27255,9 @@ NG.defs.fp = () => {
     init(){ const T = FPS3.T, root = $("#fpRoot"); if (!T || !root) return;
       const R = this.R = new T.WebGLRenderer({antialias: false, powerPreference: "high-performance"}); this.pr = Math.min(1.25, window.devicePixelRatio || 1); R.setPixelRatio(this.pr); R.outputColorSpace = T.SRGBColorSpace;
       R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.domElement.className = "fp-cv"; root.prepend(R.domElement);
-      const MP = MAPS[mapI], S = this.S = new T.Scene(); S.fog = new T.Fog(MP.fog, 26, 82);
+      const MP = MAPS[mapI], S = this.S = new T.Scene(); S.fog = new T.Fog(MP.fog, 34, 118);
       S.add(new T.HemisphereLight(0xcfe3ff, MP.gr, 1.05)); const sun = new T.DirectionalLight(MP.sun, 1.9); sun.position.set(-30, 40, 18); S.add(sun);
-      this.cam = new T.PerspectiveCamera(72, 1, .05, 160); S.add(this.cam);
+      this.cam = new T.PerspectiveCamera(72, 1, .05, 200); S.add(this.cam);
       this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T);
       /* 묶음 그리기: 물감 자국 · 튀는 물감 · 궤적 */
       const sm = new T.MeshBasicMaterial({map: this.splatTex(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
@@ -27256,11 +27274,11 @@ NG.defs.fp = () => {
     /* 🌅 노을빛 하늘 (전장 느낌) */
     sky(T){ const g = new T.SphereGeometry(140, 24, 12), c = [], p = g.attributes.position, MS = MAPS[mapI].sky, top = new T.Color(MS[0]), mid = new T.Color(MS[1]), hor = new T.Color(MS[2]);
       for (let i = 0; i < p.count; i++){ const k = Math.max(0, p.getY(i)/140), col = k > .25 ? mid.clone().lerp(top, Math.min(1, (k - .25)/.6)) : hor.clone().lerp(mid, k/.25); c.push(col.r, col.g, col.b); }
-      g.setAttribute("color", new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors: true, side: T.BackSide, fog: false, depthWrite: false})); m.position.set(28, 0, 20); this.S.add(m);
+      g.setAttribute("color", new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors: true, side: T.BackSide, fog: false, depthWrite: false})); m.position.set(CX, 0, CZ); this.S.add(m);
       const sc = document.createElement("canvas"); sc.width = sc.height = 128; const x = sc.getContext("2d"), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,250,230,1)"); gr.addColorStop(.25, "rgba(255,220,160,.8)"); gr.addColorStop(1, "rgba(255,200,120,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
       const sun = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(sc), fog: false, depthWrite: false, transparent: true})); sun.scale.set(40, 40, 1); sun.position.set(-70, 48, 38); this.S.add(sun);
       const cm = new T.MeshBasicMaterial({color: 0xfff4e6, transparent: true, opacity: .8, fog: false});
-      for (let i = 0; i < 8; i++){ const cl = new T.Mesh(new T.BoxGeometry(8 + Math.random()*10, 1.2, 4 + Math.random()*5), cm); cl.position.set(Math.random()*110 - 30, 30 + Math.random()*6, Math.random()*90 - 25); this.S.add(cl); this.cl.push(cl); } },
+      for (let i = 0; i < 8; i++){ const cl = new T.Mesh(new T.BoxGeometry(8 + Math.random()*10, 1.2, 4 + Math.random()*5), cm); cl.position.set(Math.random()*150 - 35, 32 + Math.random()*6, Math.random()*120 - 30); this.S.add(cl); this.cl.push(cl); } },
     /* 블록 그림판 (16×16) */
     mkAtlas(T){ const c = document.createElement("canvas"); c.width = 128; c.height = 64; const x = c.getContext("2d"); let seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
       const tile = (i, f) => { const ox = (i % 8)*16, oy = Math.floor(i/8)*16; for (let px = 0; px < 16; px++) for (let py = 0; py < 16; py++){ x.fillStyle = f(px, py, rnd()); x.fillRect(ox + px, oy + py, 1, 1); } };
@@ -27324,7 +27342,7 @@ NG.defs.fp = () => {
         const beam = new T.Mesh(new T.CylinderGeometry(z.r - .2, z.r - .2, 2.4, 32, 1, true), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .07, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending})); beam.position.y = 1.2; g.add(beam);
         this.S.add(g); return {g, ring, fillM, flag, beam, lab}; }); },
     /* 기지 깃발 */
-    props(T){ this.flags = []; [0, 1].forEach(t => { const x = t ? mx(4) + .5 : 4.5, g = new T.Group(); g.position.set(x, 1, 19.5);
+    props(T){ this.flags = []; [0, 1].forEach(t => { const x = t ? mx(4) + .5 : 4.5, g = new T.Group(); g.position.set(x, 1, CZ);
       const pole = new T.Mesh(new T.CylinderGeometry(.07, .07, 6, 6), new T.MeshLambertMaterial({color: 0x9aa0a6})); pole.position.y = 3; g.add(pole);
       const fl = new T.Mesh(new T.PlaneGeometry(2.2, 1.3, 8, 1), new T.MeshLambertMaterial({color: TEAM[t].c3, side: T.DoubleSide})); fl.position.set(t ? -1.15 : 1.15, 5.2, 0); g.add(fl); this.flags.push(fl); this.S.add(g); }); },
     splatTex(T){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff";
@@ -27380,7 +27398,7 @@ NG.defs.fp = () => {
       n = 0; for (let i = this.P.length - 1; i >= 0; i--){ const p = this.P[i]; p.vy -= .35; p.x += p.vx/60; p.y += p.vy/20; p.z += p.vz/60; const fy = Math.floor(p.y); if (p.vy < 0 && solid(Math.floor(p.x), fy, Math.floor(p.z)) && !solid(Math.floor(p.x), fy + 1, Math.floor(p.z))){ p.y = fy + 1.03; p.vx *= .5; p.vz *= .5; p.vy = 0; }
         if (--p.t <= 0){ this.P.splice(i, 1); continue; } d.position.set(p.x, p.y, p.z); d.rotation.set(p.t*.2, p.t*.3, 0); d.scale.setScalar(Math.min(1, p.t/12)); d.updateMatrix(); this.par.setMatrixAt(n, d.matrix); this.par.setColorAt(n, this.col.setHex(p.c)); n++; }
       this.par.count = n; this.par.instanceMatrix.needsUpdate = true; if (this.par.instanceColor) this.par.instanceColor.needsUpdate = true;
-      this.cl.forEach((c, i) => { c.position.x += .008 + i*.002; if (c.position.x > 90) c.position.x = -40; });
+      this.cl.forEach((c, i) => { c.position.x += .008 + i*.002; if (c.position.x > 125) c.position.x = -45; });
       this.R.render(this.S, cam);
       /* ⚡ 자동 해상도: 버벅이면 낮추고, 넉넉하면 다시 올려요 */
       const now = performance.now(); this.ft.push(now); if (this.ft.length > 90) this.ft.shift();
@@ -27452,7 +27470,7 @@ NG.defs.fp = () => {
     return CSS + `<div id="fpRoot"><div class="fp-hud"><div class="fp-vig"></div>
       <div class="fp-scope"></div><div class="fp-dmg"></div><div class="fp-dmgA"><i></i></div>
       <div class="fp-x"><i></i><i></i><i></i><i></i><i></i></div><div class="fp-hit"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
-      <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="120"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
+      <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
       <div class="fp-hp fp-pn"></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · 1·2 무기 · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
       <div class="fp-btn fp-fire" data-b="fire">🎨</div><div class="fp-btn fp-fire2" data-b="fire">🎨</div><div class="fp-btn fp-aim" data-b="aim">🎯</div><div class="fp-btn fp-jmp" data-b="jump">⤴</div>
@@ -27546,7 +27564,7 @@ NG.defs.fp = () => {
 
   /* ---------- 글자판 (바뀔 때만 다시 써요) ---------- */
   const H_ = {}; const setH = (k, e, v) => { if (H_[k] !== v){ H_[k] = v; e.innerHTML = v; } };
-  function drawMini(){ if (!mm) return; const g = mm.getContext("2d"), k = 3;
+  function drawMini(){ if (!mm) return; const g = mm.getContext("2d"), k = 2;
     if (!mmBG){ mmBG = document.createElement("canvas"); mmBG.width = SX*k; mmBG.height = SZ*k; const b = mmBG.getContext("2d");
       for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++){ const h = hAt(x, z), t = get(x, Math.max(0, h - 1), z); b.fillStyle = h < 0 ? "rgba(215,212,200,.92)" : h >= 3 ? "rgba(196,184,150,.95)" : h === 2 ? "rgba(150,140,110,.9)" : t === B.ROAD ? "rgba(70,72,76,.8)" : t === B.CONC ? "rgba(140,140,132,.65)" : t === B.DIRT ? "rgba(140,105,70,.55)" : t === B.SNOW ? "rgba(235,240,245,.6)" : t === B.ICE ? "rgba(150,200,230,.7)" : t === B.DUNE ? "rgba(225,200,150,.6)" : t === B.PLANK ? "rgba(168,118,63,.6)" : "rgba(95,130,60,.55)"; b.fillRect(x*k, z*k, k, k); } }
     g.clearRect(0, 0, mm.width, mm.height); g.drawImage(mmBG, 0, 0);
@@ -27638,7 +27656,7 @@ NG.defs.fp = () => {
 /* ======================= 🎯 시작 창 · 🛒 상점 ======================= */
 const FPM = {
   lv: 1, goal: 150, gm: "dom", tab: "go", map: -1,
-  MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"]],
+  MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
   save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm, map: this.map})); } catch(e) {} },
@@ -30259,6 +30277,12 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09k", d: "12월 9일", e: "🗺️", t: "블록 페인트 대작전: 훨씬 넓어진 맵 + 새 맵 블록 시가지", items: [
+    ["new", "🏙️", "새 맵: 블록 시가지", "큰길과 사거리, 세워 둔 차, 버스 정류장이 있는 도시에서 싸워요. 큰길 위 공중 다리로 건물 2층끼리 건너갈 수 있어요!"],
+    ["up", "📏", "맵이 훨씬 넓어졌어요", "모든 맵이 커져서 돌아가는 길, 숨는 곳, 몰래 다가가는 길이 많아졌어요."],
+    ["new", "🏢", "2층 건물과 망루", "안쪽 계단으로 2층에 올라가 창문으로 내다보고, 높은 망루와 벙커 옥상에서 점령지를 지켜요."],
+    ["new", "🌳", "맵마다 다른 구조", "사막은 길 위 아치, 설원은 성벽 안 2층 막사, 정글은 나무 위 집과 흔들 다리, 4층 피라미드가 생겼어요."]],
+    tip: "🧭 왼쪽 위 작은 지도를 보고 친구와 길을 나눠 점령해 봐요!"},
   {id: "2026-12-09j", d: "12월 9일", e: "🦁", t: "블록 페인트 대작전: 진짜 3D 동물 병사 + 투구·갑옷 상점", items: [
     ["new", "🐯", "얼굴이 진짜 3D 동물로!", "사진 붙인 얼굴 대신 동물 야구처럼 귀·코·입이 있는 입체 동물 머리가 생겼어요. 호랑이·펭귄·여우·용 등 여러 동물로 바꿀 수 있어요."],
     ["new", "⛑️", "투구와 갑옷", "베레모·산타 모자·바이킹 투구·황금 왕관, 닌자복·무거운 갑옷·황금 갑옷을 코인으로 살 수 있어요. 튼튼한 것은 덜 아프지만 조금 느려져요."],
