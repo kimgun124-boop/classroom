@@ -969,9 +969,9 @@ const FPM = {
         <div class="wb-row"><span>🏁 목표</span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>🤖 컴퓨터 실력</span>${seg("fpL", [[0, "쉬움"], [1, "보통"], [2, "어려움"]], this.lv)}</div>
         <div class="wb-row"><span>🖱️ 돌리는 감도</span>${seg("fpS", [[.6, "느리게"], [1, "보통"], [1.5, "빠르게"], [2.2, "아주 빠르게"]], (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })())}</div>
+        <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>
         <div class="wb-sec"><h3>🎯 혼자 하기 <small>나 + 🤖 3명 vs 🤖 4명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
-        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>
-        <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>`;
+        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });

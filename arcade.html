@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="6ce9a1f2eb">
+<meta name="arc-build" content="67c83484ad">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "6ce9a1f2eb", K = "arcade.reloaded";
+  var B = "67c83484ad", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -27693,9 +27693,9 @@ const FPM = {
         <div class="wb-row"><span>🏁 목표</span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>🤖 컴퓨터 실력</span>${seg("fpL", [[0, "쉬움"], [1, "보통"], [2, "어려움"]], this.lv)}</div>
         <div class="wb-row"><span>🖱️ 돌리는 감도</span>${seg("fpS", [[.6, "느리게"], [1, "보통"], [1.5, "빠르게"], [2.2, "아주 빠르게"]], (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })())}</div>
+        <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>
         <div class="wb-sec"><h3>🎯 혼자 하기 <small>나 + 🤖 3명 vs 🤖 4명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
-        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>
-        <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>`;
+        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
@@ -30277,6 +30277,9 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09l", d: "12월 9일", e: "🌐", t: "블록 페인트 대작전: 온라인 방 시작 단추 고침", items: [
+    ["fix", "🌐", "방을 만들면 시작 단추가 보여요", "온라인 방을 만들면 방 화면이 사라져 시작할 수 없던 문제를 고쳤어요. 이제 친구를 기다렸다가 바로 시작할 수 있어요!"]],
+    tip: "🙋 친구가 1명 이상 들어오면 방장이 시작을 눌러요."},
   {id: "2026-12-09k", d: "12월 9일", e: "🗺️", t: "블록 페인트 대작전: 훨씬 넓어진 맵 + 새 맵 블록 시가지", items: [
     ["new", "🏙️", "새 맵: 블록 시가지", "큰길과 사거리, 세워 둔 차, 버스 정류장이 있는 도시에서 싸워요. 큰길 위 공중 다리로 건물 2층끼리 건너갈 수 있어요!"],
     ["up", "📏", "맵이 훨씬 넓어졌어요", "모든 맵이 커져서 돌아가는 길, 숨는 곳, 몰래 다가가는 길이 많아졌어요."],
