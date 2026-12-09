@@ -414,7 +414,10 @@ NG.defs.yt = () => {
     return out;
   }
   const DIST = {}; for (let p = -1; p <= 28; p++){ for (let n = 1; n < 40; n++){ const w = walk(p, n); if (w[w.length - 1] === END){ DIST[p] = n; break; } } }
-  const roll = () => { const f = [0, 1, 2, 3].map(() => Math.random() < .5); const k = f.filter(Boolean).length; return k === 0 ? 5 : k === 4 ? 4 : k === 1 && f[0] ? -1 : k; };
+  /* 🎲 (2026.12.09) 결과가 고르게 + 같은 결과가 줄줄이 안 나오게 (다같이 윷놀이와 같은 규칙) — 예전엔 개가 37.5%로 가장 많았어요 */
+  const RW = [[-1, 6], [1, 20], [2, 26], [3, 24], [4, 14], [5, 10]], RH = [];
+  const roll = () => { const W = RW.map(([r, w]) => [r, RH[RH.length - 1] === r ? w*(RH[RH.length - 2] === r ? .25 : .6) : w]); let x = Math.random()*W.reduce((a, o) => a + o[1], 0), out = 3;
+    for (const [r, v] of W){ if ((x -= v) < 0){ out = r; break; } } RH.push(out); if (RH.length > 6) RH.shift(); return out; };
   let pc, turn, rs, ph, bonus, win, sel = 0, pend = null, thr = 0, thrR = 0, mvA = null, msg = "", vic = null, cat = [0, 0], combo = 0, bang = 0, thrN = 0;
   const THR = 56, ANI = YUT3D.ANI, COL = ["#ff922b", "#4dabf7"], U3 = () => YUT3D.on(), SQ = B => ({x: B.x, y: B.y, w: B.w, h: B.w});
   const at = (s, p) => [0, 1, 2, 3].filter(k => pc[s][k] === p);
