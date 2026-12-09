@@ -22,38 +22,201 @@ const FPS3 = {
 
 /* ---------- 🛒 상점 목록 (게임·시작 창이 함께 써요) ---------- */
 const FPG = {
+  /* 🐾 동물 — 동물 프로야구와 같은 3D 머리(털색·귀·주둥이·뿔·갈기…)로 만들어요 */
   ANI: [{k: "tiger", e: "🐯", n: "호랑이", c: 0}, {k: "penguin", e: "🐧", n: "펭귄", c: 0}, {k: "frog", e: "🐸", n: "개구리", c: 0}, {k: "dog", e: "🐶", n: "강아지", c: 0},
-        {k: "fox", e: "🦊", n: "여우", c: 400}, {k: "panda", e: "🐼", n: "판다", c: 400}, {k: "rabbit", e: "🐰", n: "토끼", c: 400}, {k: "pig", e: "🐷", n: "돼지", c: 400},
-        {k: "chick", e: "🐔", n: "닭", c: 400}, {k: "koala", e: "🐨", n: "코알라", c: 400}, {k: "monkey", e: "🐵", n: "원숭이", c: 400}, {k: "lion", e: "🦁", n: "사자", c: 800},
-        {k: "unicorn", e: "🦄", n: "유니콘", c: 1200}, {k: "dragon", e: "🐲", n: "용", c: 2000}],
+        {k: "cat", e: "🐱", n: "고양이", c: 300}, {k: "bear", e: "🐻", n: "곰", c: 300}, {k: "rabbit", e: "🐰", n: "토끼", c: 300}, {k: "pig", e: "🐷", n: "돼지", c: 300},
+        {k: "chick", e: "🐔", n: "닭", c: 300}, {k: "mouse", e: "🐭", n: "쥐", c: 300}, {k: "fox", e: "🦊", n: "여우", c: 500}, {k: "panda", e: "🐼", n: "판다", c: 500},
+        {k: "koala", e: "🐨", n: "코알라", c: 500}, {k: "monkey", e: "🐵", n: "원숭이", c: 500}, {k: "wolf", e: "🐺", n: "늑대", c: 600}, {k: "raccoon", e: "🦝", n: "너구리", c: 600},
+        {k: "owl", e: "🦉", n: "부엉이", c: 600}, {k: "cow", e: "🐮", n: "젖소", c: 600}, {k: "sheep", e: "🐑", n: "양", c: 600}, {k: "deer", e: "🦌", n: "사슴", c: 800},
+        {k: "zebra", e: "🦓", n: "얼룩말", c: 800}, {k: "giraffe", e: "🦒", n: "기린", c: 800}, {k: "elephant", e: "🐘", n: "코끼리", c: 900}, {k: "croc", e: "🐊", n: "악어", c: 900},
+        {k: "shark", e: "🦈", n: "상어", c: 1000}, {k: "hedgehog", e: "🦔", n: "고슴도치", c: 1000}, {k: "lion", e: "🦁", n: "사자", c: 1200}, {k: "rhino", e: "🦏", n: "코뿔소", c: 1200},
+        {k: "unicorn", e: "🦄", n: "유니콘", c: 1800}, {k: "trex", e: "🦖", n: "티라노", c: 2200}, {k: "dragon", e: "🐲", n: "용", c: 3000}],
   SUIT: [{k: "std", e: "🪖", n: "기본 전투복", c: 0, pal: null},
          {k: "forest", e: "🌲", n: "숲 위장복", c: 800, pal: ["#4b5d2a", "#6b7a3a", "#2f3a1e", "#8a8f55"]},
          {k: "desert", e: "🏜️", n: "사막 위장복", c: 800, pal: ["#c8a96a", "#a8864c", "#e0c891", "#7a6038"]},
          {k: "snow", e: "❄️", n: "설원 위장복", c: 800, pal: ["#e9eef2", "#b8c4cc", "#8d9aa3", "#ffffff"]},
          {k: "urban", e: "🏙️", n: "도시 위장복", c: 800, pal: ["#6c757d", "#495057", "#adb5bd", "#343a40"]},
          {k: "night", e: "🌑", n: "특수부대 검정", c: 1500, pal: ["#1b1f24", "#2b3036", "#11151a", "#3a4048"]},
+         {k: "pink", e: "🌸", n: "벚꽃 위장복", c: 1500, pal: ["#ffc9de", "#f783ac", "#fcc2d7", "#e64980"]},
          {k: "gold", e: "🎖️", n: "금빛 장군복", c: 3000, pal: ["#d4a017", "#f2c94c", "#9c7a12", "#ffe28a"]}],
+  /* 🔫 블래스터 (1번) — 2번은 늘 🔭 저격총 */
   GUN: [{k: "rf", e: "🖌️", n: "페인트 소총", c: 0, t: "무엇이든 잘하는 기본 소총", mag: 30, cd: 7, dmg: 24, hd: 2, sp: .012, rl: 90, zoom: 55, kick: .0035, spd: 1},
+        {k: "rev", e: "🤠", n: "페인트 리볼버", c: 1000, t: "6발 · 한 방이 묵직하고 가벼워서 빨라요", mag: 6, cd: 20, dmg: 48, hd: 2, sp: .007, rl: 100, zoom: 55, kick: .02, spd: 1.1},
         {k: "smg", e: "💨", n: "페인트 기관단총", c: 1500, t: "엄청 빠르게 쏴요 · 달리며 쏘기 좋아요", mag: 40, cd: 4, dmg: 15, hd: 1.8, sp: .02, rl: 80, zoom: 60, kick: .0025, spd: 1.08},
         {k: "sg", e: "💥", n: "페인트 산탄총", c: 2000, t: "물감 8방울을 한꺼번에! 가까이서 최강", mag: 8, cd: 38, dmg: 14, hd: 1.5, sp: .075, rl: 110, zoom: 62, kick: .03, spd: 1, pel: 8, rng: 28},
-        {k: "lmg", e: "🛡️", n: "페인트 경기관총", c: 3000, t: "물감 80발 · 오래 쏴요 (조금 느려요)", mag: 80, cd: 6, dmg: 20, hd: 1.8, sp: .018, rl: 160, zoom: 52, kick: .003, spd: .86}],
+        {k: "burst", e: "🎯", n: "3점사 소총", c: 2200, t: "한 번 누르면 물감 3발이 두두두!", mag: 30, cd: 20, dmg: 22, hd: 2, sp: .009, rl: 90, zoom: 50, kick: .004, spd: 1, burst: 3},
+        {k: "dmr", e: "🦅", n: "연발 저격소총", c: 2500, t: "멀리서 정확하게 · 조준하면 크게 보여요", mag: 12, cd: 16, dmg: 45, hd: 2, sp: .005, rl: 110, zoom: 35, kick: .012, spd: .97},
+        {k: "lmg", e: "🛡️", n: "페인트 경기관총", c: 3000, t: "물감 80발 · 오래 쏴요 (조금 느려요)", mag: 80, cd: 6, dmg: 20, hd: 1.8, sp: .018, rl: 160, zoom: 52, kick: .003, spd: .86},
+        {k: "mini", e: "🌀", n: "페인트 미니건", c: 5000, t: "물감 150발 폭풍! 대신 많이 느려요", mag: 150, cd: 3, dmg: 11, hd: 1.6, sp: .03, rl: 200, zoom: 60, kick: .0015, spd: .75}],
   SN: {k: "sn", e: "🔭", n: "페인트 저격총", mag: 5, cd: 48, dmg: 100, hd: 1, sp: .002, rl: 120, zoom: 22, kick: .03, scope: 1, spd: .95},
+  /* ⛑️ 투구: 머리에 맞는 물감을 줄여요 · 🦺 갑옷: 몸에 맞는 물감을 줄여요 (무거우면 조금 느려요) */
+  HELM: [{k: "basic", e: "⛑️", n: "기본 헬멧", c: 0, t: "머리 물감 -10%", red: .1},
+         {k: "none", e: "🙂", n: "맨머리", c: 0, t: "귀·뿔이 잘 보여요 · 조금 빨라요", red: 0, spd: 1.03},
+         {k: "beret", e: "🎩", n: "베레모", c: 300, t: "멋쟁이 특수부대", red: 0, spd: 1.02},
+         {k: "cap", e: "🧢", n: "군모", c: 300, t: "가볍고 멋진 모자", red: 0, spd: 1.02},
+         {k: "santa", e: "🎅", n: "산타 모자", c: 800, t: "12월 한정 느낌! 머리 물감 -5%", red: .05},
+         {k: "tac", e: "🥽", n: "방탄 헬멧", c: 1500, t: "고글 달린 전술 헬멧 · 머리 물감 -20%", red: .2},
+         {k: "viking", e: "🐂", n: "바이킹 투구", c: 2000, t: "뿔 달린 투구 · 머리 물감 -15%", red: .15},
+         {k: "knight", e: "🏰", n: "기사 투구", c: 2500, t: "깃털 달린 철투구 · 머리 물감 -20%", red: .2},
+         {k: "crown", e: "👑", n: "황금 왕관", c: 4000, t: "보기만 해도 1등!", red: 0}],
+  ARMOR: [{k: "vest", e: "🦺", n: "기본 조끼", c: 0, t: "몸 물감 -0%", red: 0, spd: 1},
+          {k: "ninja", e: "🥷", n: "닌자 복", c: 1500, t: "갑옷 없이 가볍게 · 이동 +5%", red: 0, spd: 1.05},
+          {k: "light", e: "🎽", n: "경량 방탄조끼", c: 1200, t: "몸 물감 -8% · 이동 -2%", red: .08, spd: .98},
+          {k: "heavy", e: "🛡️", n: "중장갑", c: 2500, t: "몸 물감 -16% · 이동 -8%", red: .16, spd: .92},
+          {k: "plate", e: "⚔️", n: "기사 갑옷", c: 3000, t: "번쩍이는 철갑 · 몸 물감 -14% · 이동 -5%", red: .14, spd: .95},
+          {k: "goldarm", e: "🏆", n: "황금 갑옷", c: 5000, t: "번쩍번쩍 황금 · 몸 물감 -12% · 이동 -3%", red: .12, spd: .97}],
+  ACC: [{k: "none", e: "➖", n: "없음", c: 0}, {k: "shades", e: "🕶️", n: "선글라스", c: 400}, {k: "goggle", e: "🥽", n: "노랑 고글", c: 500}, {k: "stache", e: "👨", n: "콧수염", c: 500},
+        {k: "paint", e: "🎨", n: "전투 페인트", c: 600}, {k: "mask", e: "😷", n: "두건 마스크", c: 700}, {k: "patch", e: "🏴‍☠️", n: "해적 안대", c: 800}, {k: "scarf", e: "🧣", n: "목도리", c: 800}],
   SKIN: [{k: "team", e: "🔴", n: "우리 팀 색", c: 0}, {k: "forest", e: "🌲", n: "숲 무늬", c: 600}, {k: "desert", e: "🏜️", n: "사막 무늬", c: 600}, {k: "urban", e: "🏙️", n: "도시 무늬", c: 600},
          {k: "neon", e: "💜", n: "네온", c: 1500}, {k: "rainbow", e: "🌈", n: "무지개", c: 2500}, {k: "gold", e: "👑", n: "황금", c: 3500}],
-  def: {ani: "tiger", suit: "std", gun: "rf", skin: "team"},
-  cats: {ani: "ANI", suit: "SUIT", gun: "GUN", skin: "SKIN"},
+  def: {ani: "tiger", suit: "std", gun: "rf", skin: "team", helm: "basic", armor: "vest", acc: "none"},
+  cats: {gun: "GUN", ani: "ANI", helm: "HELM", armor: "ARMOR", acc: "ACC", suit: "SUIT", skin: "SKIN"},
+  catN: {gun: "🔫 무기", ani: "🐾 동물", helm: "⛑️ 투구", armor: "🦺 갑옷", acc: "🕶️ 장식", suit: "🪖 전투복", skin: "🎨 무늬"},
+  ORD: ["ani", "suit", "gun", "skin", "helm", "armor", "acc"],
   item(cat, k){ return (this[this.cats[cat]] || []).find(x => x.k === k); },
   data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}; return {own: f.own || {}, eq: Object.assign({}, this.def, f.eq || {})}; },
   owns(sid, cat, k){ const it = this.item(cat, k); return !!it && (!it.c || !!this.data(sid).own[cat + ":" + k]); },
   eq(sid){ const d = this.data(sid), e = d.eq; Object.keys(this.cats).forEach(c => { if (!this.owns(sid, c, e[c])) e[c] = this.def[c]; }); return e; },
-  lk(e){ return [e.ani, e.suit, e.gun, e.skin].join("."); },
-  unlk(s){ const p = String(s || "").split("."); return {ani: p[0] || "tiger", suit: p[1] || "std", gun: p[2] || "rf", skin: p[3] || "team"}; },
+  lk(e){ return this.ORD.map(c => e[c] || this.def[c]).join("."); },
+  unlk(s){ const p = String(s || "").split("."), o = {}; this.ORD.forEach((c, i) => { o[c] = p[i] && this.item(c, p[i]) ? p[i] : this.def[c]; }); return o; },
   async buy(sid, cat, k){ const it = this.item(cat, k); if (!it) return;
     await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.own = f.own || {}; if (f.own[cat + ":" + k]) return w;
       if ((w.coins || 0) < it.c) throw new Error(`코인이 ${(it.c - (w.coins || 0)).toLocaleString()}개 모자라요`);
       f.own[cat + ":" + k] = 1; f.eq = Object.assign({}, this.def, f.eq || {}); f.eq[cat] = k; w.coins -= it.c; w.fp = f; return w; }); },
   async wear(sid, cat, k){ if (!this.owns(sid, cat, k)) return;
     await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.eq = Object.assign({}, this.def, f.eq || {}); f.eq[cat] = k; w.fp = f; return w; }); }
+};
+
+/* ======================= 🪖 병사 만들기 (게임·상점 미리보기가 함께 써요) =======================
+   - 🐾 머리: 동물 프로야구(BB3D.SP)의 동물 표로 털색·배색·귀·주둥이·뿔·갈기·무늬를 3D로 쌓아요 (얼굴 사진 없음)
+   - ⛑️ 투구 · 🦺 갑옷 · 🕶️ 장식 · 🪖 전투복 · 🔫 블래스터(무늬)까지 고른 그대로
+   ===================================================================== */
+const FPC = {
+  M: {},
+  SP(e){ const S = typeof BB3D !== "undefined" && BB3D.SP; return (S && S[e]) || {"🦄": [0xffffff, 0xf3d9fa, "point", "long", "horn1,rainbow"]}[e] || [0x8b5a2b, 0xd2a679, "round", "short", ""]; },
+  mat(T, col, o = {}){ const k = col + JSON.stringify(o); return this.M[k] || (this.M[k] = new T.MeshStandardMaterial(Object.assign({color: col, roughness: .75}, o))); },
+  camoTex(T, pal, seed = 3, s = 32){ const k = "camo" + pal.join() + seed; if (this.M[k]) return this.M[k]; const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); let sd = seed; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
+    x.fillStyle = pal[0]; x.fillRect(0, 0, s, s); for (let k2 = 1; k2 < pal.length; k2++) for (let i = 0; i < 7; i++){ x.fillStyle = pal[k2]; x.beginPath(); x.ellipse(r()*s, r()*s, 2 + r()*s*.18, 1.5 + r()*s*.12, r()*3, 0, 7); x.fill(); }
+    const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return (this.M[k] = t); },
+  headTex(T, sp){ const [fur, bel, , , ex] = sp, k = "h" + fur + bel + ex; if (this.M[k]) return this.M[k];
+    const c = document.createElement("canvas"); c.width = 256; c.height = 128; const g = c.getContext("2d"), hx = n => "#" + n.toString(16).padStart(6, "0"); let sd = fur % 997 + 3; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+    g.fillStyle = hx(fur); g.fillRect(0, 0, 256, 128); const front = 64;
+    if (/stripes/.test(ex)){ g.fillStyle = "rgba(25,20,15,.85)"; for (let i = 0; i < 12; i++){ const x = 100 + i*14; g.beginPath(); g.moveTo(x, 10); g.lineTo(x + 6, 10); g.lineTo(x + 2, 60); g.closePath(); g.fill(); } }
+    if (/spots/.test(ex)){ g.fillStyle = "rgba(40,25,10,.75)"; for (let i = 0; i < 40; i++){ const x = rnd()*256, y = 10 + rnd()*100; if (Math.abs(x - front) < 26 && y > 40) continue; g.beginPath(); g.arc(x, y, 3 + rnd()*5, 0, 7); g.fill(); } }
+    if (/mask/.test(ex)){ g.fillStyle = "rgba(30,30,35,.9)"; g.beginPath(); g.ellipse(front, 56, 34, 10, 0, 0, 7); g.fill(); }
+    if (/patch/.test(ex)){ g.fillStyle = "#212529"; [-13, 13].forEach(d => { g.beginPath(); g.ellipse(front + d, 58, 8, 11, d > 0 ? -.4 : .4, 0, 7); g.fill(); }); }
+    if (/stripe(?!s)/.test(ex)){ g.fillStyle = "#ffffff"; g.fillRect(front - 5, 0, 10, 70); }
+    if (/face/.test(ex)){ g.fillStyle = hx(bel); g.beginPath(); g.ellipse(front, 74, 28, 30, 0, 0, 7); g.fill(); }
+    g.fillStyle = hx(bel); g.beginPath(); g.ellipse(front, 128, 46, 30, 0, 0, 7); g.fill();
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (this.M[k] = t); },
+  /* 🐾 3D 동물 머리 (동물 프로야구와 같은 방식 · 얼굴은 +z) — 머리 공 가운데가 (0, .2, 0) */
+  head(T, emo){ const sp = this.SP(emo), [fur, bel, ear, snout, ex] = sp, hd = new T.Group(), m = (c, o) => this.mat(T, c, o);
+    const M = {fur: m(fur, {roughness: .85}), bel: m(bel, {roughness: .85}), black: m(0x111111, {roughness: .3}), white: m(0xffffff, {roughness: .3}), gold: m(0xffd43b, {roughness: .3, metalness: .6}),
+      beak: m(/🐧|🦩|🦢|🐤|🐣|🐔|🦆/.test(emo) ? 0xff922b : 0xfab005, {roughness: .5}), horn: m(0xf8f0e3, {roughness: .5}), pink: m(0xff8fab, {roughness: .6})};
+    const sph = (r, ws = 14, hs = 10) => new T.SphereGeometry(r, ws, hs), cap = (r, l) => new T.CapsuleGeometry(r, l, 4, 8), cyl = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n), cone = (r, h, n = 10) => new T.ConeGeometry(r, h, n);
+    const add = (geo, mat, x = 0, y = 0, z = 0, sc, rot) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); if (sc) o.scale.set(...sc); if (rot) o.rotation.set(...rot); hd.add(o); return o; };
+    const big = /🐸|🐤/.test(emo) ? 1.1 : 1; add(sph(.29*big, 20, 14), new T.MeshStandardMaterial({map: this.headTex(T, sp), roughness: .85}), 0, .2, 0, [1, .95, .95]);
+    const fz = .27*big, eyeS = /bigeyes/.test(ex) ? 1.6 : 1, eyeY = /frogeyes/.test(ex) ? .42 : .26;
+    [1, -1].forEach(sd => { const ez = /frogeyes/.test(ex) ? .12 : fz - .03; if (/frogeyes/.test(ex)) add(sph(.08, 10, 8), M.fur, sd*.1, eyeY - .02, ez);
+      add(sph(.05*eyeS, 10, 8), M.white, sd*.1, eyeY, ez, [1, 1.1, .6]); add(sph(.033*eyeS, 8, 6), M.black, sd*.1, eyeY, ez + .025*eyeS); add(sph(.011*eyeS, 6, 4), M.white, sd*.11, eyeY + .015, ez + .05*eyeS); });
+    if (/brow/.test(ex)) add(cap(.04, .22), M.fur, 0, .33, fz - .05, null, [0, 0, Math.PI/2]);
+    const nose = (z, y = .16) => add(sph(.035, 8, 6), M.black, 0, y, z);
+    if (snout === "short"){ add(sph(.12, 12, 8), M.bel, 0, .12, fz - .02, [1.15, .8, .7]); nose(fz + .07); }
+    else if (snout === "long"){ add(cap(.08, .16), M.bel, 0, .12, fz + .04, [1.1, 1, 1], [Math.PI/2, 0, 0]); nose(fz + .2, .14); }
+    else if (snout === "flat") add(sph(.1, 12, 8), M.bel, 0, .1, fz - .03, [1.3, .7, .5]);
+    else if (snout === "nose") add(sph(.07, 10, 8), M.black, 0, .14, fz + .02, [1, 1.3, .8]);
+    else if (snout === "pig"){ add(cyl(.09, .09, .08, 14), M.pink, 0, .12, fz + .02, null, [Math.PI/2, 0, 0]); [1, -1].forEach(sd => add(sph(.02, 6, 4), M.black, sd*.035, .12, fz + .06)); }
+    else if (snout === "beak") add(cone(.07, .18), M.beak, 0, .13, fz + .06, null, [Math.PI/2, 0, 0]);
+    else if (snout === "duck") add(sph(.1, 10, 8), M.beak, 0, .1, fz + .05, [1.2, .35, 1.1]);
+    else if (snout === "trunk") add(cyl(.07, .04, .4, 10), M.fur, 0, -.02, fz + .12, null, [.7, 0, 0]);
+    else if (snout === "croc"){ add(new T.BoxGeometry(.24, .1, .36), M.fur, 0, .08, fz + .1); add(new T.BoxGeometry(.2, .03, .3), M.white, 0, .03, fz + .1); }
+    else if (snout === "wide"){ add(sph(.16, 12, 8), M.bel, 0, .08, fz, [1.4, .8, .8]); [1, -1].forEach(sd => add(sph(.02, 6, 4), M.black, sd*.06, .14, fz + .12)); }
+    if (/teeth/.test(ex)) add(new T.BoxGeometry(.07, .05, .02), M.white, 0, .02, fz + .02);
+    const EAR = {round: [sph(.09, 10, 8), [1, 1, .45], .19, .4, 0], small: [sph(.06, 8, 6), [1, 1, .5], .2, .38, 0], roundk: [sph(.09, 10, 8), [1, 1, .45], .19, .4, 0],
+      point: [cone(.08, .2, 8), [1, 1, .6], .16, .46, -.25], bigpoint: [cone(.12, .3, 8), [1, 1, .4], .18, .5, -.3], long: [cap(.055, .3), [1, 1, .55], .09, .6, -.1],
+      floppy: [cap(.055, .16), [1, 1, .5], .3, .22, 1.1], big: [sph(.22, 12, 8), [1, 1.1, .25], .3, .25, .2], fluffy: [sph(.12, 10, 8), [1, 1, .5], .25, .38, 0],
+      side: [sph(.07, 8, 6), [.5, 1, 1], .3, .24, 0], tuft: [cone(.05, .14, 6), [1, 1, .6], .14, .48, -.2]}[ear];
+    if (EAR) [1, -1].forEach(sd => { const e = add(EAR[0], ear === "roundk" ? M.black : M.fur, sd*EAR[2], EAR[3], -.02, EAR[1], [0, 0, -sd*EAR[4]]); e.userData.ear = 1; });
+    if (/mane/.test(ex)) add(new T.TorusGeometry(.27, .1, 8, 20), m(emo === "🦁" ? 0xb35900 : emo === "🦓" ? 0x212529 : /🐲|🐉/.test(emo) ? 0xffd43b : 0x3b2a20, {roughness: .9}), 0, .2, -.06);
+    if (/rainbow/.test(ex)) add(new T.TorusGeometry(.25, .07, 6, 16, Math.PI), m(0xda77f2), 0, .3, -.12, null, [0, Math.PI/2, 0]);
+    if (/horns/.test(ex)) [1, -1].forEach(sd => add(cone(.045, .2, 8), M.horn, sd*.17, .46, -.02, null, [0, 0, -sd*.6]));
+    if (/horn1/.test(ex)) add(cone(.045, .26, 8), emo === "🦄" ? M.gold : M.horn, 0, .47, .12, null, [.5, 0, 0]);
+    if (/antlers/.test(ex)) [1, -1].forEach(sd => { add(cyl(.02, .025, .3, 6), m(0x8d6e63), sd*.12, .55, -.03, null, [0, 0, -sd*.4]); add(cyl(.015, .02, .14, 6), m(0x8d6e63), sd*.2, .62, -.03, null, [0, 0, sd*.6]); });
+    if (/ossicones/.test(ex)) [1, -1].forEach(sd => { add(cyl(.02, .02, .14, 6), M.fur, sd*.08, .5, -.02); add(sph(.035, 6, 4), m(0x8b5a2b), sd*.08, .58, -.02); });
+    if (/tusks/.test(ex)) [1, -1].forEach(sd => add(cone(.025, .14, 6), M.horn, sd*.09, .02, fz + .02, null, [-.4, 0, 0]));
+    if (/comb/.test(ex)) [-.06, 0, .06].forEach((z, i) => add(sph(.05, 6, 4), m(0xe03131), 0, .47 + (i === 1 ? .03 : 0), z + .05));
+    if (/wattle/.test(ex)) add(sph(.04, 6, 4), m(0xe03131), 0, .0, fz + .02, [1, 1.4, 1]);
+    if (/fin/.test(ex)) add(cone(.08, .25, 4), M.fur, 0, .5, -.05, [.4, 1, 1.4]);
+    if (/spikes/.test(ex)) for (let i = 0; i < 7; i++){ const a = -1.1 + i*.36; add(cone(.04, .14, 5), emo === "🦔" ? m(0x5d4037) : M.bel, 0, .2 + Math.cos(a)*.28, -.1 - Math.abs(a)*.08, null, [-.5 - a*.3, 0, 0]); }
+    if (/beard/.test(ex)) add(cone(.06, .14, 6), M.bel, 0, -.04, fz - .04, null, [Math.PI, 0, 0]);
+    if (/wool/.test(ex)) for (let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; add(sph(.09, 6, 4), m(0xf8f9fa, {roughness: 1}), Math.cos(a)*.15, .42, Math.sin(a)*.1 - .04); }
+    return hd; },
+  /* ⛑️ 투구 (머리 공 기준) */
+  helm(T, k, hd, suitM, teamC){ const m = (c, o) => this.mat(T, c, o), add = (geo, mat, x = 0, y = 0, z = 0, sc, rot) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); if (sc) o.scale.set(...sc); if (rot) o.rotation.set(...rot); hd.add(o); return o; };
+    const dome = (r = .32) => new T.SphereGeometry(r, 18, 10, 0, Math.PI*2, 0, Math.PI/2), team = m(teamC, {roughness: .5, emissive: teamC, emissiveIntensity: .18});
+    const hideEars = () => hd.children.forEach(c => { if (c.userData.ear) c.visible = false; });
+    if (k === "basic"){ add(dome(), suitM, 0, .24, -.01, [1, .85, 1]); add(new T.TorusGeometry(.32, .025, 6, 24), team, 0, .25, -.01, null, [Math.PI/2, 0, 0]); add(new T.BoxGeometry(.4, .03, .12), suitM, 0, .25, .3); hideEars(); }
+    else if (k === "tac"){ add(dome(.33), m(0x2b3036, {roughness: .55}), 0, .24, -.01, [1, .88, 1]); add(new T.BoxGeometry(.34, .09, .1), m(0xffc94d, {roughness: .2, metalness: .3, emissive: 0x332200}), 0, .43, .2); add(new T.TorusGeometry(.33, .022, 6, 24), team, 0, .26, -.01, null, [Math.PI/2, 0, 0]); [1, -1].forEach(sd => add(new T.BoxGeometry(.03, .1, .18), m(0x495057), sd*.32, .3, 0)); hideEars(); }
+    else if (k === "viking"){ add(dome(.33), m(0x9aa0a6, {roughness: .35, metalness: .35}), 0, .24, -.01, [1, .9, 1]); add(new T.TorusGeometry(.33, .03, 6, 24), team, 0, .25, -.01, null, [Math.PI/2, 0, 0]); [1, -1].forEach(sd => add(new T.ConeGeometry(.06, .3, 8), m(0xf8f0e3), sd*.36, .48, 0, null, [0, 0, -sd*.8])); hideEars(); }
+    else if (k === "knight"){ add(new T.CylinderGeometry(.33, .33, .5, 16), m(0xadb5bd, {roughness: .3, metalness: .35}), 0, .22, 0); add(new T.SphereGeometry(.33, 16, 8, 0, Math.PI*2, 0, Math.PI/2), m(0xadb5bd, {roughness: .3, metalness: .35}), 0, .47, 0); add(new T.BoxGeometry(.4, .04, .05), m(0x111111), 0, .27, .32); add(new T.BoxGeometry(.05, .3, .14), team, 0, .72, 0); hideEars(); }
+    else if (k === "beret") add(new T.CylinderGeometry(.27, .29, .08, 18), m(teamC === 0xff4d4f ? 0x8a1c1c : 0x1c3a8a, {roughness: .9}), .04, .46, -.03, [1, 1, 1], [0, 0, .22]);
+    else if (k === "cap"){ add(dome(.3), suitM, 0, .3, -.02, [1, .6, 1]); add(new T.BoxGeometry(.3, .03, .18), suitM, 0, .31, .28); add(new T.TorusGeometry(.3, .02, 6, 20), team, 0, .31, -.02, null, [Math.PI/2, 0, 0]); }
+    else if (k === "santa"){ add(new T.ConeGeometry(.28, .5, 14), m(0xe03131, {roughness: .8}), 0, .63, -.04, null, [-.25, 0, 0]); add(new T.TorusGeometry(.28, .06, 8, 20), m(0xffffff, {roughness: 1}), 0, .4, -.02, null, [Math.PI/2, 0, 0]); add(new T.SphereGeometry(.07, 8, 6), m(0xffffff, {roughness: 1}), 0, .86, -.16); }
+    else if (k === "crown"){ add(new T.CylinderGeometry(.24, .22, .14, 16, 1, true), m(0xf2c94c, {roughness: .25, metalness: .35, side: T.DoubleSide}), 0, .5, 0); for (let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; add(new T.ConeGeometry(.04, .12, 6), m(0xf2c94c, {roughness: .25, metalness: .35}), Math.cos(a)*.22, .62, Math.sin(a)*.22); add(new T.SphereGeometry(.025, 6, 4), m([0xe03131, 0x339af0, 0x51cf66][i % 3], {roughness: .2}), Math.cos(a)*.235, .5, Math.sin(a)*.235); } } },
+  /* 🕶️ 얼굴 장식 */
+  acc(T, k, hd, teamC){ const m = (c, o) => this.mat(T, c, o), add = (geo, mat, x = 0, y = 0, z = 0, sc, rot) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); if (sc) o.scale.set(...sc); if (rot) o.rotation.set(...rot); hd.add(o); return o; }, fz = .27;
+    if (k === "shades"){ [1, -1].forEach(sd => add(new T.BoxGeometry(.11, .07, .03), m(0x111111, {roughness: .1, metalness: .5}), sd*.09, .27, fz + .02)); add(new T.BoxGeometry(.3, .02, .02), m(0x111111), 0, .29, fz + .02); }
+    else if (k === "goggle"){ add(new T.BoxGeometry(.3, .09, .05), m(0xffc94d, {roughness: .15, metalness: .3, emissive: 0x332200}), 0, .27, fz + .02); add(new T.TorusGeometry(.29, .015, 4, 20), m(0x343a40), 0, .27, 0, [1, 1, 1], [Math.PI/2, 0, 0]); }
+    else if (k === "stache") add(new T.BoxGeometry(.18, .035, .04), m(0x3b2a20, {roughness: 1}), 0, .07, fz + .08);
+    else if (k === "paint") [1, -1].forEach(sd => { add(new T.BoxGeometry(.09, .018, .02), m(teamC, {emissive: teamC, emissiveIntensity: .3}), sd*.15, .2, fz - .02, null, [0, sd*.5, 0]); add(new T.BoxGeometry(.09, .018, .02), m(teamC, {emissive: teamC, emissiveIntensity: .3}), sd*.15, .17, fz - .02, null, [0, sd*.5, 0]); });
+    else if (k === "mask") add(new T.SphereGeometry(.3, 14, 8, 0, Math.PI*2, Math.PI/2, Math.PI/3.2), m(teamC, {roughness: .9}), 0, .2, .01, [1.02, 1, 1.05]);
+    else if (k === "patch"){ add(new T.BoxGeometry(.09, .08, .03), m(0x111111), .1, .27, fz + .03); add(new T.TorusGeometry(.29, .01, 4, 20), m(0x111111), 0, .3, 0, null, [Math.PI/2 - .2, 0, 0]); }
+    else if (k === "scarf") add(new T.TorusGeometry(.2, .06, 8, 18), m(teamC, {roughness: 1}), 0, -.05, 0, null, [Math.PI/2, 0, 0]); },
+  gunMat(T, skin, teamC){
+    if (skin === "forest" || skin === "desert" || skin === "urban"){ const s = FPG.SUIT.find(q2 => q2.k === skin); return new T.MeshLambertMaterial({map: this.camoTex(T, s.pal, 7, 32)}); }
+    if (skin === "gold") return this.mat(T, 0xf2c94c, {metalness: .35, roughness: .3, emissive: 0x3a2a00});
+    if (skin === "neon") return new T.MeshLambertMaterial({color: 0x9b5de5, emissive: 0x5a1fa0});
+    if (skin === "rainbow"){ if (!this.M.rb){ const c = document.createElement("canvas"); c.width = 64; c.height = 8; const x = c.getContext("2d"); ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#9775fa"].forEach((col, i) => { x.fillStyle = col; x.fillRect(i*64/6, 0, 64/6 + 1, 8); }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; this.M.rb = new T.MeshLambertMaterial({map: t, emissive: 0x222222}); } return this.M.rb; }
+    return new T.MeshLambertMaterial({color: teamC}); },
+  /* 🔫 블래스터 모양 (1인칭·3인칭 같이) — 총구 z 를 돌려줘요 */
+  gun(T, k, gm, teamC, fp){ const g = new T.Group(), dark = this.mat(T, 0x2b2f33, {roughness: .6}), metal = this.mat(T, 0x6c7178, {metalness: .6, roughness: .45});
+    const bx = (w, h, d, mt, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mt); b.position.set(x, y, z); g.add(b); return b; }, cy = (r, l, mt, x, y, z) => { const b = new T.Mesh(new T.CylinderGeometry(r, r, l, 10), mt); b.rotation.x = Math.PI/2; b.position.set(x, y, z); g.add(b); return b; };
+    let mz = -.68;
+    if (k === "sn"){ bx(.08, .1, .6, gm, 0, 0, -.12); cy(.024, .5, metal, 0, .01, -.66); cy(.035, .3, dark, 0, .11, -.18); bx(.08, .16, .08, dark, 0, -.12, .02); bx(.07, .12, .22, gm, 0, -.03, .26); mz = -.94; }
+    else if (k === "sg"){ bx(.11, .12, .5, gm, 0, 0, -.12); cy(.026, .42, metal, -.03, .02, -.55); cy(.026, .42, metal, .03, .02, -.55); bx(.1, .08, .2, dark, 0, -.07, -.38); bx(.08, .16, .08, dark, 0, -.13, .04); mz = -.8; }
+    else if (k === "lmg"){ bx(.13, .14, .62, gm, 0, 0, -.16); cy(.03, .36, metal, 0, .01, -.62); cy(.08, .12, dark, -.02, -.12, -.12); bx(.03, .18, .03, metal, -.04, -.12, -.64); bx(.03, .18, .03, metal, .04, -.12, -.64); bx(.08, .16, .08, dark, 0, -.13, .06); mz = -.84; }
+    else if (k === "smg"){ bx(.1, .12, .38, gm, 0, 0, -.08); cy(.025, .2, metal, 0, .01, -.37); bx(.06, .22, .07, dark, 0, -.15, -.12); bx(.08, .14, .08, dark, 0, -.12, .06); mz = -.5; }
+    else if (k === "rev"){ bx(.07, .1, .26, gm, 0, 0, -.05); cy(.022, .28, metal, 0, .02, -.3); const cl = cy(.05, .1, metal, 0, .0, -.06); cl.rotation.z = .5; bx(.06, .16, .07, dark, 0, -.11, .07); mz = -.46; }
+    else if (k === "burst"){ bx(.1, .12, .5, gm, 0, 0, -.14); cy(.024, .26, metal, 0, .01, -.52); bx(.08, .05, .2, dark, 0, .1, -.12); bx(.03, .04, .04, this.mat(T, 0xff6b6b, {emissive: 0xff2222, emissiveIntensity: .6}), 0, .14, -.2); bx(.07, .18, .09, dark, 0, -.14, -.16); bx(.08, .15, .08, dark, 0, -.13, .06); mz = -.67; }
+    else if (k === "dmr"){ bx(.09, .11, .62, gm, 0, 0, -.16); cy(.022, .38, metal, 0, .01, -.66); cy(.03, .24, dark, 0, .11, -.16); bx(.07, .16, .08, dark, 0, -.13, -.12); bx(.07, .12, .2, gm, 0, -.03, .22); mz = -.86; }
+    else if (k === "mini"){ for (let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; cy(.018, .5, metal, Math.cos(a)*.05, Math.sin(a)*.05, -.42); } cy(.075, .06, dark, 0, 0, -.62); cy(.08, .3, gm, 0, 0, -.06); bx(.1, .12, .14, dark, 0, -.12, .04); bx(.16, .18, .2, this.mat(T, teamC, {emissive: teamC, emissiveIntensity: .25}), -.1, -.06, .08); mz = -.7; }
+    else { bx(.1, .12, .52, gm, 0, 0, -.14); cy(.025, .26, metal, 0, .01, -.52); bx(.06, .06, .16, dark, 0, .1, -.1); bx(.07, .16, .09, dark, 0, -.13, -.18); bx(.08, .15, .08, dark, 0, -.13, .06); }
+    if (fp) bx(.08, .08, .1, this.mat(T, teamC, {emissive: teamC, emissiveIntensity: .35}), 0, .1, .05);   // 🎨 물감 통
+    g.userData.mz = mz; return g; },
+  /* 🪖 병사 한 명 (발 = 0, 얼굴 +z) */
+  build(T, look, team, seed = 1){ const teamC = team ? 0x339af0 : 0xff4d4f, su = FPG.item("suit", look.suit), ar = look.armor || "vest";
+    const suitM = su && su.pal ? new T.MeshLambertMaterial({map: this.camoTex(T, su.pal, 5 + seed, 32)}) : new T.MeshLambertMaterial({color: team ? 0x2a4a6e : 0x6e2a2a});
+    const teamM = new T.MeshLambertMaterial({color: teamC, emissive: new T.Color(teamC).multiplyScalar(.25)}), dark = this.mat(T, 0x23272b), sp = this.SP((FPG.item("ani", look.ani) || FPG.ANI[0]).e), skin = this.mat(T, sp[0], {roughness: .85});
+    const armM = {vest: this.mat(T, 0x3c4630), ninja: this.mat(T, 0x1b1e22, {roughness: .9}), light: this.mat(T, 0x495057, {roughness: .6}), heavy: this.mat(T, 0x3d4434, {roughness: .5}), plate: this.mat(T, 0xc0c6cc, {roughness: .28, metalness: .35}), goldarm: this.mat(T, 0xf2c94c, {roughness: .25, metalness: .35})}[ar] || this.mat(T, 0x3c4630);
+    const g = new T.Group(), body = new T.Group(); g.add(body);
+    const box = (w, h, d, m, x, y, z, par) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
+    const legL = new T.Group(), legR = new T.Group(); legL.position.set(-.13, .8, 0); legR.position.set(.13, .8, 0); body.add(legL, legR);
+    [legL, legR].forEach(L => { box(.24, .62, .26, suitM, 0, -.31, 0, L); box(.26, .2, .32, dark, 0, -.7, .03, L); if (ar === "plate" || ar === "goldarm" || ar === "heavy") box(.27, .26, .29, armM, 0, -.32, .02, L); });
+    const torso = new T.Group(); torso.position.y = .8; body.add(torso);
+    box(.56, .66, .32, suitM, 0, .33, 0, torso);
+    if (ar === "ninja"){ box(.6, .08, .36, teamM, 0, .1, 0, torso); box(.64, .06, .1, armM, 0, .45, 0, torso).rotation.z = .6; }
+    else { box(ar === "heavy" ? .68 : .6, ar === "heavy" ? .52 : .44, ar === "heavy" ? .44 : .36, armM, 0, .4, 0, torso); box(.62, .07, .39, teamM, 0, .18, 0, torso);
+      if (ar === "light" || ar === "heavy") [-.16, 0, .16].forEach(x => box(.1, .12, .06, dark, x, .32, .21, torso));
+      if (ar === "heavy" || ar === "plate" || ar === "goldarm") [1, -1].forEach(sd => box(.26, .12, .36, armM, sd*.37, .66, 0, torso));
+      if (ar === "plate" || ar === "goldarm") box(.2, .2, .04, teamM, 0, .42, .2, torso); }
+    box(.36, .44, .2, teamM, 0, .38, -.27, torso); box(.3, .16, .14, dark, 0, .64, -.27, torso);   // 🎨 물감 통 (등)
+    const armL = new T.Group(), armR = new T.Group(); armL.position.set(-.38, .62, 0); armR.position.set(.38, .62, 0); torso.add(armL, armR);
+    [armL, armR].forEach(A => { box(.2, .58, .22, suitM, 0, -.27, 0, A); box(.16, .14, .18, skin, 0, -.58, 0, A); box(.22, .05, .24, teamM, 0, -.06, 0, A); });
+    armR.rotation.x = -1.35; armL.rotation.x = -1.2; armL.rotation.z = -.45;
+    const gun = this.gun(T, look.gun, this.gunMat(T, look.skin, teamC), teamC, false); gun.rotation.set(-Math.PI/2, 0, Math.PI); gun.position.set(0, -.62, 0); gun.scale.setScalar(.9); armR.add(gun);   // 손에 든 블래스터
+    const head = new T.Group(); head.position.y = .72; torso.add(head); const hdm = this.head(T, (FPG.item("ani", look.ani) || FPG.ANI[0]).e); head.add(hdm);
+    this.helm(T, look.helm || "basic", hdm, suitM, teamC); this.acc(T, look.acc || "none", hdm, teamC);
+    return {g, body, torso, legL, legR, armL, armR, head, teamM}; }
 };
 
 NG.defs.fp = () => {
@@ -204,7 +367,8 @@ NG.defs.fp = () => {
   function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];
     a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 120; a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
     a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.path = null; a.tg = null; a.goalZ = null; }
-  const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg"]; return {ani: L[(i*5 + team*3 + 2) % L.length].k, suit: s[(i + team*2) % 5].k, gun: lv >= 2 ? g[(i + team) % 4] : (i + team) % 3 === 2 ? "smg" : "rf", skin: "team"}; };
+  const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg", "burst", "rev"], r = (n, k) => (i*7 + team*13 + k) % n;   // 🤖 컴퓨터도 여러 모습 (강한 갑옷은 안 입어요)
+    return {ani: L[r(L.length, 3)].k, suit: s[r(6, 1)].k, gun: lv >= 2 ? g[r(6, 0)] : g[r(3, 2)], skin: "team", helm: ["basic", "beret", "cap", "none", "santa"][r(5, 4)], armor: ["vest", "light", "vest"][r(3, 5)], acc: FPG.ACC[r(FPG.ACC.length, 6)].k}; };
   function mkActor(team, i, ix, sid){ const hum = sid != null, look = hum ? (ix === myIdx ? FPG.eq(sid) : Object.assign({}, FPG.def)) : botLook(team, i), an = FPG.item("ani", look.ani) || FPG.ANI[0];
     const a = {team, i, ix, hum, bot: !hum, me: ix === myIdx && hum, sid, life: 0, look, lk: FPG.lk(look), ani: an.e, name: hum ? who(noOf_(sid)) : `🤖 ${an.n}`, pri: look.gun, w: look.gun, k: 0, d: 0, fcd: 0, onG: false, mv: 0, step: 0, think: i*3, seenT: 0, strafe: 1, strT: 0, stT: 0, lx: 0, lz: 0};
     spawnAt(a); return a; }
@@ -220,6 +384,7 @@ NG.defs.fp = () => {
     const nz = a.z + a.vz/60; if (!collide(a.x, a.y, nz, h)) a.z = nz; else if (tryStep(a.x, nz)) a.z = nz; else a.hitWall = 1;
     const ny = a.y + a.vy/60; if (!collide(a.x, ny, a.z, h)){ a.y = ny; a.onG = false; } else { if (a.vy < 0){ a.y = Math.floor(ny) + 1; a.onG = true; } a.vy = 0; }
     if (a.y < -5) spawnAt(a); }
+  const gearSpd = a => ((FPG.item("armor", a.look.armor) || {}).spd || 1)*((FPG.item("helm", a.look.helm) || {}).spd || 1);
   function setCr(a, v){ if (a.cr === v) return; if (!v && collide(a.x, a.y, a.z, HT)) return; a.cr = v; }
 
   /* ======================= 🎨 쏘기 ======================= */
@@ -233,10 +398,10 @@ NG.defs.fp = () => {
     return best; }
   const r2 = v => Math.round(v*100)/100;
   function q(e){ outbox.push([++oseq, ...e]); if (outbox.length > 80) outbox.shift(); }
-  function fire(a){
-    const W = GUN[a.w]; if (a.rl > 0 || a.fcd > 0 || !a.alive) return false;
-    if (a.ammo <= 0){ reload(a); return false; }
-    a.ammo--; a.fcd = W.cd; a.shotT = frame;
+  function fire(a, cont){
+    const W = GUN[a.w]; if (a.rl > 0 || (!cont && a.fcd > 0) || !a.alive) return false;
+    if (a.ammo <= 0){ a.bq = 0; reload(a); return false; }
+    a.ammo--; a.fcd = W.cd; a.shotT = frame; if (W.burst && !cont){ a.bq = W.burst - 1; a.bt = 4; }   // 🎯 3점사: 나머지 두 발은 조금 뒤에
     const sp = a.me ? W.sp*(scoped && W.scope ? .2 : scoped ? .6 : 1)*(a.mv > .5 ? 2 : 1)*(a.onG ? 1 : 2.5)*(a.cr ? .55 : 1) : LV[lv].acc*(W.scope ? .6 : 1)*(a.cr ? .8 : 1) + (W.pel ? W.sp*.6 : 0);
     const n = W.pel || 1, ox = a.x, oy = eyeOf(a), oz = a.z; let tr = null;
     for (let p = 0; p < n; p++){ const yaw = a.yaw + (Math.random() - .5)*2*sp, pit = a.pitch + (Math.random() - .5)*2*sp;
@@ -251,10 +416,13 @@ NG.defs.fp = () => {
     if (a.me){ recoil += W.kick; flash = 4; sfxShot(a.w); if (a.ammo === 0) setTimeout(() => reload(a), 120); }
     else if (me && Math.hypot(a.x - me.x, a.z - me.z) < 26) tone(260, 120, .05, "square", .018);
     return true; }
+  function burstTick(a){ if (a.bq > 0 && --a.bt <= 0){ a.bt = 4; a.bq--; fire(a, true); } }
   function reload(a){ if (a.rl > 0 || a.ammo === GUN[a.w].mag) return; a.rl = GUN[a.w].rl; if (a.me){ tone(500, 700, .06, "triangle", .05); tone(700, 500, .06, "triangle", .05, .5); } }
   const hitSnd = hd => tone(hd ? 1500 : 1100, hd ? 1900 : 1300, .05, "sine", .08);
   function damage(b, d, a, hd, dir){
-    if (!b.alive || b.inv > 0) return; if (b.hum && a.bot) d *= LV[lv].me; if (b.cr) d *= .9; b.hp -= d; b.hitT = 8;
+    if (!b.alive || b.inv > 0) return; if (b.hum && a.bot) d *= LV[lv].me; if (b.cr) d *= .9;
+    const gear = FPG.item(hd ? "helm" : "armor", hd ? b.look.helm : b.look.armor); if (gear && gear.red) d *= 1 - gear.red;   // ⛑️ 투구 · 🦺 갑옷
+    b.hp -= d; b.hitT = 8;
     if (party === "host" && b.hum && !b.me) EVQ.push(["d", b.ix, a.ix]);
     if (a.me){ hitT = hd ? 14 : 9; hitSnd(hd); }
     if (b.me){ dmgT = 26; dmgDir = Math.atan2(-dir[0], -dir[1]); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
@@ -268,7 +436,7 @@ NG.defs.fp = () => {
     if (b.me){ deaths++; streak = 0; scoped = false; say(`😵 ${a.ani} ${a.name}에게 탈락! 3초 뒤 다시 출동`, "#ffa8a8"); } }
   function hurt(a){ dmgT = 26; dmgDir = Math.atan2(a.x - me.x, a.z - me.z); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
   function say(t, c = "#fff", big = 0){ msgs.push({t, c, big, k: 120}); if (msgs.length > 3) msgs.shift(); msgV++; }
-  function sfxShot(w){ try { if (w === "sn"){ tone(180, 60, .22, "sawtooth", .07); tone(900, 300, .08, "square", .04); } else if (w === "sg"){ tone(150, 50, .18, "sawtooth", .08); tone(600, 200, .06, "square", .05); } else if (w === "smg"){ tone(520, 220, .035, "square", .035); } else { tone(420, 160, .05, "square", .045); tone(1600, 600, .02, "sine", .03); } } catch(e) {} }
+  function sfxShot(w){ try { if (w === "sn"){ tone(180, 60, .22, "sawtooth", .07); tone(900, 300, .08, "square", .04); } else if (w === "sg"){ tone(150, 50, .18, "sawtooth", .08); tone(600, 200, .06, "square", .05); } else if (w === "smg" || w === "mini"){ tone(w === "mini" ? 380 : 520, 220, .035, "square", .03); } else if (w === "rev" || w === "dmr"){ tone(260, 90, .12, "sawtooth", .06); tone(1200, 400, .04, "square", .04); } else { tone(420, 160, .05, "square", .045); tone(1600, 600, .02, "sine", .03); } } catch(e) {} }
 
   /* ======================= 🏳️ 점령지 ======================= */
   function zoneIn(a, z){ return a.alive && Math.hypot(a.x - z.x, a.z - z.z) < z.r && Math.abs(a.y - z.y) < 2.2; }
@@ -313,7 +481,7 @@ NG.defs.fp = () => {
       else if (a.goalZ && zoneIn(a, a.goalZ) && Math.random() < .02) a.path = null; }
     if (++a.stT >= 60){ a.stT = 0; if (Math.hypot(a.x - a.lx, a.z - a.lz) < .4 && !a.tg && !(a.goalZ && zoneIn(a, a.goalZ))){ a.path = null; a.goalZ = null; } a.lx = a.x; a.lz = a.z; }
     if (a.ammo <= 0 || (!a.tg && a.ammo < GUN[a.w].mag/3)) reload(a);
-    a.mv = Math.hypot(wx, wz)/WALKV; physics(a, wx, wz, a.hitWall && a.onG && Math.random() < .25); a.hitWall = 0; }
+    a.mv = Math.hypot(wx, wz)/WALKV; const gs = gearSpd(a)*GUN[a.w].spd; physics(a, wx*gs, wz*gs, a.hitWall && a.onG && Math.random() < .25); a.hitWall = 0; }
 
   /* ======================= 🎮 내 조작 ======================= */
   const keys = {}; let look = {dx: 0, dy: 0}, joy = null, lookP = null, fireHold = false, scoped = false, recoil = 0, flash = 0, sens = (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })(), locked = false, touchUI = false, crTog = false, showTab = false;
@@ -323,10 +491,11 @@ NG.defs.fp = () => {
     setCr(a, !!(keys.KeyC || keys.ControlLeft || crTog));
     let fx_ = 0, fz_ = 0; if (keys.KeyW || keys.ArrowUp) fz_ += 1; if (keys.KeyS || keys.ArrowDown) fz_ -= 1; if (keys.KeyA) fx_ -= 1; if (keys.KeyD) fx_ += 1;
     if (joy){ fx_ += joy.x; fz_ += -joy.y; }
-    const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd;
+    const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd*gearSpd(a);
     let wx = 0, wz = 0; if (m > .05){ const n = Math.hypot(fx_, fz_), ux = fx_/n*m, uz = fz_/n*m, s = Math.sin(a.yaw), c = Math.cos(a.yaw); wx = (s*uz - c*ux)*v; wz = (c*uz + s*ux)*v; }
     a.mv = m*(run ? 1.3 : 1); physics(a, wx, wz, keys.Space || keys.__jump); keys.__jump = false; a.hitWall = 0;
-    if (fireHold && ((!GUN[a.w].scope && !GUN[a.w].pel) || a.fcd <= 0)){ if (fire(a) && (GUN[a.w].scope || GUN[a.w].pel)) fireHold = false; } }
+    const W1 = GUN[a.w], single = W1.scope || W1.pel || W1.burst || a.w === "rev";
+    if (fireHold && (!single || a.fcd <= 0)){ if (fire(a) && single) fireHold = false; } }
   /* 🧈 (2026.12.09) 부드러운 좌우 돌기: 예전엔 게임 계산(1초 60번) 때만 시점을 돌려서 화면 그리기와 어긋날 때마다 멈칫했어요
      → 화면을 그릴 때마다 바로 돌려요 · 마우스가 가끔 크게 튀는 값은 버려요 · 손가락은 살짝 미끄러지듯 · ←→ 방향키는 점점 빨라지며 부드럽게 */
   let lastLookT = 0, turnV = 0;
@@ -437,54 +606,17 @@ NG.defs.fp = () => {
       x.beginPath(); x.arc(32, 32, 16, 0, 7); x.fill(); for (let i = 0; i < 10; i++){ const a = i/10*7 + Math.random()*.4, r = 17 + Math.random()*11; x.beginPath(); x.arc(32 + Math.cos(a)*r, 32 + Math.sin(a)*r, 2.5 + Math.random()*5, 0, 7); x.fill(); }
       return new T.CanvasTexture(c); },
     blobTex(T){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, "rgba(0,0,0,.45)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); },
-    camoTex(T, pal, seed = 3, s = 32){ const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); let sd = seed; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
-      x.fillStyle = pal[0]; x.fillRect(0, 0, s, s); for (let k = 1; k < pal.length; k++) for (let i = 0; i < 7; i++){ x.fillStyle = pal[k]; x.beginPath(); x.ellipse(r()*s, r()*s, 2 + r()*s*.18, 1.5 + r()*s*.12, r()*3, 0, 7); x.fill(); }
-      const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return t; },
-    faceTex(T, ani, col){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = col; x.fillRect(0, 0, 64, 64);
-      x.font = `48px ${EMOJI}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ani, 32, 38); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; },
-    gunMat(T, skin, team){
-      if (skin === "forest" || skin === "desert" || skin === "urban"){ const s = FPG.SUIT.find(q2 => q2.k === skin); return new T.MeshLambertMaterial({map: this.camoTex(T, s.pal, 7, 32)}); }
-      if (skin === "gold") return new T.MeshStandardMaterial({color: 0xf2c94c, metalness: .9, roughness: .3, emissive: 0x3a2a00});
-      if (skin === "neon") return new T.MeshLambertMaterial({color: 0x9b5de5, emissive: 0x5a1fa0});
-      if (skin === "rainbow"){ const c = document.createElement("canvas"); c.width = 64; c.height = 8; const x = c.getContext("2d"); ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#9775fa"].forEach((col, i) => { x.fillStyle = col; x.fillRect(i*64/6, 0, 64/6 + 1, 8); }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({map: t, emissive: 0x222222}); }
-      return new T.MeshLambertMaterial({color: new T.Color(TEAM[team].c)}); },
-    /* 🪖 네모 동물 병사 */
+    /* 🪖 네모 동물 병사 (모양은 FPC.build — 상점 미리보기와 같아요) */
     char(a){ const T = FPS3.T; let o = this.chars.get(a); if (o) return o;
-      const tc = TEAM[a.team], su = FPG.item("suit", a.look.suit), camo = su && su.pal ? this.camoTex(T, su.pal, 5 + a.ix, 32) : null;
-      const suitM = camo ? new T.MeshLambertMaterial({map: camo}) : new T.MeshLambertMaterial({color: a.team ? 0x2a4a6e : 0x6e2a2a}), vestM = new T.MeshLambertMaterial({color: su && su.k === "gold" ? 0xb8860b : 0x3c4630}),
-        teamM = new T.MeshLambertMaterial({color: tc.c3, emissive: new T.Color(tc.c3).multiplyScalar(.25)}), dark = new T.MeshLambertMaterial({color: 0x23272b}), skin = new T.MeshLambertMaterial({color: a.team ? 0xdde9f5 : 0xf5e1dd});
-      const g = new T.Group(), body = new T.Group(); g.add(body);
-      const box = (w, h, d, m, x, y, z, par = body) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
-      const legL = new T.Group(), legR = new T.Group(); legL.position.set(-.13, .8, 0); legR.position.set(.13, .8, 0); body.add(legL, legR);
-      box(.24, .62, .26, suitM, 0, -.31, 0, legL); box(.24, .62, .26, suitM, 0, -.31, 0, legR); box(.26, .2, .32, dark, 0, -.7, .03, legL); box(.26, .2, .32, dark, 0, -.7, .03, legR);
-      const torso = new T.Group(); torso.position.y = .8; body.add(torso);
-      box(.56, .66, .32, suitM, 0, .33, 0, torso); box(.6, .44, .36, vestM, 0, .4, 0, torso); box(.6, .07, .37, teamM, 0, .18, 0, torso);
-      box(.36, .44, .2, teamM, 0, .38, -.27, torso); box(.3, .16, .14, dark, 0, .64, -.27, torso);   // 🎨 물감 통 (등)
-      const armL = new T.Group(), armR = new T.Group(); armL.position.set(-.38, .62, 0); armR.position.set(.38, .62, 0); torso.add(armL, armR);
-      box(.2, .58, .22, suitM, 0, -.27, 0, armL); box(.2, .58, .22, suitM, 0, -.27, 0, armR); box(.16, .14, .18, dark, 0, -.58, 0, armL); box(.16, .14, .18, dark, 0, -.58, 0, armR);
-      box(.22, .05, .24, teamM, 0, -.06, 0, armL); box(.22, .05, .24, teamM, 0, -.06, 0, armR);
-      armR.rotation.x = -1.35; armL.rotation.x = -1.2; armL.rotation.z = -.45;
-      const gm = this.gunMat(T, a.look.skin, a.team), gun = new T.Group(); gun.position.set(0, -.58, .1); armR.add(gun);
-      const GL = a.pri === "lmg" ? .85 : a.pri === "sg" ? .62 : a.pri === "smg" ? .5 : .66; box(.1, .13, GL, gm, 0, 0, .1, gun); box(.06, .06, .2, dark, 0, .01, .1 + GL/2 + .08, gun); box(.08, .14, .1, dark, 0, -.12, .02, gun);
-      const head = new T.Group(); head.position.y = .92; torso.add(head);
-      const fm = new T.MeshLambertMaterial({map: this.faceTex(T, a.ani, a.team ? "#dde9f5" : "#f5e1dd")}); head.add(new T.Mesh(new T.BoxGeometry(.5, .5, .5), [skin, skin, skin, skin, fm, skin]));
-      const helm = su && su.k === "gold" ? new T.MeshStandardMaterial({color: 0xf2c94c, metalness: .8, roughness: .35}) : suitM;
-      box(.56, .16, .56, helm, 0, .3, -.01, head); box(.58, .06, .58, teamM, 0, .22, -.01, head); box(.46, .06, .14, helm, 0, .22, .3, head);   // 헬멧 · 팀 띠 · 챙
-      const sh = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), this.blob); sh.rotation.x = -Math.PI/2; sh.position.y = .02; g.add(sh);
-      const mark = new T.Mesh(new T.ConeGeometry(.14, .22, 4), new T.MeshBasicMaterial({color: tc.c3})); mark.rotation.x = Math.PI; mark.position.y = 2.35; g.add(mark);   // 우리 팀 ▼
-      o = {g, body, legL, legR, armL, armR, head, mark, teamM}; this.S.add(g); this.chars.set(a, o); return o; },
+      o = FPC.build(T, a.look, a.team, a.ix);
+      const sh = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), this.blob); sh.rotation.x = -Math.PI/2; sh.position.y = .02; o.g.add(sh);
+      o.mark = new T.Mesh(new T.ConeGeometry(.14, .22, 4), new T.MeshBasicMaterial({color: TEAM[a.team].c3})); o.mark.rotation.x = Math.PI; o.mark.position.y = 2.5; o.g.add(o.mark);   // 우리 팀 ▼
+      this.S.add(o.g); this.chars.set(a, o); return o; },
     unchar(a){ const o = this.chars.get(a); if (!o || !this.S) return; this.S.remove(o.g); o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); this.chars.delete(a); },
     /* 내 블래스터 (1인칭) */
-    gun(){ const T = FPS3.T; if (!T || !this.cam) return; if (this.view) this.cam.remove(this.view); const g = new T.Group(), W = me ? me.w : "rf", sk = me && me.look ? me.look.skin : "team", tm = me ? me.team : 0;
-      const gm = this.gunMat(T, sk, tm), dark = new T.MeshLambertMaterial({color: 0x2b2f33}), metal = new T.MeshStandardMaterial({color: 0x6c7178, metalness: .6, roughness: .45});
-      const bx = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
-      if (W === "sn"){ bx(.08, .1, .6, gm, 0, 0, -.12); bx(.045, .045, .5, metal, 0, .01, -.66); bx(.06, .06, .3, dark, 0, .11, -.18); bx(.08, .08, .04, metal, 0, .11, -.34); bx(.08, .16, .08, dark, 0, -.12, .02); bx(.07, .12, .22, gm, 0, -.03, .26); }
-      else if (W === "sg"){ bx(.11, .12, .5, gm, 0, 0, -.12); bx(.05, .05, .42, metal, -.03, .02, -.55); bx(.05, .05, .42, metal, .03, .02, -.55); bx(.1, .08, .2, dark, 0, -.07, -.38); bx(.08, .16, .08, dark, 0, -.13, .04); }
-      else if (W === "lmg"){ bx(.13, .14, .62, gm, 0, 0, -.16); bx(.06, .06, .36, metal, 0, .01, -.62); bx(.14, .16, .16, dark, -.02, -.12, -.12); bx(.03, .18, .03, metal, -.04, -.12, -.64); bx(.03, .18, .03, metal, .04, -.12, -.64); bx(.08, .16, .08, dark, 0, -.13, .06); }
-      else if (W === "smg"){ bx(.1, .12, .38, gm, 0, 0, -.08); bx(.05, .05, .2, metal, 0, .01, -.37); bx(.06, .22, .07, dark, 0, -.15, -.12); bx(.08, .14, .08, dark, 0, -.12, .06); }
-      else { bx(.1, .12, .52, gm, 0, 0, -.14); bx(.05, .05, .26, metal, 0, .01, -.52); bx(.06, .06, .16, dark, 0, .1, -.1); bx(.07, .16, .09, dark, 0, -.13, -.18); bx(.08, .15, .08, dark, 0, -.13, .06); }
-      bx(.08, .08, .1, new T.MeshLambertMaterial({color: TEAM[tm].c3, emissive: new T.Color(TEAM[tm].c3).multiplyScalar(.35)}), 0, .1, .05);   // 🎨 물감 통
-      const fl = new T.Mesh(new T.PlaneGeometry(.26, .26), new T.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending})); fl.position.set(0, .01, W === "sn" ? -.94 : W === "sg" ? -.8 : W === "lmg" ? -.84 : W === "smg" ? -.5 : -.68); fl.visible = false; g.add(fl); this.fl = fl;
+    gun(){ const T = FPS3.T; if (!T || !this.cam) return; if (this.view) this.cam.remove(this.view); const W = me ? me.w : "rf", sk = me && me.look ? me.look.skin : "team", tm = me ? me.team : 0, tc = TEAM[tm].c3;
+      const g = FPC.gun(T, W, FPC.gunMat(T, sk, tc), tc, true);
+      const fl = new T.Mesh(new T.PlaneGeometry(.26, .26), new T.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending})); fl.position.set(0, .01, g.userData.mz); fl.visible = false; g.add(fl); this.fl = fl;
       g.scale.setScalar(.46); g.position.set(.22, -.2, -.5); this.view = g; this.cam.add(g); },
     tracer(a, ex, ey, ez, thin){ if (!this.ok) return; const T = FPS3.T;
       let sx = a.x, sy = eyeOf(a) - .12, sz = a.z; if (a.me && this.view){ const v = new T.Vector3(.22, -.18, -.85); this.cam.localToWorld(v); sx = v.x; sy = v.y; sz = v.z; }
@@ -665,7 +797,7 @@ NG.defs.fp = () => {
     if (msgs.length){ msgs.forEach(m => m.k--); const n = msgs.length; msgs = msgs.filter(m => m.k > 0); if (n !== msgs.length) msgV++; } }
   function guestStep(){
     frame++; if (state === "end"){ if (++endT > 400) finish(); return; }
-    for (const a of A){ if (a.me){ if (a.fcd > 0) a.fcd--; if (a.rl > 0 && --a.rl === 0) a.ammo = GUN[a.w].mag; if (a.alive) meStep(); else if (a.respT > 0) a.respT--; }
+    for (const a of A){ if (a.me){ burstTick(a); if (a.fcd > 0) a.fcd--; if (a.rl > 0 && --a.rl === 0) a.ammo = GUN[a.w].mag; if (a.alive) meStep(); else if (a.respT > 0) a.respT--; }
       else if (a.nx != null && a.alive){ const dx = a.nx - a.x, dz = a.nz - a.z; if (Math.hypot(dx, dz) > 4){ a.x = a.nx; a.z = a.nz; a.y = a.ny; } else { a.x += dx*.3; a.y += (a.ny - a.y)*.3; a.z += dz*.3; }
         let dy = a.nyaw - a.yaw; while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2; a.yaw += dy*.35; }
       if (a.inv > 0) a.inv--; if (a.hitT > 0) a.hitT--; a.step += a.mv*.26; }
@@ -682,7 +814,7 @@ NG.defs.fp = () => {
     for (const a of A){ if (a.fcd > 0) a.fcd--; if (a.inv > 0) a.inv--; if (a.hitT > 0) a.hitT--;
       if (a.rl > 0 && --a.rl === 0) a.ammo = GUN[a.w].mag;
       if (!a.alive){ if (--a.respT <= 0){ spawnAt(a); if (a.me) say("💪 다시 출동!", "#69db7c"); } continue; }
-      if (a.me) meStep(); else if (a.bot) botStep(a); a.step += a.mv*.26; }
+      burstTick(a); if (a.me) meStep(); else if (a.bot) botStep(a); a.step += a.mv*.26; }
     zonesStep();
     if (sc[0] >= goal || sc[1] >= goal) endGame();
     tickCommon(); }
@@ -701,7 +833,7 @@ NG.defs.fp = () => {
     const W = GUN[me.w], tsec = Math.max(0, Math.ceil(tLeft/60));
     const zb = mode === "dom" ? `<div class="fp-zs">${ZN.map(z => { const fight = z.cnt && z.cnt[0] && z.cnt[1], c = z.cap >= 0 ? "#ff4d4f" : "#339af0", bg = z.own >= 0 ? (z.own ? "#1d4f80" : "#7a1f22") : "#20262d"; return `<div class="fp-z${fight ? " fight" : ""}" style="--c:${c};--p:${Math.abs(Math.round(z.cap))};--bg:${bg}"><span>${z.n}</span></div>`; }).join("")}</div>` : `<div style="font-size:15px;opacity:.85;text-align:center">⚔️ 데스매치</div>`;
     setH("top", el.top, `<div class="fp-tm r"><b>${sc[0]}</b><div class="bar"><i style="width:${Math.min(100, sc[0]/goal*100)}%"></i></div></div><div>${zb}<div class="fp-clk">⏱ ${Math.floor(tsec/60)}:${String(tsec % 60).padStart(2, "0")} · 목표 ${goal}</div></div><div class="fp-tm b"><b>${sc[1]}</b><div class="bar"><i style="width:${Math.min(100, sc[1]/goal*100)}%"></i></div></div>`);
-    setH("hp", el.hp, `<div class="nm">${me.ani} ${esc(me.name)} · ${TEAM[me.team].e} ${TEAM[me.team].n}</div><b>${Math.ceil(me.hp)}</b> <small>/ 100</small><div class="bar"><i style="width:${me.hp}%;${me.hp < 35 ? "background:linear-gradient(90deg,#ff6b6b,#ffa8a8)" : ""}"></i></div>${me.cr ? `<div class="st">🧎 앉아 있어요 · 덜 맞고 더 정확해요</div>` : ""}`);
+    setH("hp", el.hp, `<div class="nm">${me.ani} ${esc(me.name)} · ${TEAM[me.team].e} ${TEAM[me.team].n}</div><b>${Math.ceil(me.hp)}</b> <small>/ 100</small><div class="bar"><i style="width:${me.hp}%;${me.hp < 35 ? "background:linear-gradient(90deg,#ff6b6b,#ffa8a8)" : ""}"></i></div><div class="st" style="color:#ced4da">${(() => { const h = FPG.item("helm", me.look.helm), ar = FPG.item("armor", me.look.armor); return `${h ? h.e + " " + h.n : ""}${ar && ar.k !== "vest" ? " · " + ar.e + " " + ar.n : ""}`; })()}</div>${me.cr ? `<div class="st">🧎 앉아 있어요 · 덜 맞고 더 정확해요</div>` : ""}`);
     setH("am", el.am, `<b>${me.rl > 0 ? "🔄" : me.ammo}</b> <small>/ ${W.mag}</small><div class="wn">${W.e} ${W.n}${me.rl > 0 ? " · 물감 채우는 중" : ""}</div><div class="sl"><span class="${me.w !== "sn" ? "on" : ""}">1 ${GUN[me.pri].e}</span><span class="${me.w === "sn" ? "on" : ""}">2 🔭</span></div>`);
     if (H_.fv !== msgV){ H_.fv = msgV;
       el.feed.innerHTML = feed.map(f => `<div class="${f.a.me || f.b.me ? "me" : ""}"><span style="color:${TEAM[f.a.team].c}">${f.a.ani} ${esc(f.a.name)}</span> ${f.hd ? "🎯" : GUN[f.w] ? GUN[f.w].e : "🎨"} <span style="color:${TEAM[f.b.team].c}">${f.b.ani} ${esc(f.b.name)}</span></div>`).join("");
@@ -791,7 +923,21 @@ const FPM = {
 .fpm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
 .fpm-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font:13px "Gowun Dodum",sans-serif;text-align:center}
 .fpm-it .ic{font-size:28px;line-height:1.1}.fpm-it b{font:14px "Jua",sans-serif}.fpm-it small{opacity:.8;font-size:11px}.fpm-it.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}.fpm-it .pr{color:#ffd43b;font:13px "Jua",sans-serif}
-.fpm-pv{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.2);margin-bottom:6px;font:15px "Jua",sans-serif}.fpm-pv .ic{font-size:36px}`; document.head.appendChild(s); },
+.fpm-top{display:flex;gap:10px;align-items:stretch;margin-bottom:8px}.fpm-pv3{width:170px;height:210px;flex:none;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4f6f96,#1d2533);display:grid;place-items:center;font-size:13px}
+.fpm-pv3 canvas{width:170px!important;height:210px!important;display:block}.fpm-me{flex:1;font:14px "Jua",sans-serif;line-height:1.6;min-width:0}.fpm-me .fpm-coin{text-align:left;margin:0 0 4px;font-size:16px}
+.fpm-cats{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.fpm-cats button{font:14px "Jua",sans-serif;padding:5px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-cats button.on{border-color:#ffd43b;background:rgba(255,212,59,.18)}`; document.head.appendChild(s); },
+  /* 🧍 3D 미리보기 (상점) — 빙글빙글 돌아요 */
+  pv: null,
+  preview(look){ const box = $("#fpmPv"); if (!box) return; this.pvL = look;
+    if (FPS3.st !== 2){ FPS3.load(() => { if (this.tab === "shop") this.preview(this.pvL); }); if (FPS3.st === -1) box.innerHTML = "<span>3D를 그릴 수 없는 기기예요</span>"; return; }
+    const T = FPS3.T; if (!this.pv){ const R = new T.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(170, 210, false); R.outputColorSpace = T.SRGBColorSpace;
+      const S = new T.Scene(); S.add(new T.HemisphereLight(0xdfefff, 0x4a3a2a, 1.3)); const l = new T.DirectionalLight(0xfff1d6, 1.6); l.position.set(2, 4, 3); S.add(l);
+      const cam = new T.PerspectiveCamera(32, 170/210, .1, 50); cam.position.set(0, 1.3, 5.2); cam.lookAt(0, 1.08, 0); this.pv = {R, S, cam, ch: null, k: ""}; }
+    const P = this.pv; box.innerHTML = ""; box.appendChild(P.R.domElement); this.pvLook(look);
+    if (!P.loop){ const loop = () => { const md = $("#mdWb"); if (this.tab !== "shop" || !md || md.hidden || !document.body.contains(P.R.domElement)){ P.loop = 0; return; } P.loop = requestAnimationFrame(loop); if (P.ch) P.ch.g.rotation.y += .012; P.R.render(P.S, P.cam); }; P.loop = requestAnimationFrame(loop); } },
+  pvLook(look){ const P = this.pv; if (!P) return; const k = FPG.lk(look); if (P.k === k) return; P.k = k; const ry = P.ch ? P.ch.g.rotation.y : .5;
+    if (P.ch){ P.S.remove(P.ch.g); P.ch.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+    P.ch = FPC.build(FPS3.T, look, 0, 3); P.ch.g.rotation.y = ry; P.ch.armL.rotation.x = -1.2; P.S.add(P.ch.g); },
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`;
@@ -812,15 +958,21 @@ const FPM = {
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
       $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap()}); };
     } else {
-      const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), an = FPG.item("ani", eq.ani), su = FPG.item("suit", eq.suit), gu = FPG.item("gun", eq.gun), sk = FPG.item("skin", eq.skin);
-      const grid = (cat, L, sub) => `<div class="fpm-sec">${sub}</div><div class="fpm-g">${L.map(it => { const own = FPG.owns(sid, cat, it.k), on = eq[cat] === it.k;
-        return `<button class="fpm-it${on ? " on" : ""}" data-c="${cat}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
-      body.innerHTML = tabs + `<div class="fpm-coin">🪙 내 코인 <b>${coins.toLocaleString()}</b></div>
-        <div class="fpm-pv"><span class="ic">${an.e}</span><div>${su.e} ${su.n} · ${gu.e} ${gu.n} · ${sk.e} ${sk.n}<br><small style="opacity:.75">친구 화면에도 이 모습으로 보여요 (헬멧·조끼 띠는 늘 우리 팀 색)</small></div></div>
-        ${grid("gun", FPG.GUN, "🔫 블래스터 (1번 무기 · 2번은 늘 🔭 저격총)")}${grid("ani", FPG.ANI, "🐾 동물 얼굴")}${grid("suit", FPG.SUIT, "🪖 전투복")}${grid("skin", FPG.SKIN, "🎨 블래스터 무늬")}`;
-      body.querySelectorAll(".fpm-it").forEach(b => b.onclick = async () => { const c = b.dataset.c, k = b.dataset.k, it = FPG.item(c, k);
-        try { if (FPG.owns(sid, c, k)) await FPG.wear(sid, c, k); else { if (!confirm(`${it.e} ${it.n}을(를) 🪙 ${it.c.toLocaleString()} 코인에 살까요?`)) return; await FPG.buy(sid, c, k); toast(`🎉 ${it.e} ${it.n}! 바로 입었어요`); try { SFX.gold(); } catch(e) {} } this.render(); }
-        catch(e){ toast(e.message || "살 수 없어요"); } });
+      const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), cat = this.cat || "gun", L = FPG[FPG.cats[cat]];
+      const cats = Object.keys(FPG.cats).map(c => `<button data-cat="${c}" class="${c === cat ? "on" : ""}">${FPG.catN[c]}</button>`).join("");
+      body.innerHTML = tabs + `<div class="fpm-top"><div class="fpm-pv3" id="fpmPv"><span>🧱 병사를 불러오는 중…</span></div><div class="fpm-me"><div class="fpm-coin">🪙 내 코인 <b>${coins.toLocaleString()}</b></div>
+          ${FPG.ORD.map(c => { const it = FPG.item(c, eq[c]); return it ? `<div>${FPG.catN[c].split(" ")[0]} ${it.e} ${it.n}</div>` : ""; }).join("")}
+          <small style="opacity:.75">친구 화면에도 이 모습 그대로! 팀 띠·▼ 표시는 늘 우리 팀 색이에요</small></div></div>
+        <div class="fpm-cats">${cats}</div>
+        <div class="fpm-g">${L.map(it => { const own = FPG.owns(sid, cat, it.k), on = eq[cat] === it.k;
+          return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
+      body.querySelectorAll(".fpm-cats button").forEach(b => b.onclick = () => { this.cat = b.dataset.cat; this.render(); });
+      body.querySelectorAll(".fpm-it").forEach(b => { const k = b.dataset.k, it = FPG.item(cat, k);
+        b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[cat]: k}));   // 마우스를 올리면 미리 입어 봐요
+        b.onmouseleave = () => this.pvLook(eq);
+        b.onclick = async () => { try { if (FPG.owns(sid, cat, k)) await FPG.wear(sid, cat, k); else { if (!confirm(`${it.e} ${it.n}을(를) 🪙 ${it.c.toLocaleString()} 코인에 살까요?`)) return; await FPG.buy(sid, cat, k); toast(`🎉 ${it.e} ${it.n}! 바로 입었어요`); try { SFX.gold(); } catch(e) {} } this.render(); }
+          catch(e){ toast(e.message || "살 수 없어요"); } }; });
+      this.preview(eq);
     }
     body.querySelectorAll(".fpm-tabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); }); }
 };
