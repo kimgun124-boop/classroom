@@ -1292,7 +1292,8 @@ NG.defs.rd = () => {
   function decE(v){ if (Array.isArray(v)) return v; if (!v) return []; let pid = 0;
     return v.split(";").map(r => { const a = r.split(",").map(Number); while (a.length < 9) a.push(0); a[0] += pid; pid = a[0]; return a; }); }
   function apply(d){
-    if (d.grid){ if (!Z) return; d.grid.z.forEach((arr, z) => arr.forEach((v, i) => { const q = Z[z].s[i]; if (v < 0){ q.k = null; q.n = 0; } else { const k = RD_K[v >> 2], n = v & 3; if (q.k !== k || q.n !== n) q.hit = 10; q.k = k; q.n = n; } })); gv = d.grid.gv; return; }
+    if (d.grid){ if (!Z) return; d.grid.z.forEach((arr, z) => arr.forEach((v, i) => { const q = Z[z].s[i]; if (v < 0){ q.k = null; q.n = 0; } else { const k = RD_K[v >> 2], n = v & 3; if (q.k !== k || q.n !== n) q.hit = 10; q.k = k; q.n = n; } })); gv = d.grid.gv;
+      pendMv.forEach(m => mvLocal(m.z, m)); return; }   // ⚡ 방장이 아직 못 받은 내 옮기기는 다시 얹어요
     if (d.ev){ d.ev.forEach(e => { const k = e[0];
       if (k === "s"){ if (e[2] < 0 || isMine(e[2])) playS(e[1]); }
       else if (k === "b") banner = {t: e[1], s: e[2], k: e[3], c: e[4] || undefined};
@@ -1310,21 +1311,37 @@ NG.defs.rd = () => {
     s.P.forEach((a, z) => { const p = Z[z]; if (!p) return; p.gold = a[0]; p.gems = a[1]; p.up = [a[2], a[3], a[4], a[12] || 0]; p.sum = a[5];
       if (a[7] != null){ p.rel = {}; String(a[7]).split(",").filter(Boolean).forEach(x => { const [k, v] = x.split(":"); p.rel[k] = +v; }); p.it = String(a[8] || "").split(",").filter(Boolean); p.pick = a[9] ? String(a[9]).split(",") : null; p.clv = a[10] || 0; p.fev = a[11] || 0; } p.rrn = a[13] || 0;
       if (a[16] != null){ const ks = String(a[16]).split(","), od = a[18]; p.tr = ks.map((k, i) => RD_A[k] ? {k, t: i === od ? -1 : i} : null); p.trT = a[17] || 0; }
-      if (a[19] != null){ p.cbq = {}; String(a[19]).split(",").filter(Boolean).forEach(x => { const [k, v] = x.split(":"); p.cbq[k] = +v; }); }   /* 📥 대기 줄 (od = 곧 떠날 동물) */ if (z === myIdx){ const ack = a[6]; if (aseq < ack){ outbox.forEach((o, j) => { o[0] = ack + 1 + j; }); aseq = ack + outbox.length; } outbox = outbox.filter(o => o[0] > ack); } });   /* 🔁 다시 들어오면 행동 번호를 방장이 받은 다음부터 이어요 (예전엔 첫 행동들이 무시됐어요) */
+      if (a[19] != null){ p.cbq = {}; String(a[19]).split(",").filter(Boolean).forEach(x => { const [k, v] = x.split(":"); p.cbq[k] = +v; }); }   /* 📥 대기 줄 (od = 곧 떠날 동물) */ if (z === myIdx){ const ack = a[6]; if (aseq < ack){ outbox.forEach((o, j) => { o[0] = ack + 1 + j; }); aseq = ack + outbox.length; } outbox = outbox.filter(o => o[0] > ack); pendMv = pendMv.filter(m => m.sq > ack); } });   /* 🔁 다시 들어오면 행동 번호를 방장이 받은 다음부터 이어요 (예전엔 첫 행동들이 무시됐어요) */
     const old = new Map(E.map(e => [e.id, e]));
     E = decE(s.E).map(a => { const o = old.get(a[0]), d0 = a[2]/100, kind = a[1];
       const e = o || {id: a[0], kind, l: a[5] || 0, d: d0, tr: d0, spd: KSPD(kind), f: a[0]*7, x: 0, y: 0};
-      if (o){ let dd = d0 - o.d; if (Math.abs(dd) > 2) o.d = d0; else o.d += dd*.5; } e.hpR = a[3]/100; e.sl = a[4] & 1; e.stn = a[4] & 2; e.bn = a[4] & 4; e.cm = a[4] & 8; e.ex = a[4] & 16; e.mkG = (a[4] >> 5) & 31; e.brG = a[4] & 1024; e.el = a[4] & 2048 ? 1 : 0; e.tt = a[6] || 0; e.sh = a[7] || 0; e.bsG = a[8] || 0; return e; });
+      /* 🧈 (2026.12.09 손님 렉) 예전엔 화면 정보가 올 때마다 몬스터를 차이의 절반만큼 '툭' 옮겨서 움찔거렸어요(느린 와이파이일수록 심함).
+         이제 ① 방장 화면에서 실제로 움직인 빠르기를 재서 그 빠르기로 걷게 하고 ② 남은 차이는 몇 장면에 걸쳐 살살 메워요 */
+      if (o){ const dd = d0 - o.d;
+        if (o.sF != null && frame > o.sF){ const vo = (d0 - o.sD)/(frame - o.sF); if (vo >= 0 && vo < .5) o.vG = o.vG == null ? vo : o.vG*.6 + vo*.4; }
+        o.sD = d0; o.sF = frame;
+        if (Math.abs(dd) > 2){ o.d = d0; o.err = 0; } else o.err = dd; }
+      else { e.sD = d0; e.sF = frame; e.err = 0; }
+      e.hpR = a[3]/100; e.sl = a[4] & 1; e.stn = a[4] & 2; e.bn = a[4] & 4; e.cm = a[4] & 8; e.ex = a[4] & 16; e.mkG = (a[4] >> 5) & 31; e.brG = a[4] & 1024; e.el = a[4] & 2048 ? 1 : 0; e.tt = a[6] || 0; e.sh = a[7] || 0; e.bsG = a[8] || 0; return e; });
     if (s.gv !== gv) PARTY.needGrid();
   }
   function guestStep(){
     frame++;
-    for (const e of E){ if (!e.stn){ const b = e.bsG ? bsv(e) : null, v = e.spd*(e.sl ? .6 : 1)*speed*(b ? (b.st === 1 ? 0 : b.st === 2 && b.pk === "dash" ? 4.5 : b.ph >= 3 ? 1.35 : b.ph === 2 ? 1.18 : 1) : 1); e.d += v; e.tr = (e.tr || 0) + v; } const pp = posAt(e.d, e.l); e.x = pp[0]; e.y = pp[1]; e.f++; }
+    for (const e of E){ if (!e.stn){ const b = e.bsG ? bsv(e) : null, v0 = e.spd*(e.sl ? .6 : 1)*speed*(b ? (b.st === 1 ? 0 : b.st === 2 && b.pk === "dash" ? 4.5 : b.ph >= 3 ? 1.35 : b.ph === 2 ? 1.18 : 1) : 1);
+        const v = !b && e.vG != null ? e.vG : v0; e.d += v; e.tr = (e.tr || 0) + v; }   // 🧈 방장 화면에서 잰 빠르기로 (보스는 기술마다 빠르기가 바뀌어서 예전처럼)
+      if (e.err){ const c = e.err*.14; e.d += c; e.tr = (e.tr || 0) + c; e.err -= c; if (Math.abs(e.err) < .002) e.err = 0; }   // 🧈 남은 차이는 살살
+      const pp = posAt(e.d, e.l); e.x = pp[0]; e.y = pp[1]; e.f++; }
     if (state === "play") Z.forEach(p => { if (p.trT > 1) p.trT = Math.max(1, p.trT - speed); for (const q of p.s) if (q.stn > 0) q.stn = Math.max(0, q.stn - speed); });
     attack(true); emStep();
     if (outbox.length && frame % 6 === 0) PARTY.sendIn({sd: seed, a: outbox}, true);
   }
-  function act(z, a){ if (SPEC) return; if (party === "guest"){ outbox.push([++aseq, ...a]); if (frame % 6 !== 0) PARTY.sendIn({sd: seed, a: outbox}, true); if (a[0] === "tk"){ playS("sum"); const p = Z[z], j = a[1]; if (p.tr && p.tr[j] && p.tr[j].k === a[2]) p.tr[j] = null; } return; } doAct(z, a); }   // 친구 기기: 누른 카드는 바로 지워 보여요
+  /* ⚡ (2026.12.09 손님 렉) 동물 옮기기는 내 기기에서 바로 보여 줘요 — 방장에게 갔다 오는 동안 기다리지 않게.
+     방장 판(grid)이 늦게 와도, 아직 방장이 받지 못한 내 옮기기는 다시 얹어요 (이미 옮겨진 판이면 건너뛰어 두 번 바뀌지 않게) */
+  let pendMv = [];
+  const slotSig = q => q && q.k ? q.k + "/" + q.n : "";
+  function mvLocal(z, m){ const S = Z[z] && Z[z].s; if (!S || !S[m.i] || !S[m.j]) return; if (slotSig(S[m.i]) !== m.a || slotSig(S[m.j]) !== m.b) return; const t = S[m.i]; S[m.i] = S[m.j]; S[m.j] = t; }
+  function act(z, a){ if (SPEC) return; if (party === "guest"){ outbox.push([++aseq, ...a]);
+    if (a[0] === "mov" && Z[z]){ const S = Z[z].s, i = a[1], j = a[2]; if (i !== j && S[i] && S[j]){ const m = {sq: aseq, z, i, j, a: slotSig(S[i]), b: slotSig(S[j])}; mvLocal(z, m); pendMv.push(m); if (pendMv.length > 20) pendMv.shift(); } } if (frame % 6 !== 0) PARTY.sendIn({sd: seed, a: outbox}, true); if (a[0] === "tk"){ playS("sum"); const p = Z[z], j = a[1]; if (p.tr && p.tr[j] && p.tr[j].k === a[2]) p.tr[j] = null; } return; } doAct(z, a); }   // 친구 기기: 누른 카드는 바로 지워 보여요
 
   /* ---------- 💬 이모티콘 · 말풍선 (같이 할 때: 빈 땅을 누르면 골라서 그 자리에 붙여요 → 친구 화면에도 떠요) ---------- */
   let EM = [], emPick = null;   // emPick: {x, y} 붙일 자리 (판 칸 단위)
