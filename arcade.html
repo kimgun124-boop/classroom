@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="49d2f33b43">
+<meta name="arc-build" content="ab1563aa56">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "49d2f33b43", K = "arcade.reloaded";
+  var B = "ab1563aa56", K = "arcade.reloaded";
   window.ARC_BUILD = B;   // 게임이 새 버전인지 확인할 때 써요
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
@@ -26799,6 +26799,36 @@ const FPG = {
   SKIN: [{k: "team", e: "🔴", n: "우리 팀 색", c: 0}, {k: "forest", e: "🌲", n: "숲 무늬", c: 600}, {k: "desert", e: "🏜️", n: "사막 무늬", c: 600}, {k: "urban", e: "🏙️", n: "도시 무늬", c: 600},
          {k: "neon", e: "💜", n: "네온", c: 1500}, {k: "rainbow", e: "🌈", n: "무지개", c: 2500}, {k: "gold", e: "👑", n: "황금", c: 3500}],
   def: {ani: "tiger", suit: "std", gun: "rf", skin: "team", helm: "basic", armor: "vest", acc: "none"},
+  /* 🐾 동물 특성 (2026.12.09) — 동물마다 이동·반동·정확도·재장전·점프가 조금씩 달라요.
+     ⚖️ 일부러 '조금만' 달라요: 가장 센 차이도 한 자릿수 % 수준 → 승부는 결국 조준·움직임·팀워크(아이들 실력)로 나요.
+     값: spd 이동(클수록 빠름) · kick 반동(작을수록 덜 튐) · sp 퍼짐(작을수록 정확) · rl 재장전 시간(작을수록 빠름) · jmp 점프(클수록 높이)
+     up: 키울수록(레벨) 좋아지는 능력 — 레벨 1당 0.5%, 레벨 10에서 최대 4.5% (능력이 여럿이면 나눠서) */
+  TRAIT: {
+    bal:    {e: "⚖️", n: "균형형",   d: "모든 능력이 고르게 좋아요",              spd: 1,    kick: 1,   sp: 1,    rl: 1,    jmp: 1,    up: ["spd", "kick", "sp", "rl"]},
+    fast:   {e: "💨", n: "날쌘돌이", d: "빨리 달려요 · 대신 반동이 조금 커요",      spd: 1.05, kick: 1.1, sp: 1,    rl: 1,    jmp: 1.03, up: ["spd"]},
+    heavy:  {e: "🪨", n: "묵직이",   d: "반동이 아주 작아요 · 대신 조금 느려요",    spd: .95,  kick: .82, sp: .97,  rl: 1,    jmp: .96,  up: ["kick"]},
+    sniper: {e: "🎯", n: "명사수",   d: "총알이 덜 퍼져요 · 대신 재장전이 조금 느려요", spd: .98, kick: 1, sp: .88,  rl: 1.08, jmp: 1,    up: ["sp"]},
+    hands:  {e: "🔄", n: "손재주꾼", d: "재장전이 빨라요 · 대신 반동이 조금 커요",  spd: 1,    kick: 1.06, sp: 1,   rl: .87,  jmp: 1,    up: ["rl"]},
+    jump:   {e: "🦘", n: "점프왕",   d: "높이 뛰어요 · 대신 총알이 조금 퍼져요",    spd: 1.02, kick: 1,   sp: 1.05, rl: 1,    jmp: 1.06, up: ["jmp", "spd"]},
+    legend: {e: "👑", n: "전설",     d: "모든 능력이 아주 조금씩 좋아요",           spd: 1.02, kick: .96, sp: .97,  rl: .97,  jmp: 1.02, up: ["spd", "kick", "sp", "rl"]}},
+  TOF: {tiger: "bal", dog: "bal", cat: "bal", penguin: "bal", pig: "bal", chick: "bal", sheep: "bal",
+        mouse: "fast", fox: "fast", deer: "fast", zebra: "fast", wolf: "fast",
+        bear: "heavy", cow: "heavy", elephant: "heavy", rhino: "heavy", croc: "heavy", trex: "heavy",
+        owl: "sniper", giraffe: "sniper", koala: "sniper", panda: "sniper",
+        monkey: "hands", raccoon: "hands", hedgehog: "hands", shark: "hands",
+        frog: "jump", rabbit: "jump", unicorn: "jump", lion: "legend", dragon: "legend"},
+  trait(ani){ return this.TRAIT[this.TOF[ani] || "bal"]; },
+  /* 📈 동물 키우기: 그 동물로 싸울수록 경험치가 쌓여 레벨이 올라요 (지갑 fp.ax[동물]) */
+  LVXP: [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+  xpOf(sid, ani){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}, s = (f.ax || {})[ani] || 0;
+    let b = 0; try { b = +JSON.parse(localStorage.getItem("fp.ax." + sid) || "{}")[ani] || 0; } catch(e) {} return Math.max(s, b); },
+  lvOf(sid, ani){ const x = this.xpOf(sid, ani); let l = 1; this.LVXP.forEach((t, i) => { if (x >= t) l = i + 1; }); return Math.min(10, l); },
+  stats(ani, lv = 1){ const t = this.trait(ani), g = (Math.max(1, Math.min(10, lv)) - 1)*.005, o = {};
+    ["spd", "kick", "sp", "rl", "jmp"].forEach(k => { const good = t.up.includes(k) ? g/(t.up.length > 2 ? 2 : 1) : 0;
+      o[k] = k === "spd" || k === "jmp" ? t[k]*(1 + good) : t[k]*(1 - good); }); o.jmp = Math.min(1.1, o.jmp); o.lv = lv; return o; },   // 점프는 두 칸 벽을 넘지 못하게 조금만
+  async addXp(sid, ani, n){ if (!sid || !n) return; const nx = this.xpOf(sid, ani) + n;
+    try { const b = JSON.parse(localStorage.getItem("fp.ax." + sid) || "{}"); b[ani] = nx; localStorage.setItem("fp.ax." + sid, JSON.stringify(b)); } catch(e) {}
+    try { await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.ax = f.ax || {}; f.ax[ani] = Math.max(f.ax[ani] || 0, nx); w.fp = f; return w; }); } catch(e) {} },
   cats: {gun: "GUN", ani: "ANI", helm: "HELM", armor: "ARMOR", acc: "ACC", suit: "SUIT", skin: "SKIN"},
   catN: {gun: "🔫 무기", ani: "🐾 동물", helm: "⛑️ 투구", armor: "🦺 갑옷", acc: "🕶️ 장식", suit: "🪖 전투복", skin: "🎨 무늬"},
   ORD: ["ani", "suit", "gun", "skin", "helm", "armor", "acc"],
@@ -27073,7 +27103,103 @@ NG.defs.fp = () => {
     car(quad, 35, 4, B.RUST); car(quad, 24, 7, B.CONT); car(quad, 27, 27, B.RUST);
     quad(37, 37, 1, 2, 12, 12, B.METAL); quad(37, 40, 3, 3, 11, 12, B.METAL); quad(28, 28, 1, 3, 12, 12, B.METAL); quad(33, 33, 1, 1, 9, 10, B.CRATE);
     [[28, 23], [28, 34], [8, 9], [8, 48]].forEach(([x, z]) => tree(x, z, 3)); }
-  function buildMap(){ (MAPS[mapI] || MAPS[0]).build(); }
+
+  /* ======================= 🪜 사다리 (2026.12.09) =======================
+     사다리 칸(빈칸) 옆에 벽이 있어요. 사다리 칸 안에서 벽 쪽으로 가면 올라가고, 반대로 가거나 앉으면 내려가고, 가만히 있으면 매달려요.
+     꼭대기에 닿으면 저절로 벽 위로 올라서요. 🤖도 길찾기에서 사다리를 써요(꼭대기가 꽉 찬 블록일 때). */
+  const LAD = [], LADM = new Map(), CLIMB = 3.4;
+  function lad(m, x, z, top, dx, dz){ const add = (x_, z_, dx_, dz_) => LAD.push({x: x_, z: z_, top, dx: dx_, dz: dz_, y0: 1});
+    add(x, z, dx, dz); if (m === "b" || m === "q") add(mx(x), z, -dx, dz); if (m === "q"){ add(x, mz(z), dx, -dz); add(mx(x), mz(z), -dx, -dz); } }
+  function ladFix(){ LADM.clear(); for (const L of LAD){ let y = L.top - 1; while (y > 0 && !solid(L.x, y, L.z)) y--; L.y0 = y + 1; LADM.set(L.z*SX + L.x, L); } }
+  const ladAt = a => { const L = LADM.get(Math.floor(a.z)*SX + Math.floor(a.x)); return L && a.y >= L.y0 - .1 && a.y < L.top + .05 ? L : null; };
+  /* 높이를 정할 수 있는 도우미 */
+  function hut(f, x0, x1, z0, z1, y, wall, roof){ f(x0, x1, y, y + 2, z0, z1, wall); f(x0 + 1, x1 - 1, y, y + 1, z0 + 1, z1 - 1, B.AIR); f(x0 + 1, x0 + 2, y, y + 1, z1, z1, B.AIR); f(x1, x1, y + 1, y + 1, z0 + 1, z1 - 1, B.AIR); if (roof) f(x0, x1, y + 3, y + 3, z0, z1, roof); }
+  function treeY(x, z, y, h = 3, leaf = B.LEAF){ both(x, x, y, y + h - 1, z, z, B.LOG); both(x - 1, x + 1, y + h, y + h + 1, z - 1, z + 1, leaf); both(x, x, y + h + 2, y + h + 2, z, z, leaf); }
+  /* ---------- 🏭 공장 지대 ---------- */
+  function buildFactory(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.CONC); fill(0, SX - 1, 0, 0, 27, 30, B.ROAD); lane(17, 4, 13, B.ROAD);
+    border(B.BRICK, B.HAZ); base(B.CONC, B.METAL, B.BARREL);
+    mesa(36, 47, 24, 33, B.METAL, B.HAZ); fill(38, 45, 3, 3, 26, 31, B.RUST); lad("q", 35, 25, 3, 1, 0);   // 🔥 가운데 용광로 2단
+    quad(22, 24, 1, 5, 8, 10, B.METAL); lad("q", 25, 9, 6, -1, 0);                                             // 🛢️ 높은 탱크 (사다리로만)
+    house2(quad, 27, 33, 15, 21, B.BRICK, B.PLANK);                                                            // 🏭 2층 창고
+    quad(34, 38, 1, 2, 2, 3, B.CONT); quad(35, 37, 3, 4, 2, 3, B.RUST); lad("q", 36, 4, 5, 0, -1);             // 📦 컨테이너 2단
+    quad(29, 30, 1, 1, 10, 11, B.CRATE); quad(30, 30, 2, 2, 10, 10, B.CRATE); quad(19, 20, 1, 2, 24, 25, B.BARREL); both(26, 26, 1, 1, 26, 31, B.HAZ);
+    quad(18, 18, 1, 1, 15, 16, B.BARREL); quad(35, 35, 1, 1, 12, 12, B.CRATE); }
+  /* ---------- ⚓ 항구 ---------- */
+  function buildPort(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.CONC); fill(0, SX - 1, 0, 0, 26, 31, B.PLANK); lane(17, 4, 13, B.ROAD);
+    border(B.METAL, B.HAZ); base(B.CONC, B.CONT, B.BARREL);
+    mesa(38, 45, 25, 32, B.CONT, null); fill(40, 43, 3, 3, 27, 30, B.RUST);                                    // 📦 가운데 컨테이너 산
+    quad(20, 23, 1, 2, 6, 7, B.CONT); quad(20, 23, 3, 4, 6, 7, B.RUST); lad("q", 21, 8, 5, 0, -1);
+    quad(26, 27, 1, 2, 14, 19, B.RUST); lad("q", 28, 16, 3, -1, 0);
+    quad(30, 34, 1, 2, 19, 20, B.CONT); quad(31, 33, 3, 4, 19, 20, B.CONT); lad("q", 32, 21, 5, 0, -1);
+    tower(quad, 24, 22, B.METAL, B.METAL);                                                                      // 🏗️ 크레인 망루
+    quad(35, 35, 1, 1, 10, 10, B.BARREL); quad(18, 18, 1, 1, 15, 16, B.BARREL); quad(33, 34, 1, 1, 5, 5, B.CRATE); quad(29, 29, 1, 1, 10, 11, B.CRATE); }
+  /* ---------- 🏰 성채 ---------- */
+  function buildCastle(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); fill(0, SX - 1, 0, 0, 27, 30, B.DIRT); lane(16, 6, 10, B.DIRT);
+    border(B.BRICK, B.BRICK); base(B.PLANK, B.BRICK, B.CRATE);
+    fill(28, mx(28), 1, 3, 15, 42, B.BRICK); fill(30, mx(30), 1, 3, 17, 40, B.AIR);                           // 🧱 두 칸 두께 성벽 (위를 걸어요)
+    both(28, 29, 1, 2, 26, 31, B.AIR); fill(39, 44, 1, 2, 15, 16, B.AIR); fill(39, 44, 1, 2, 41, 42, B.AIR);   // 문 넷
+    quad(27, 30, 1, 5, 14, 18, B.BRICK); lad("q", 30, 19, 6, 0, -1);                                            // 🗼 모서리 탑
+    lad("q", 30, 23, 4, -1, 0); lad("q", 27, 22, 4, 1, 0); lad("q", 36, 17, 4, 0, -1); lad("q", 36, 14, 4, 0, 1);   // 성벽 안팎 사다리
+    house1(quad, 32, 36, 19, 23, B.BRICK); fill(40, 43, 1, 1, 27, 30, B.CONC); fill(41, 42, 1, 1, 28, 29, B.AIR);   // 안뜰 우물
+    quad(36, 37, 1, 1, 6, 7, B.CRATE); quad(38, 39, 1, 1, 11, 11, B.LOG); quad(22, 23, 1, 1, 21, 22, B.CRATE);
+    [[20, 6], [22, 50], [24, 12]].forEach(([x, z]) => tree(x, z)); }
+  /* ---------- 🌋 화산 섬 ---------- */
+  function buildVolcano(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DIRT); fill(0, SX - 1, 0, 0, 1, 12, B.GRASS); fill(0, SX - 1, 0, 0, 45, 56, B.GRASS);
+    border(B.CONC); base(B.CONC, B.CONC, B.BARREL);
+    fill(26, mx(26), 1, 1, 15, 42, B.MOSS); fill(29, mx(29), 2, 3, 18, 39, B.CONC); fill(33, mx(33), 4, 4, 21, 36, B.RUST); fill(37, mx(37), 5, 5, 24, 33, B.BRICK);   // 계단식 화산
+    fill(40, 43, 5, 5, 27, 30, B.AIR);                                                                          // 분화구
+    both(28, 28, 2, 2, 27, 30, B.CONC); fill(39, 44, 2, 2, 17, 17, B.CONC); fill(39, 44, 2, 2, 40, 40, B.CONC);   // 비탈 계단
+    lad("q", 32, 17, 4, 0, 1); lad("q", 28, 21, 4, 1, 0);                                                       // 절벽 사다리
+    quad(20, 21, 1, 2, 8, 9, B.CONC); quad(23, 23, 1, 1, 20, 21, B.CONC); quad(33, 34, 1, 1, 4, 5, B.CONC); quad(36, 36, 1, 2, 11, 11, B.CONC);
+    [[18, 12], [24, 4]].forEach(([x, z]) => tree(x, z, 4)); }
+  /* ---------- 🏫 학교 운동장 ---------- */
+  function buildSchool(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); fill(22, mx(22), 0, 0, 14, 43, B.DIRT); lane(16, 6, 10, B.ROAD);
+    border(B.BRICK, B.CONC); base(B.CONC, B.BRICK, B.LEAF);
+    house2(quad, 18, 26, 3, 10, B.BRICK, B.PLANK); lad("q", 27, 5, 7, -1, 0);                                   // 🏫 2층 교실 (사다리로 옥상 벽)
+    fill(38, 45, 3, 3, 25, 32, B.PLANK); quad(38, 38, 1, 2, 25, 25, B.LOG); lad("q", 39, 24, 4, 0, 1);         // 🛝 정글짐
+    both(34, 35, 1, 1, 28, 29, B.PLANK); both(36, 37, 1, 2, 28, 29, B.PLANK);                                   // 미끄럼틀 계단
+    quad(30, 31, 1, 1, 20, 21, B.LEAF); quad(33, 34, 1, 1, 14, 14, B.PLANK); quad(28, 28, 1, 2, 24, 25, B.METAL); quad(36, 36, 1, 1, 18, 19, B.CRATE);
+    [[20, 20], [30, 12], [20, 26]].forEach(([x, z]) => tree(x, z)); }
+  /* ---------- 🛸 우주 기지 ---------- */
+  function buildSpace(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.METAL); fill(0, SX - 1, 0, 0, 27, 30, B.CONC); lane(17, 4, 13, B.CONC);
+    border(B.METAL, B.HAZ); base(B.METAL, B.CONC, B.HAZ);
+    mesa(36, 47, 23, 34, B.CONC, B.HAZ);                                                                        // 🛸 착륙장
+    quad(24, 26, 1, 4, 12, 14, B.METAL); lad("q", 27, 13, 5, -1, 0);                                            // 🗼 기둥 플랫폼
+    quad(30, 32, 1, 3, 20, 21, B.CONC); lad("q", 31, 22, 4, 0, -1);
+    house1(quad, 18, 23, 19, 24, B.CONC); quad(35, 35, 1, 5, 4, 4, B.METAL); quad(28, 29, 1, 1, 6, 7, B.CRATE); quad(34, 35, 1, 2, 11, 11, B.CONT); quad(20, 20, 1, 2, 9, 9, B.METAL); }
+  /* ---------- 🏜️ 붉은 협곡 ---------- */
+  function buildCanyon(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DUNE); fill(0, SX - 1, 0, 0, 26, 31, B.DIRT); lane(16, 6, 10, B.DIRT);
+    border(B.SANDST); base(B.PLANK, B.SANDST, B.BARREL);
+    both(23, 28, 1, 3, 3, 54, B.SANDST); both(23, 28, 1, 3, 13, 16, B.AIR); both(23, 28, 1, 3, 26, 31, B.AIR); both(23, 28, 1, 3, 41, 44, B.AIR);   // 양쪽 절벽
+    quad(20, 20, 1, 1, 20, 22, B.SANDST); quad(21, 21, 1, 2, 20, 22, B.SANDST); quad(22, 22, 1, 3, 20, 22, B.SANDST);   // 비탈길
+    lad("q", 29, 8, 4, -1, 0); lad("q", 22, 9, 4, 1, 0); lad("q", 29, 21, 4, -1, 0);                           // 절벽 사다리
+    quad(36, 37, 1, 2, 20, 21, B.SANDST); quad(39, 39, 1, 1, 24, 24, B.SANDST); quad(33, 34, 1, 1, 4, 5, B.SANDST); quad(31, 31, 1, 2, 11, 12, B.SANDST); }
+  /* ---------- 🌉 강 마을 ---------- */
+  function buildRiver(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); fill(36, mx(36), 0, 0, 1, SZ - 2, B.ICE); lane(16, 6, 10, B.DIRT);
+    border(B.PLANK, B.LOG); base(B.PLANK, B.LOG, B.LEAF);
+    mesa(36, 47, 25, 32, B.PLANK, B.LOG);                                                                       // 🌉 가운데 큰 다리
+    fill(34, mx(34), 1, 1, 16, 17, B.PLANK); fill(34, mx(34), 1, 1, 40, 41, B.PLANK);                           // 작은 다리 둘
+    tower(quad, 22, 18, B.PLANK, B.LOG); house1(quad, 19, 24, 5, 10, B.PLANK);
+    quad(26, 28, 1, 4, 22, 24, B.BRICK); lad("q", 29, 23, 5, -1, 0);                                            // 🌾 풍차 방앗간
+    quad(38, 39, 1, 1, 20, 22, B.PLANK); [[18, 26], [30, 10], [31, 20]].forEach(([x, z]) => tree(x, z)); }
+  /* ---------- 🎡 놀이공원 ---------- */
+  function buildPark(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.ROAD); fill(0, SX - 1, 0, 0, 26, 31, B.SAND); lane(17, 4, 13, B.CONC);
+    border(B.BRICK, B.HAZ); base(B.CONC, B.BRICK, B.LEAF);
+    fill(37, 46, 1, 1, 24, 33, B.PLANK); fill(41, 42, 2, 5, 28, 29, B.METAL); fill(38, 45, 6, 6, 25, 32, B.HAZ);   // 🎠 회전목마
+    quad(22, 24, 1, 6, 10, 12, B.METAL); lad("q", 25, 11, 7, -1, 0);                                            // 🎡 관람차 탑
+    both(27, 28, 4, 4, 13, 44, B.PLANK); both(27, 27, 1, 3, 20, 20, B.LOG); both(27, 27, 1, 3, 37, 37, B.LOG); lad("q", 29, 16, 5, -1, 0);   // 🎢 공중 코스터 길
+    house1(quad, 31, 35, 14, 19, B.SANDST); quad(19, 20, 1, 2, 20, 21, B.CONT); quad(33, 33, 1, 1, 6, 7, B.BARREL); quad(36, 36, 1, 1, 11, 11, B.CRATE);
+    [[20, 4], [32, 23]].forEach(([x, z]) => tree(x, z)); }
+  /* ---------- ⛰️ 산골 마을 ---------- */
+  function buildHills(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); lane(16, 6, 10, B.DIRT);
+    border(B.LOG, B.PLANK); base(B.PLANK, B.LOG, B.LEAF);
+    fill(20, mx(20), 1, 1, 1, SZ - 2, B.GRASS); fill(26, mx(26), 2, 2, 1, SZ - 2, B.GRASS); fill(32, mx(32), 3, 3, 1, SZ - 2, B.GRASS); fill(38, mx(38), 4, 4, 1, SZ - 2, B.GRASS);   // 계단 논밭
+    fill(39, 44, 5, 5, 26, 31, B.PLANK);                                                                         // ⛩️ 꼭대기 정자 마당
+    hut(quad, 27, 31, 7, 11, 3, B.PLANK, B.LOG); hut(quad, 21, 24, 18, 22, 2, B.LOG, B.PLANK);
+    quad(33, 34, 4, 6, 16, 17, B.LOG); lad("q", 35, 16, 7, -1, 0);                                               // 🗼 망루
+    quad(29, 29, 3, 3, 20, 21, B.CRATE); quad(35, 36, 4, 4, 24, 24, B.CRATE); quad(23, 23, 2, 2, 12, 12, B.BARREL);
+    [[22, 4, 2], [34, 10, 4], [28, 25, 3]].forEach(([x, z, y]) => treeY(x, z, y)); }
+  function buildMap(){ LAD.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); }
   /* 🗺️ 맵 다섯 곳 — 하늘·안개 색, 점령지 높이가 달라요 */
   const ZABC = yb => [{n: "A", x: CX, y: 1, z: 8.5, r: 3.6}, {n: "B", x: CX, y: yb, z: CZ, r: 3.6}, {n: "C", x: CX, y: 1, z: SZ - 8.5, r: 3.6}];
   const MAPS = [
@@ -27081,12 +27207,25 @@ NG.defs.fp = () => {
     {k: "desert", e: "🏜️", n: "사막 마을", build: () => buildDesert(), zones: ZABC(3), sky: [0x3b78c2, 0x9cc6e8, 0xffe0a8], fog: 0xf0d9a8, gr: 0x8a6a3a, sun: 0xfff0c8},
     {k: "snow", e: "❄️", n: "설원 요새", build: () => buildSnow(), zones: ZABC(1), sky: [0x6d86a8, 0xc8d6e5, 0xeef3f8], fog: 0xdde6ef, gr: 0xb0bcc8, sun: 0xeaf2ff},
     {k: "jungle", e: "🌴", n: "정글 유적", build: () => buildJungle(), zones: ZABC(5), sky: [0x3f7fa8, 0x9fd0c8, 0xe8f0c8], fog: 0xb8cfa8, gr: 0x3a5a2a, sun: 0xfff2cc},
-    {k: "city", e: "🏙️", n: "블록 시가지", build: () => buildCity(), zones: ZABC(2), sky: [0x52708f, 0xb4c3d1, 0xf2d6b3], fog: 0xcfd4d8, gr: 0x4a4a4a, sun: 0xffe8c8}];
+    {k: "city", e: "🏙️", n: "블록 시가지", build: () => buildCity(), zones: ZABC(2), sky: [0x52708f, 0xb4c3d1, 0xf2d6b3], fog: 0xcfd4d8, gr: 0x4a4a4a, sun: 0xffe8c8},
+    {k: "factory", e: "🏭", n: "공장 지대", build: () => buildFactory(), zones: ZABC(4), sky: [0x5a5f6e, 0xb8a58c, 0xf0b070], fog: 0xc9b49a, gr: 0x4a4038, sun: 0xffd2a0},
+    {k: "port", e: "⚓", n: "항구 컨테이너", build: () => buildPort(), zones: ZABC(3), sky: [0x2f6fb0, 0x9cc8ec, 0xe8f2fa], fog: 0xcfe2ef, gr: 0x48525a, sun: 0xfff4e0},
+    {k: "castle", e: "🏰", n: "성채", build: () => buildCastle(), zones: ZABC(1), sky: [0x4a6fa5, 0xa9c4de, 0xf3e0c0], fog: 0xd6dccf, gr: 0x4a5a32, sun: 0xffecc8},
+    {k: "volcano", e: "🌋", n: "화산 섬", build: () => buildVolcano(), zones: ZABC(6), sky: [0x3a2a3a, 0x8a5a4a, 0xf09050], fog: 0xb08070, gr: 0x3a2a22, sun: 0xffb080},
+    {k: "school", e: "🏫", n: "학교 운동장", build: () => buildSchool(), zones: ZABC(1), sky: [0x3b82d0, 0xa6d0f2, 0xfff0d0], fog: 0xd8e6ef, gr: 0x4a6a32, sun: 0xfff6dc},
+    {k: "space", e: "🛸", n: "우주 기지", build: () => buildSpace(), zones: ZABC(3), sky: [0x0b0b24, 0x2a2a5a, 0x7a5aa8], fog: 0x3a3a62, gr: 0x22223a, sun: 0xd8d0ff},
+    {k: "canyon", e: "🏜️", n: "붉은 협곡", build: () => buildCanyon(), zones: ZABC(1), sky: [0x4a7ab8, 0xd0b090, 0xf0a060], fog: 0xe0b890, gr: 0x7a4a2a, sun: 0xffd8a8},
+    {k: "river", e: "🌉", n: "강 마을", build: () => buildRiver(), zones: ZABC(3), sky: [0x3f85c8, 0xa8d4ee, 0xf2f0d8], fog: 0xd2e4e8, gr: 0x3a5a2a, sun: 0xfff2d8},
+    {k: "park", e: "🎡", n: "놀이공원", build: () => buildPark(), zones: ZABC(2), sky: [0x5a7fd0, 0xf0b8d8, 0xffe0b0], fog: 0xf0d0d8, gr: 0x5a4a5a, sun: 0xfff0e0},
+    {k: "hills", e: "⛰️", n: "산골 마을", build: () => buildHills(), zones: [{n: "A", x: CX, y: 5, z: 8.5, r: 3.6}, {n: "B", x: CX, y: 6, z: CZ, r: 3.6}, {n: "C", x: CX, y: 5, z: SZ - 8.5, r: 3.6}], sky: [0x4a86c0, 0xb0d8e8, 0xf4ecd0], fog: 0xd4e4dc, gr: 0x3a5a2a, sun: 0xfff0d0}];
   let mapI = 0; let ZONES0 = MAPS[0].zones;
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
+  const LADE = new Map();   // 🪜 🤖 길찾기용 사다리 연결 (아래 칸 ↔ 꼭대기 칸)
   function buildWalk(){ HM = new Int8Array(SX*SZ).fill(-1);
-    for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) for (let y = 1; y < SY - 2; y++) if (solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)){ HM[z*SX + x] = y; break; } }
+    for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) for (let y = 1; y < SY - 2; y++) if (solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)){ HM[z*SX + x] = y; break; }
+    LADE.clear(); const link = (a, b) => { if (!LADE.has(a)) LADE.set(a, []); LADE.get(a).push(b); };
+    for (const L of LAD){ const lo = L.z*SX + L.x, hi = (L.z + L.dz)*SX + L.x + L.dx; if (HM[lo] === L.y0 && HM[hi] === L.top){ link(lo, hi); link(hi, lo); } } }
   const hAt = (x, z) => x >= 0 && z >= 0 && x < SX && z < SZ ? HM[z*SX + x] : -1;
   const canStep = (h1, h2) => h1 >= 0 && h2 >= 0 && h2 - h1 <= 1 && h1 - h2 <= 3;
   function path(sx, sz, tx, tz){ sx = Math.floor(sx); sz = Math.floor(sz); tx = Math.floor(tx); tz = Math.floor(tz);
@@ -27095,7 +27234,8 @@ NG.defs.fp = () => {
     const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
     while (h < q.length){ const c = q[h++]; if (c === goal) break; const cx = c % SX, cz = (c - cx)/SX, ch = HM[c];
       for (const [dx, dz] of D){ const nx = cx + dx, nz = cz + dz, nh = hAt(nx, nz); if (!canStep(ch, nh)) continue; if (dx && dz && (!canStep(ch, hAt(cx + dx, cz)) || !canStep(ch, hAt(cx, cz + dz)) || nh !== ch)) continue;
-        const n = nz*SX + nx; if (prev[n] >= 0) continue; prev[n] = c; q.push(n); } }
+        const n = nz*SX + nx; if (prev[n] >= 0) continue; prev[n] = c; q.push(n); }
+      const lk = LADE.get(c); if (lk) for (const n of lk) if (prev[n] < 0){ prev[n] = c; q.push(n); } }
     if (prev[goal] < 0) return null; const out = []; let c = goal; while (c !== prev[c]){ out.push([c % SX + .5, Math.floor(c/SX) + .5]); c = prev[c]; } return out.reverse(); }
   /* 🔦 블록 광선 */
   function ray(ox, oy, oz, dx, dy, dz, max){
@@ -27131,14 +27271,20 @@ NG.defs.fp = () => {
   const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg", "burst", "rev"], r = (n, k) => (i*7 + team*13 + k) % n;   // 🤖 컴퓨터도 여러 모습 (강한 갑옷은 안 입어요)
     return {ani: L[r(L.length, 3)].k, suit: s[r(6, 1)].k, gun: lv >= 2 ? g[r(6, 0)] : g[r(3, 2)], skin: "team", helm: ["basic", "beret", "cap", "none", "santa"][r(5, 4)], armor: ["vest", "light", "vest"][r(3, 5)], acc: FPG.ACC[r(FPG.ACC.length, 6)].k}; };
   function mkActor(team, i, ix, sid){ const hum = sid != null, look = hum ? (ix === myIdx ? FPG.eq(sid) : Object.assign({}, FPG.def)) : botLook(team, i), an = FPG.item("ani", look.ani) || FPG.ANI[0];
-    const a = {team, i, ix, hum, bot: !hum, me: ix === myIdx && hum, sid, life: 0, look, lk: FPG.lk(look), ani: an.e, name: hum ? who(noOf_(sid)) : `🤖 ${an.n}`, pri: look.gun, w: look.gun, k: 0, d: 0, fcd: 0, onG: false, mv: 0, step: 0, think: i*3, seenT: 0, strafe: 1, strT: 0, stT: 0, lx: 0, lz: 0};
+    const a = {team, i, ix, hum, bot: !hum, me: ix === myIdx && hum, sid, life: 0, look, st: FPG.stats(look.ani, hum && ix === myIdx ? FPG.lvOf(sid, look.ani) : 1), lk: FPG.lk(look), ani: an.e, name: hum ? who(noOf_(sid)) : `🤖 ${an.n}`, pri: look.gun, w: look.gun, k: 0, d: 0, fcd: 0, onG: false, mv: 0, step: 0, think: i*3, seenT: 0, strafe: 1, strT: 0, stT: 0, lx: 0, lz: 0};
     spawnAt(a); return a; }
-  function setLook(a, lk){ if (!lk || lk === a.lk) return; a.lk = lk; a.look = FPG.unlk(lk); const an = FPG.item("ani", a.look.ani) || FPG.ANI[0]; a.ani = an.e; a.pri = GUN[a.look.gun] ? a.look.gun : "rf"; if (a.w !== "sn") a.w = a.pri; G3.unchar(a); }
+  function setLook(a, lk){ if (!lk || lk === a.lk) return; a.lk = lk; a.look = FPG.unlk(lk); a.st = FPG.stats(a.look.ani, 1); const an = FPG.item("ani", a.look.ani) || FPG.ANI[0]; a.ani = an.e; a.pri = GUN[a.look.gun] ? a.look.gun : "rf"; if (a.w !== "sn") a.w = a.pri; G3.unchar(a); }
   const ht = a => a.cr ? HTC : HT;
   function collide(x, y, z, h = HT){ for (let ix = Math.floor(x - R); ix <= Math.floor(x + R); ix++) for (let iy = Math.floor(y); iy <= Math.floor(y + h - .01); iy++) for (let iz = Math.floor(z - R); iz <= Math.floor(z + R); iz++) if (solid(ix, iy, iz)) return true; return false; }
   function physics(a, wx, wz, jump){
-    const h = ht(a); a.vx = wx; a.vz = wz; if (jump && a.onG){ a.vy = JUMP; a.onG = false; }
-    a.vy -= GRAV/60; if (a.vy < -30) a.vy = -30;
+    const h = ht(a), L = ladAt(a);
+    if (L){ const sp = Math.hypot(wx, wz), into = sp > .1 ? (wx*L.dx + wz*L.dz)/sp : 0;   // 🪜 벽 쪽 = 올라가기 · 반대쪽·앉기 = 내려가기 · 가만히 = 매달리기
+      a.vy = into > .3 || jump ? CLIMB : into < -.3 || a.cr ? -CLIMB : 0; a.lad = 1;
+      if (into > 0 && a.y < L.top - 1.02){ const n = wx*L.dx + wz*L.dz; wx -= L.dx*n; wz -= L.dz*n; }   // 꼭대기 전에는 벽으로 파고들지 않아요
+      if (into < -.3 && !a.onG){ wx *= .15; wz *= .15; } }
+    else a.lad = 0;
+    a.vx = wx; a.vz = wz; if (!L && jump && a.onG){ a.vy = JUMP*(a.st ? a.st.jmp : 1); a.onG = false; }
+    if (!L){ a.vy -= GRAV/60; if (a.vy < -30) a.vy = -30; }
     /* 🪜 한 칸 높이는 저절로 올라가요 (로블록스처럼) */
     const tryStep = (nx, nz) => { if (!(a.onG || a.vy > -2)) return false; const ty = Math.floor(a.y + .001) + 1; if (ty - a.y > 1.05 || collide(nx, ty, nz, h) || collide(a.x, ty, a.z, h)) return false; a.y = ty; a.vy = Math.max(a.vy, 0); return true; };
     const nx = a.x + a.vx/60; if (!collide(nx, a.y, a.z, h)) a.x = nx; else if (tryStep(nx, a.z)) a.x = nx; else a.hitWall = 1;
@@ -27163,7 +27309,7 @@ NG.defs.fp = () => {
     const W = GUN[a.w]; if (a.rl > 0 || (!cont && a.fcd > 0) || !a.alive) return false;
     if (a.ammo <= 0){ a.bq = 0; reload(a); return false; }
     a.ammo--; a.fcd = W.cd; a.shotT = frame; if (W.burst && !cont){ a.bq = W.burst - 1; a.bt = 4; }   // 🎯 3점사: 나머지 두 발은 조금 뒤에
-    const sp = a.me ? W.sp*(scoped && W.scope ? .2 : scoped ? .6 : 1)*(a.mv > .5 ? 2 : 1)*(a.onG ? 1 : 2.5)*(a.cr ? .55 : 1) : LV[lv].acc*(W.scope ? .6 : 1)*(a.cr ? .8 : 1) + (W.pel ? W.sp*.6 : 0);
+    const sp = a.me ? W.sp*(scoped && W.scope ? .2 : scoped ? .6 : 1)*(a.mv > .5 ? 2 : 1)*(a.onG ? 1 : 2.5)*(a.cr ? .55 : 1)*stOf(a).sp : LV[lv].acc*(W.scope ? .6 : 1)*(a.cr ? .8 : 1)*stOf(a).sp + (W.pel ? W.sp*.6 : 0);
     const n = W.pel || 1, ox = a.x, oy = eyeOf(a), oz = a.z; let tr = null;
     for (let p = 0; p < n; p++){ const yaw = a.yaw + (Math.random() - .5)*2*sp, pit = a.pitch + (Math.random() - .5)*2*sp;
       const dx = Math.sin(yaw)*Math.cos(pit), dy = Math.sin(pit), dz = Math.cos(yaw)*Math.cos(pit), mxD = W.rng || 90;
@@ -27174,16 +27320,17 @@ NG.defs.fp = () => {
       else if (h){ damage(h.b, dmg, a, h.hd, [dx, dz]); G3.splat(ex, ey, ez, TEAM[a.team].c3, 6); }
       else if (wall) G3.decal(ex, ey, ez, wall.n, TEAM[a.team].c3); }
     if (tr){ if (party === "host") TRQ.push([a.ix, r2(tr[0]), r2(tr[1]), r2(tr[2]), n > 1 ? 1 : 0]); if (party === "guest" && a.me) q(["f", r2(tr[0]), r2(tr[1]), r2(tr[2]), n > 1 ? 1 : 0]); }
-    if (a.me){ recoil += W.kick; flash = 4; sfxShot(a.w); if (a.ammo === 0) setTimeout(() => reload(a), 120); }
+    if (a.me){ recoil += W.kick*stOf(a).kick; flash = 4; sfxShot(a.w); if (a.ammo === 0) setTimeout(() => reload(a), 120); }
     else if (me && Math.hypot(a.x - me.x, a.z - me.z) < 26) farShot();
     return true; }
   function burstTick(a){ if (a.bq > 0 && --a.bt <= 0){ a.bt = 4; a.bq--; fire(a, true); } }
-  function reload(a){ if (a.rl > 0 || a.ammo === GUN[a.w].mag) return; a.rl = GUN[a.w].rl; if (a.me){ tone(500, 700, .06, "triangle", .05); tone(700, 500, .06, "triangle", .05, .5); } }
+  function reload(a){ if (a.rl > 0 || a.ammo === GUN[a.w].mag) return; a.rl = Math.round(GUN[a.w].rl*stOf(a).rl); if (a.me){ tone(500, 700, .06, "triangle", .05); tone(700, 500, .06, "triangle", .05, .5); } }
   let farT = -9; const farShot = () => { if (frame - farT < 5) return; farT = frame; try { tone(260, 120, .05, "square", .018); } catch(e) {} };   // ⚡ 소리를 몰아서 만들면 기기가 버벅여요
   const hitSnd = hd => tone(hd ? 1500 : 1100, hd ? 1900 : 1300, .05, "sine", .08);
   function damage(b, d, a, hd, dir){
     if (!b.alive || b.inv > 0) return; if (b.hum && a.bot) d *= LV[lv].me; if (b.cr) d *= .9;
     const gear = FPG.item(hd ? "helm" : "armor", hd ? b.look.helm : b.look.armor); if (gear && gear.red) d *= 1 - gear.red;   // ⛑️ 투구 · 🦺 갑옷
+    if (b.bsh > frame) d *= .7;   // 🫧 방울 방패
     b.hp -= d; b.hitT = 8;
     if (party === "host" && b.hum && !b.me) EVQ.push(["d", b.ix, a.ix]);
     if (a.me){ hitT = hd ? 14 : 9; hitSnd(hd); }
@@ -27214,6 +27361,28 @@ NG.defs.fp = () => {
     const mine = z.own === me.team; say(mine ? `🏳️ ${z.n} 점령! ${TEAM[z.own].e}` : was === me.team ? `⚠️ ${z.n} 점령지를 빼앗겼어요!` : `⚠️ ${TEAM[z.own].e} 상대 팀이 ${z.n} 점령!`, mine ? "#69db7c" : "#ff8787", 1);
     if (mine && zoneIn(me, z)){ caps++; try { SFX.gold(); } catch(e) {} } else try { tone(mine ? 880 : 300, mine ? 1320 : 200, .2, "triangle", .07); } catch(e) {} }
 
+  /* ======================= 🎁 바닥 아이템 (2026.12.09) =======================
+     맵 곳곳(양 팀 똑같은 자리)에 떨어져 있어요. 밟으면 바로 써지고 잠시 뒤 다시 생겨요.
+     ⚖️ 효과는 일부러 작게: 이기는 건 아이템이 아니라 조준·움직임이에요. 온라인에서는 방장 기기가 '누가 먹었나'를 정해요. */
+  const ITYPE = [{k: "heal", e: "💚", n: "물감 지우개", d: "묻은 물감을 조금 지워요", c: 0x51cf66, cs: "#51cf66"},
+                 {k: "ammo", e: "📦", n: "탄약 상자", d: "두 무기 탄창을 꽉 채워요", c: 0xffd43b, cs: "#ffd43b"},
+                 {k: "spd", e: "👟", n: "번개 신발", d: "잠깐 조금 빨라져요", c: 0x74c0fc, cs: "#74c0fc"},
+                 {k: "shield", e: "🫧", n: "방울 방패", d: "잠깐 물감을 덜 맞아요", c: 0xda77f2, cs: "#da77f2"}];
+  const ICAND = [[20, 6], [22, 18], [19, 29], [29, 9], [28, 24], [33, 29], [24, 40], [29, 47]], IRESP = 1200, ST1 = {spd: 1, kick: 1, sp: 1, rl: 1, jmp: 1, lv: 1};
+  let ITM = [];
+  function itemsInit(){ ITM = []; const used = new Set();
+    const near = (x, z) => { for (let r = 0; r < 5; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++){ const X = x + dx, Z = z + dz, k = Z*SX + X;
+      if (X < 17 || X > 40 || Z < 1 || Z > SZ - 2 || hAt(X, Z) < 0 || LADM.has(k) || LADM.has(Z*SX + mx(X)) || used.has(k) || !path(3.5, 22.5, X + .5, Z + .5)) continue; used.add(k); return [X, Z]; } return null; };   // 우리 기지에서 걸어서 갈 수 있는 곳만
+    ICAND.forEach(([x, z], i) => { const p = near(x, z); if (!p) return; [p[0], mx(p[0])].forEach(X => ITM.push({x: X + .5, z: p[1] + .5, y: hAt(X, p[1]), t: i % ITYPE.length, on: 1, rT: 0})); }); }
+  function itemFx(a, t){ const k = ITYPE[t].k;
+    if (k === "heal") a.hp = Math.min(100, a.hp + 40); else if (k === "ammo"){ a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; } else if (k === "spd") a.bspd = frame + 480; else if (k === "shield") a.bsh = frame + 360;
+    if (a.me){ say(`${ITYPE[t].e} ${ITYPE[t].n}! ${ITYPE[t].d}`, ITYPE[t].cs); try { tone(660, 1320, .12, "triangle", .06); } catch(e) {} } }
+  function itemsStep(){ for (let j = 0; j < ITM.length; j++){ const it = ITM[j];
+      if (!it.on){ if (--it.rT <= 0) it.on = 1; continue; }
+      for (const a of A){ if (!a.alive || Math.abs(a.x - it.x) > .8 || Math.abs(a.z - it.z) > .8 || Math.abs(a.y - it.y) > 1.3) continue;
+        it.on = 0; it.rT = IRESP; itemFx(a, it.t); if (party === "host") EVQ.push(["i", j, a.ix]); break; } } }
+  const stOf = a => a.st || ST1, buffSpd = a => a.bspd > frame ? 1.15 : 1;
+
   /* ======================= 🤖 컴퓨터 ======================= */
   function botGoal(a){
     if (mode === "dom"){ const L = ZN.map((z, j) => ({z, d: Math.hypot(z.x - a.x, z.z - a.z) + (z.own === a.team ? 40 : 0) + (z.cnt && z.cnt[1 - a.team] ? -6 : 0) + ((a.i + j) % 3 === 0 ? -8 : 0)})).sort((p, p2) => p.d - p2.d);
@@ -27243,7 +27412,7 @@ NG.defs.fp = () => {
       else if (a.goalZ && zoneIn(a, a.goalZ) && Math.random() < .02) a.path = null; }
     if (++a.stT >= 60){ a.stT = 0; if (Math.hypot(a.x - a.lx, a.z - a.lz) < .4 && !a.tg && !(a.goalZ && zoneIn(a, a.goalZ))){ a.path = null; a.goalZ = null; } a.lx = a.x; a.lz = a.z; }
     if (a.ammo <= 0 || (!a.tg && a.ammo < GUN[a.w].mag/3)) reload(a);
-    a.mv = Math.hypot(wx, wz)/WALKV; const gs = gearSpd(a)*GUN[a.w].spd; physics(a, wx*gs, wz*gs, a.hitWall && a.onG && Math.random() < .25); a.hitWall = 0; }
+    a.mv = Math.hypot(wx, wz)/WALKV; const gs = gearSpd(a)*GUN[a.w].spd*stOf(a).spd*buffSpd(a); physics(a, wx*gs, wz*gs, a.hitWall && a.onG && Math.random() < .25); a.hitWall = 0; }
 
   /* ======================= 🎮 내 조작 ======================= */
   const keys = {}; let look = {dx: 0, dy: 0}, joy = null, lookP = null, fireHold = false, scoped = false, recoil = 0, flash = 0, sens = (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })(), locked = false, touchUI = false, crTog = false, showTab = false;
@@ -27253,7 +27422,7 @@ NG.defs.fp = () => {
     setCr(a, !!(keys.KeyC || keys.ControlLeft || crTog));
     let fx_ = 0, fz_ = 0; if (keys.KeyW || keys.ArrowUp) fz_ += 1; if (keys.KeyS || keys.ArrowDown) fz_ -= 1; if (keys.KeyA) fx_ -= 1; if (keys.KeyD) fx_ += 1;
     if (joy){ fx_ += joy.x; fz_ += -joy.y; }
-    const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd*gearSpd(a);
+    const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd*gearSpd(a)*stOf(a).spd*buffSpd(a);
     let wx = 0, wz = 0; if (m > .05){ const n = Math.hypot(fx_, fz_), ux = fx_/n*m, uz = fz_/n*m, s = Math.sin(a.yaw), c = Math.cos(a.yaw); wx = (s*uz - c*ux)*v; wz = (c*uz + s*ux)*v; }
     a.mv = m*(run ? 1.3 : 1); physics(a, wx, wz, keys.Space || keys.__jump); keys.__jump = false; a.hitWall = 0;
     const W1 = GUN[a.w], single = W1.scope || W1.pel || W1.burst || a.w === "rev";
@@ -27277,7 +27446,7 @@ NG.defs.fp = () => {
       const MP = MAPS[mapI], S = this.S = new T.Scene(); S.fog = new T.Fog(MP.fog, 34, 118);
       S.add(new T.HemisphereLight(0xcfe3ff, MP.gr, 1.05)); const sun = new T.DirectionalLight(MP.sun, 1.9); sun.position.set(-30, 40, 18); S.add(sun);
       this.cam = new T.PerspectiveCamera(72, 1, .05, 200); S.add(this.cam);
-      this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T);
+      this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T); this.ladders(T);
       /* 묶음 그리기: 물감 자국 · 튀는 물감 · 궤적 */
       const sm = new T.MeshBasicMaterial({map: this.splatTex(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
       this.dec = new T.InstancedMesh(new T.PlaneGeometry(.6, .6), sm, 220); this.dec.frustumCulled = false; this.dec.instanceMatrix.setUsage(T.DynamicDrawUsage); S.add(this.dec); this.di = 0;
@@ -27364,6 +27533,20 @@ NG.defs.fp = () => {
     props(T){ this.flags = []; [0, 1].forEach(t => { const x = t ? mx(4) + .5 : 4.5, g = new T.Group(); g.position.set(x, 1, CZ);
       const pole = new T.Mesh(new T.CylinderGeometry(.07, .07, 6, 6), new T.MeshLambertMaterial({color: 0x9aa0a6})); pole.position.y = 3; g.add(pole);
       const fl = new T.Mesh(new T.PlaneGeometry(2.2, 1.3, 8, 1), new T.MeshLambertMaterial({color: TEAM[t].c3, side: T.DoubleSide})); fl.position.set(t ? -1.15 : 1.15, 5.2, 0); g.add(fl); this.flags.push(fl); this.S.add(g); }); },
+    /* 🪜 사다리: 나무 기둥 둘 + 발판 (모두 한 묶음으로 그려요) */
+    ladders(T){ if (!LAD.length) return; const M = []; for (const L of LAD){ const h = L.top - L.y0 + .9, cx = L.x + .5 + L.dx*.42, cz = L.z + .5 + L.dz*.42, sx = L.dz ? 1 : 0, sz = L.dx ? 1 : 0;
+        [-.34, .34].forEach(o => M.push([cx + sx*o, L.y0 + h/2, cz + sz*o, .09, h, .09]));
+        for (let y = L.y0 + .25; y < L.top + .8; y += .33) M.push([cx, y, cz, sx ? .74 : .07, .07, sz ? .74 : .07]); }
+      const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({color: 0xb5793a}), M.length), d = new T.Object3D();
+      M.forEach(([x, y, z, w, h, dp], i) => { d.position.set(x, y, z); d.scale.set(w, h, dp); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); this.S.add(im); },
+    /* 🎁 바닥 아이템: 둥둥 뜬 그림 + 바닥 빛 고리 */
+    items(T){ this.IT = ITM.map(it => { const ty = ITYPE[it.t], k = "it" + it.t;
+        if (!this.M_) this.M_ = {}; if (!this.M_[k]){ const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d"), g = x.createRadialGradient(48, 48, 8, 48, 48, 46);
+          g.addColorStop(0, ty.cs + "cc"); g.addColorStop(1, ty.cs + "00"); x.fillStyle = g; x.fillRect(0, 0, 96, 96); x.font = "54px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ty.e, 48, 52);
+          this.M_[k] = new T.SpriteMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false}); }
+        const sp = new T.Sprite(this.M_[k]); sp.scale.set(.9, .9, 1); this.S.add(sp);
+        const ring = new T.Mesh(new T.RingGeometry(.32, .46, 20), new T.MeshBasicMaterial({color: ty.c, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false})); ring.rotation.x = -Math.PI/2; ring.position.set(it.x, it.y + .03, it.z); this.S.add(ring);
+        return {sp, ring}; }); },
     splatTex(T){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff";
       x.beginPath(); x.arc(32, 32, 16, 0, 7); x.fill(); for (let i = 0; i < 10; i++){ const a = i/10*7 + Math.random()*.4, r = 17 + Math.random()*11; x.beginPath(); x.arc(32 + Math.cos(a)*r, 32 + Math.sin(a)*r, 2.5 + Math.random()*5, 0, 7); x.fill(); }
       return new T.CanvasTexture(c); },
@@ -27431,6 +27614,8 @@ NG.defs.fp = () => {
         M.ring.material.color.setHex(col); M.fillM.material.color.setHex(col); M.beam.material.color.setHex(col); M.flag.material.color.setHex(z.own >= 0 ? TEAM[z.own].c3 : 0xe9ecef);
         M.ring.material.opacity = .55 + .3*pulse; M.beam.material.opacity = (z.flash > 0 ? .25 : .07)*pulse; M.flag.position.y = 1.2 + 2.5*Math.abs(z.cap)/100;
         if (frame % 2 === 0){ const p = M.flag.geometry.attributes.position; for (let i = 0; i < p.count; i++){ const x = p.getX(i); p.setZ(i, Math.sin(frame*.12 + x*3)*.08*(x + .7)); } p.needsUpdate = true; } });
+      if (!this.IT && ITM.length) this.items(T);
+      if (this.IT) ITM.forEach((it, j) => { const o = this.IT[j]; if (!o) return; o.sp.visible = o.ring.visible = !!it.on; if (it.on){ o.sp.position.set(it.x, it.y + .75 + Math.sin(frame*.06 + j)*.12, it.z); o.ring.rotation.z = frame*.03; } });
       if (this.flags && frame % 2 === 0) this.flags.forEach(f => { const p = f.geometry.attributes.position; for (let i = 0; i < p.count; i++){ const x = p.getX(i); p.setZ(i, Math.sin(frame*.1 + x*2.4)*.12*(x + 1.1)); } p.needsUpdate = true; });
       /* 궤적 · 튀는 물감 (묶음) */
       const d = this.dummy; let n = 0;
@@ -27446,7 +27631,7 @@ NG.defs.fp = () => {
       const now = performance.now(); this.ft.push(now); if (this.ft.length > 90) this.ft.shift();
       if (this.ft.length === 90 && (this.fc = (this.fc || 0) + 1) % 45 === 0){ const fps = 89000/(now - this.ft[0]), mxp = this.mxp || 1;
         if (fps < 45 && this.pr > .55){ this.pr = Math.max(.55, this.pr - (fps < 30 ? .25 : .12)); this.R.setPixelRatio(this.pr); this.fit(); } else if (fps > 57 && this.pr < mxp){ this.pr = Math.min(mxp, this.pr + .1); this.R.setPixelRatio(this.pr); this.fit(); } } },
-    destroy(){ try { this.R && this.R.dispose(); this.R && this.R.forceContextLoss && this.R.forceContextLoss(); } catch(e) {} this.chars.clear(); this.ok = false; }
+    destroy(){ this.IT = null; try { this.R && this.R.dispose(); this.R && this.R.forceContextLoss && this.R.forceContextLoss(); } catch(e) {} this.chars.clear(); this.ok = false; }
   };
 
   /* ======================= 🖥️ 화면 (HUD) ======================= */
@@ -27531,7 +27716,7 @@ NG.defs.fp = () => {
     H.forEach((sid, j) => { const t = tOf(j); A.push(mkActor(t, cnt[t]++, j, sid)); });
     if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
-    ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
+    ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0; itemsInit();
     sc = [0, 0]; tLeft = FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
     if (oldHost) say("⚠️ 방장 기기와 버전이 달라요! 방장과 모두 🔄 새로고침한 뒤 다시 방을 만들어요", "#ffa94d", 1);
     say(mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
@@ -27546,19 +27731,24 @@ NG.defs.fp = () => {
     let recHTML = ""; if (party && !O.spec && me && me.sid){ const r = {k: me.k | 0, d: me.d | 0, hk: me.hk | 0, hd: me.hd | 0, win: win ? 1 : 0}; FPM.rec(me.sid, r);
       recHTML = `<div style="margin:4px 0;color:#ffe066">🏆 반 순위에 더했어요 · 처치 <b>${r.k}</b> · 탈락 <b>${r.d}</b> · 친구 처치 <b>${r.hk}</b></div>`; }
     if (party === "guest"){ const mine = NG.sids[myIdx]; NG.sids = [mine].concat(NG.sids.filter((_, j) => j !== myIdx)); }   // 내 기기에는 내 기록으로
-    NG.over(score, recHTML + `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${board}`);
+    /* 📈 이번 판에 쓴 동물이 경험치를 받아요 (싸울수록 자라요) */
+    let grow = ""; if (me && me.hum && me.sid){ const ani = me.look.ani, an = FPG.item("ani", ani) || FPG.ANI[0], lv0 = FPG.lvOf(me.sid, ani), xp = Math.min(200, 20 + kills*10 + heads*5 + caps*15 + (win ? 30 : draw_ ? 10 : 0));
+      FPG.addXp(me.sid, ani, xp); const lv1 = FPG.lvOf(me.sid, ani), nx = FPG.LVXP[lv1];
+      grow = `<div>${an.e} ${an.n} 경험치 <b>+${xp}</b> · Lv ${lv1}${lv1 > lv0 ? " 🎉 레벨 업!" : ""}${nx != null ? ` <small style="opacity:.75">(다음 레벨까지 ${nx - FPG.xpOf(me.sid, ani)})</small>` : " <small>(최고 레벨!)</small>"}</div>`; }
+    NG.over(score, recHTML + `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${grow}${board}`);
     if (party){ const box = $("#ngOver"), ag = box && box.querySelector('[data-ng="again"]'), hm = box && box.querySelector('[data-ng="home"]');
       if (ag){ if (party === "host") ag.onclick = e => { e.stopPropagation(); PARTY.again(); }; else { ag.textContent = "⏳ 방장이 다시 시작하길 기다려요"; ag.onclick = e => e.stopPropagation(); } }
       if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; } }
 
   /* ======================= 🌐 온라인 ======================= */
   function snap(){ const ak = {}; for (const k in lastQ) ak[k] = lastQ[k];
-    return {st: state, t: tLeft, sc, g: goal, m: mode, ak, tr: TRQ.splice(0, 40), Z: ZN.map(z => [Math.round(z.cap), z.own]), lk: frame % 60 < 4 ? A.map(a => a.lk) : 0,
+    return {st: state, t: tLeft, sc, g: goal, m: mode, ak, tr: TRQ.splice(0, 40), it: ITM.map(i => i.on ? 1 : 0).join(""), Z: ZN.map(z => [Math.round(z.cap), z.own]), lk: frame % 60 < 4 ? A.map(a => a.lk) : 0,
       A: A.map(a => [r2(a.x), r2(a.y), r2(a.z), Math.round(a.yaw*1000)/1000, Math.round(a.pitch*1000)/1000, Math.ceil(a.hp), a.alive ? 1 : 0, a.w, Math.round(a.mv*10)/10, a.inv > 0 ? 1 : 0, a.life, a.k, a.d, a.cr ? 1 : 0, a.hk || 0, a.hd || 0])}; }
   function applySnap(s){ if (!A.length) return;
     sc = s.sc; tLeft = s.t; goal = s.g || goal; mode = s.m || mode; if (s.st === "end" && state === "play") endGame();
     const ak = s.ak && s.ak[myIdx]; if (ak != null) outbox = outbox.filter(o => o[0] > ak);
     if (s.Z) s.Z.forEach(([cap, own], j) => { const z = ZN[j]; if (!z) return; z.cap = cap; z.own = own; });
+    if (s.it) for (let j = 0; j < ITM.length; j++) ITM[j].on = s.it[j] === "1" ? 1 : 0;
     if (s.lk) s.lk.forEach((lk, j) => { const a = A[j]; if (a && !a.me) setLook(a, lk); });
     s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd] = v; a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
       if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; }
@@ -27570,7 +27760,8 @@ NG.defs.fp = () => {
       if (Math.hypot(a.x - me.x, a.z - me.z) < 26) farShot(); }); }
   function wallMark(a, ex, ey, ez){ const ox = a.x, oy = eyeOf(a), oz = a.z, dx = ex - ox, dy = ey - oy, dz = ez - oz, d = Math.hypot(dx, dy, dz); if (d < .1) return;
     const h = ray(ox, oy, oz, dx/d, dy/d, dz/d, d + .3); if (h && Math.abs(h.d - d) < .4) G3.decal(ex, ey, ez, h.n, TEAM[a.team].c3); }
-  function applyEv(L){ L.forEach(e => { if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ const was = z.prev != null ? z.prev : -1; z.own = e[2]; z.prev = e[2]; z.flash = 60; zoneMsg(z, was); } return; }
+  function applyEv(L){ L.forEach(e => { if (e[0] === "i"){ const it = ITM[e[1]], a = A[e[2]]; if (it){ it.on = 0; if (a && a.me) itemFx(a, it.t); } return; }
+    if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ const was = z.prev != null ? z.prev : -1; z.own = e[2]; z.prev = e[2]; z.flash = 60; zoneMsg(z, was); } return; }
     const a = A[e[1]], b = A[e[2]]; if (!a || !b) return;
     if (e[0] === "k"){ b.alive = false; b.respT = 180; killed(a, b, !!e[3]); } else if (e[0] === "d" && b.me) hurt(a); }); }
   function readRemote(){
@@ -27609,7 +27800,7 @@ NG.defs.fp = () => {
       if (a.rl > 0 && --a.rl === 0) a.ammo = GUN[a.w].mag;
       if (!a.alive){ if (--a.respT <= 0){ spawnAt(a); if (a.me) say("💪 다시 출동!", "#69db7c"); } continue; }
       burstTick(a); if (a.me) meStep(); else if (a.bot) botStep(a); a.step += a.mv*.26; }
-    zonesStep();
+    zonesStep(); itemsStep();
     if (sc[0] >= goal || sc[1] >= goal) endGame();
     tickCommon(); }
 
@@ -27621,13 +27812,15 @@ NG.defs.fp = () => {
     g.clearRect(0, 0, mm.width, mm.height); g.drawImage(mmBG, 0, 0);
     if (mode === "dom") ZN.forEach(z => { g.beginPath(); g.arc(z.x*k, z.z*k, z.r*k, 0, 7); g.fillStyle = z.own >= 0 ? TEAM[z.own].c + "66" : "rgba(255,255,255,.22)"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = z.own >= 0 ? TEAM[z.own].c : "#fff"; g.stroke();
       g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.n, z.x*k, z.z*k); });
+    for (const it of ITM){ if (!it.on) continue; g.fillStyle = ITYPE[it.t].cs; g.fillRect(it.x*k - 2, it.z*k - 2, 4, 4); }
     for (const a of A){ if (!a.alive || a.me) continue; const ally = a.team === me.team; if (!ally && !(frame - (a.shotT || -999) < 90)) continue; g.fillStyle = TEAM[a.team].c; g.beginPath(); g.arc(a.x*k, a.z*k, 3.2, 0, 7); g.fill(); g.lineWidth = 1; g.strokeStyle = "#000"; g.stroke(); }
     if (me.alive){ g.save(); g.translate(me.x*k, me.z*k); g.rotate(Math.PI - me.yaw); g.fillStyle = "#ffe066"; g.strokeStyle = "#000"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
   function hudDraw(){ if (!root || !me || !A.length) return;
     const W = GUN[me.w], tsec = Math.max(0, Math.ceil(tLeft/60));
     const zb = mode === "dom" ? `<div class="fp-zs">${ZN.map(z => { const fight = z.cnt && z.cnt[0] && z.cnt[1], c = z.cap >= 0 ? "#ff4d4f" : "#339af0", bg = z.own >= 0 ? (z.own ? "#1d4f80" : "#7a1f22") : "#20262d"; return `<div class="fp-z${fight ? " fight" : ""}" style="--c:${c};--p:${Math.abs(Math.round(z.cap))};--bg:${bg}"><span>${z.n}</span></div>`; }).join("")}</div>` : `<div style="font-size:15px;opacity:.85;text-align:center">⚔️ 데스매치</div>`;
     setH("top", el.top, `<div class="fp-tm r"><b>${sc[0]}</b><div class="bar"><i style="width:${Math.min(100, sc[0]/goal*100)}%"></i></div></div><div>${zb}<div class="fp-clk">⏱ ${Math.floor(tsec/60)}:${String(tsec % 60).padStart(2, "0")} · 목표 ${goal}</div></div><div class="fp-tm b"><b>${sc[1]}</b><div class="bar"><i style="width:${Math.min(100, sc[1]/goal*100)}%"></i></div></div>`);
-    setH("hp", el.hp, `<div class="nm">${me.ani} ${esc(me.name)} · ${TEAM[me.team].e} ${TEAM[me.team].n}</div><b>${Math.ceil(me.hp)}</b> <small>/ 100</small><div class="bar"><i style="width:${me.hp}%;${me.hp < 35 ? "background:linear-gradient(90deg,#ff6b6b,#ffa8a8)" : ""}"></i></div><div class="st" style="color:#ced4da">${(() => { const h = FPG.item("helm", me.look.helm), ar = FPG.item("armor", me.look.armor); return `${h ? h.e + " " + h.n : ""}${ar && ar.k !== "vest" ? " · " + ar.e + " " + ar.n : ""}`; })()}</div>${me.cr ? `<div class="st">🧎 앉아 있어요 · 덜 맞고 더 정확해요</div>` : ""}`);
+    const tr_ = FPG.trait(me.look.ani), bf_ = (me.bspd > frame ? ` · 👟 ${Math.ceil((me.bspd - frame)/60)}` : "") + (me.bsh > frame ? ` · 🫧 ${Math.ceil((me.bsh - frame)/60)}` : "");
+    setH("hp", el.hp, `<div class="nm">${me.ani} ${esc(me.name)} · ${TEAM[me.team].e} ${TEAM[me.team].n}</div><div class="st" style="color:#ffe066">${tr_.e} ${tr_.n} Lv ${stOf(me).lv}${bf_}</div><b>${Math.ceil(me.hp)}</b> <small>/ 100</small><div class="bar"><i style="width:${me.hp}%;${me.hp < 35 ? "background:linear-gradient(90deg,#ff6b6b,#ffa8a8)" : ""}"></i></div><div class="st" style="color:#ced4da">${(() => { const h = FPG.item("helm", me.look.helm), ar = FPG.item("armor", me.look.armor); return `${h ? h.e + " " + h.n : ""}${ar && ar.k !== "vest" ? " · " + ar.e + " " + ar.n : ""}`; })()}</div>${me.cr ? `<div class="st">🧎 앉아 있어요 · 덜 맞고 더 정확해요</div>` : ""}`);
     setH("am", el.am, `<b>${me.rl > 0 ? "🔄" : me.ammo}</b> <small>/ ${W.mag}</small><div class="wn">${W.e} ${W.n}${me.rl > 0 ? " · 물감 채우는 중" : ""}</div><div class="sl"><span class="${me.w !== "sn" ? "on" : ""}">1 ${GUN[me.pri].e}</span><span class="${me.w === "sn" ? "on" : ""}">2 🔭</span></div>`);
     if (H_.fv !== msgV){ H_.fv = msgV;
       el.feed.innerHTML = feed.map(f => `<div class="${f.a.me || f.b.me ? "me" : ""}"><span style="color:${TEAM[f.a.team].c}">${f.a.ani} ${esc(f.a.name)}</span> ${f.hd ? "🎯" : GUN[f.w] ? GUN[f.w].e : "🎨"} <span style="color:${TEAM[f.b.team].c}">${f.b.ani} ${esc(f.b.name)}</span></div>`).join("");
@@ -27743,7 +27936,9 @@ const FPM = {
   teams(M){ const n = [0, 0]; M.forEach(no => { const t = this.tmp[no]; if (t === 0 || t === 1) n[t]++; });
     M.forEach((no, i) => { const t = this.tmp[no]; if (t === 0 || t === 1) return; const k = n[0] === n[1] ? i % 2 : n[0] < n[1] ? 0 : 1; this.tmp[no] = k; n[k]++; });
     return M.map(no => this.tmp[no]); },
-  MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
+  MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"],
+         ["factory", "🏭 공장 지대"], ["port", "⚓ 항구 컨테이너"], ["castle", "🏰 성채"], ["volcano", "🌋 화산 섬"], ["school", "🏫 학교 운동장"],
+         ["space", "🛸 우주 기지"], ["canyon", "🏜️ 붉은 협곡"], ["river", "🌉 강 마을"], ["park", "🎡 놀이공원"], ["hills", "⛰️ 산골 마을"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 100) this.goal = 150; if (this.gm === "tdm" && this.goal > 100) this.goal = 20; },
   mins(gm, g){ return Math.round(Math.min(15, Math.max(5, gm === "tdm" ? g/20*5 : g/150*5))); },   // ⏱ 제한 시간(분): 5분 ~ 15분
@@ -27755,6 +27950,8 @@ const FPM = {
 .fpm-bag{margin:6px 0;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05)}.fpm-bag h4{margin:2px 0 6px;font:15px "Jua",sans-serif}.fpm-bag h4 small{opacity:.8;margin-left:6px}
 .fpm-chips{display:flex;flex-wrap:wrap;gap:5px}.fpm-chips button{font:13px "Jua",sans-serif;padding:4px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-chips button.on{border-color:#69db7c;background:rgba(105,219,124,.2)}
 .fpm-rk{width:100%;border-collapse:collapse;font:15px "Jua",sans-serif}.fpm-rk th{font-size:13px;opacity:.75;padding:4px;border-bottom:1px solid rgba(255,255,255,.2)}.fpm-rk td{padding:5px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07)}.fpm-rk td.nm{text-align:left}.fpm-rk tr.me td{color:#ffd43b;background:rgba(255,212,59,.08)}
+.fpm-sel{font:15px "Jua",sans-serif;padding:6px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:#1d2533;color:#fff;min-width:180px}
+.fpm-grow{margin:6px 0;padding:8px 12px;border-radius:12px;background:rgba(255,212,59,.1);border:2px solid rgba(255,212,59,.4);font:14px "Jua",sans-serif}.fpm-grow .xb{height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0}.fpm-grow .xb i{display:block;height:100%;background:linear-gradient(90deg,#ffd43b,#ff922b)}.fpm-grow table{width:100%;font:13px "Gowun Dodum",sans-serif;border-collapse:collapse}.fpm-grow td{padding:1px 4px}.fpm-grow td.v{text-align:right;font-weight:700}
 .fpm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
 .fpm-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font:13px "Gowun Dodum",sans-serif;text-align:center}
 .fpm-it .ic{font-size:28px;line-height:1.1}.fpm-it b{font:14px "Jua",sans-serif}.fpm-it small{opacity:.8;font-size:11px}.fpm-it.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}.fpm-it .pr{color:#ffd43b;font:13px "Jua",sans-serif}
@@ -27780,8 +27977,8 @@ const FPM = {
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
       const goals = (this.gm === "dom" ? [100, 150, 200, 300, 500] : [10, 20, 30, 50, 100]).map(g => [g, `${g}${this.gm === "dom" ? "점" : " 탈락"}`]);
-      body.innerHTML = tabs + `<p class="arc-small">블록 군사기지에서 🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 상자·컨테이너·가운데 고지에 올라가 싸우고, 🧎 앉으면 덜 맞아요.</p>
-        <div class="wb-row"><span>🗺️ 맵</span>${seg("fpP", [[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])), this.map)}</div>
+      body.innerHTML = tabs + `<p class="arc-small">🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
+        <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"]], this.gm)}</div>
         <div class="wb-row"><span>🏁 목표 <small style="opacity:.7">⏱ ${this.mins(this.gm, this.goal)}분</small></span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>👥 팀 인원</span>${seg("fpT", [1, 2, 3, 4, 5, 6].map(n => [n, `${n}대${n}`]), this.ts)}</div>
@@ -27793,7 +27990,8 @@ const FPM = {
         <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 12명 · 방장이 팀을 나눠요 · ${this.ts}대${this.ts}${this.fill ? " · 빈자리는 🤖" : " · 사람끼리만"}</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
-      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
+      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
+      $("#fpP").onchange = e => { this.map = +e.target.value; this.save(); };
       $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap(), ts: this.ts, fill: 1}); };
     } else if (this.tab === "rank"){
       /* 🏆 우리반 온라인 처치 순위 (온라인 판만 세요 · 혼자 컴퓨터와 한 판은 빼요) */
@@ -27814,6 +28012,7 @@ const FPM = {
       body.innerHTML = tabs + `<div class="fpm-top"><div class="fpm-pv3" id="fpmPv"><span>🧱 병사를 불러오는 중…</span></div><div class="fpm-me"><div class="fpm-coin">🎒 ${esc(who(noOf_(sid)))}의 장비</div>
           <div>🛍️ 산 아이템 <b>${nOwn}</b>개 · 🪙 코인 <b>${(walletOf(sid).coins || 0).toLocaleString()}</b></div>
           <small style="opacity:.8">한 번 입은 장비는 바꾸기 전까지 계속 입고 있어요. 아래에서 누르면 바로 갈아입어요!</small></div></div>
+        ${FPM.growCard(sid, eq.ani)}
         ${FPG.ORD.map(c => { const cur = FPG.item(c, eq[c]); return `<div class="fpm-bag"><h4>${FPG.catN[c]} <small>지금: ${cur ? cur.e + " " + cur.n : "-"}</small></h4><div class="fpm-chips">${own(c).map(it =>
           `<button data-c="${c}" data-k="${it.k}" class="${eq[c] === it.k ? "on" : ""}">${it.e} ${it.n}</button>`).join("")}</div></div>`; }).join("")}`;
       body.querySelectorAll(".fpm-chips button").forEach(b => { const c = b.dataset.c, k = b.dataset.k;
@@ -27828,7 +28027,7 @@ const FPM = {
           <small style="opacity:.75">친구 화면에도 이 모습 그대로! 팀 띠·▼ 표시는 늘 우리 팀 색이에요</small></div></div>
         <div class="fpm-cats">${cats}</div>
         <div class="fpm-g">${L.map(it => { const own = FPG.owns(sid, cat, it.k), on = eq[cat] === it.k;
-          return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own && it.c && FPG.free(sid) ? "🧑‍🏫 바로 입기" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
+          return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${cat === "ani" ? `<small>${FPG.trait(it.k).e} ${FPG.trait(it.k).n}${own ? ` · Lv ${FPG.lvOf(sid, it.k)}` : ""}</small>` : it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own && it.c && FPG.free(sid) ? "🧑‍🏫 바로 입기" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
       body.querySelectorAll(".fpm-cats button").forEach(b => b.onclick = () => { this.cat = b.dataset.cat; this.render(); });
       body.querySelectorAll(".fpm-it").forEach(b => { const k = b.dataset.k, it = FPG.item(cat, k);
         b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[cat]: k}));   // 마우스를 올리면 미리 입어 봐요
@@ -27840,6 +28039,14 @@ const FPM = {
     body.querySelectorAll(".fpm-tabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); });
     const bk = $("#fpBack"); if (bk) bk.onclick = () => { this.tab = "go"; this.render(); }; },
   inRoom(){ return typeof PARTY !== "undefined" && !!PARTY.role && PARTY.gid === "fp"; },
+  /* 📈 동물 키우기 카드: 특성 · 레벨 · 경험치 · 능력(기본 대비 %) */
+  growCard(sid, ani){ const an = FPG.item("ani", ani) || FPG.ANI[0], tr = FPG.trait(ani), lv = FPG.lvOf(sid, ani), xp = FPG.xpOf(sid, ani), a = FPG.LVXP[lv - 1], b = FPG.LVXP[lv], st = FPG.stats(ani, lv);
+    const pct = (v, inv) => { const p = Math.round(((inv ? 1/v : v) - 1)*100); return p === 0 ? "기본" : (p > 0 ? "+" : "") + p + "%"; };
+    const R = [["🏃 이동 속도", pct(st.spd)], ["🎯 정확도 (덜 퍼짐)", pct(st.sp, 1)], ["🪨 반동 줄이기", pct(st.kick, 1)], ["🔄 재장전 빠르기", pct(st.rl, 1)], ["🦘 점프", pct(st.jmp)]];
+    return `<div class="fpm-grow"><div>${an.e} <b>${an.n}</b> · ${tr.e} ${tr.n} · <b>Lv ${lv}</b>${b == null ? " (최고!)" : ""}</div><small style="opacity:.85">${tr.d}</small>
+      <div class="xb"><i style="width:${b == null ? 100 : Math.round((xp - a)/(b - a)*100)}%"></i></div><small style="opacity:.8">경험치 ${xp}${b != null ? ` / ${b}` : ""} · 이 동물로 싸울수록 자라요</small>
+      <table>${R.map(([n, v]) => `<tr><td>${n}</td><td class="v">${v}</td></tr>`).join("")}</table>
+      <small style="opacity:.75">⚖️ 동물·레벨 차이는 아주 조금이에요. 승부는 조준·움직임·팀워크가 정해요!</small></div>`; },
 };
 (function(){
   const play = ARC.play;
@@ -30425,6 +30632,13 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09v", d: "12월 9일", e: "🗺️", t: "블록 페인트 대작전: 새 맵 10곳 · 사다리 · 아이템!", items: [
+    ["new", "🗺️", "새 맵 10곳", "공장·항구·성채·화산 섬·학교 운동장·우주 기지·협곡·강 마을·놀이공원·산골 마을! 이제 맵이 모두 15곳이에요."],
+    ["new", "🪜", "사다리로 오르내리기", "사다리 앞에서 벽 쪽으로 걸으면 올라가고, 반대로 걷거나 앉으면 내려가요. 높은 탑과 성벽 위에서 싸워 봐요!"],
+    ["new", "🎁", "바닥 아이템", "💚 물감 지우개 · 📦 탄약 상자 · 👟 번개 신발 · 🫧 방울 방패! 밟으면 바로 쓰이고 잠시 뒤 다시 생겨요."],
+    ["new", "🐾", "동물마다 다른 특성", "날쌘돌이·묵직이·명사수·손재주꾼·점프왕처럼 동물마다 빠르기·반동·정확도가 조금씩 달라요."],
+    ["new", "📈", "내 동물 키우기", "같은 동물로 싸울수록 경험치가 쌓여 레벨이 올라요. 🎒 내 장비에서 내 동물의 레벨과 능력을 볼 수 있어요."]],
+    tip: "⚖️ 동물·아이템 차이는 아주 조금이에요. 이기는 건 결국 조준 실력과 팀워크!"},
   {id: "2026-12-09u", d: "12월 9일", e: "🛠️", t: "블록 페인트 대작전: 팀이 안 바뀌어요", items: [
     ["fix", "🔴", "빨강·파랑이 뒤바뀌지 않아요", "방에서 보인 팀 그대로 시작해요. 친구가 나가거나 늦게 이어져도 다른 친구 팀이 바뀌어 상대 기지에서 태어나던 것을 고쳤어요."],
     ["fix", "🏠", "항상 우리 기지에서 다시 출동", "기지가 북적일 때 파랑 팀이 빨강 기지에서 태어나던 것을 고쳤어요."],
