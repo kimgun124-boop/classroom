@@ -478,6 +478,7 @@ const GAMES = [
   {id: "wb", e: "💦", n: "물풍선 대작전", kind: "duel", multi: 1, d: "미로에서 물풍선 펑! 최대 6명"},
   {id: "bl", e: "🎱", n: "당구",        kind: "duel",  tag: "🆕 둘이서 · 🤖 컴퓨터와도", d: "포켓볼 점수 대결! 넣으면 한 번 더 · ⭐9번 공은 3점"},
   {id: "bs", e: "🫧", n: "버블 특공대", kind: "score", d: "로봇을 거품에 가둬 날려 보내요"},
+  {id: "fp", e: "🎯", n: "블록 페인트 대작전", kind: "score", tag: "🆕 1인칭 3D · 🔴 4 대 4 팀전 · 🤖 컴퓨터 친구들", d: "네모 블록 세상에서 페인트 블래스터로 팀 대결! 라이플·저격총 · 헤드샷 · 연속 탈락"},
   {id: "sk", e: "🌥️", n: "하늘 무사단", kind: "score", tag: "🤝 최대 4명 · 협동 점수전", d: "구름 위 슈팅! 30단계 · 6가지 하늘 · 스킬 · 보스"},
   {id: "bp", e: "🧩", n: "블록 퍼즐",   kind: "score", d: "조각을 끌어 놓고 줄을 채우면 펑!"},
   {id: "fm", e: "🍑", n: "과일 합치기", kind: "score", d: "같은 과일끼리 합쳐 수박까지!"},
@@ -486,7 +487,7 @@ const GAMES = [
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 /* 점수 → 코인 (한 판 최대 50, 기본 2) */
-const COIN_RATE = {rd: 1/400, qd: 1/600, rh: 1/22000, fl: 1, st: 1/3, tr: 2, wm: .8, bk: 1/40, rn: 1/6, tw: 1/80, bs: 1/250, sk: 1/1500, cp: 1/8, bp: 1/40, fm: 1/30, jm: 1/200, ws: 1/25};
+const COIN_RATE = {fp: 1/70, rd: 1/400, qd: 1/600, rh: 1/22000, fl: 1, st: 1/3, tr: 2, wm: .8, bk: 1/40, rn: 1/6, tw: 1/80, bs: 1/250, sk: 1/1500, cp: 1/8, bp: 1/40, fm: 1/30, jm: 1/200, ws: 1/25};
 const coinsFor = (gid, score) => Math.min(50, 2 + Math.floor((score || 0)*(COIN_RATE[gid] || 0)));
 const WIN_COIN = 25, LOSE_COIN = 5, BEST_COIN = 10;
 
