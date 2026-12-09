@@ -926,7 +926,7 @@ const PARTY = {
       if ($("#ng").hidden || !NG.cur){ ARC.game = gid; ARC.enter(); ARC.prep(); }
       this.rxT = performance.now(); this.watch();
       if (this.canRejoin() && !m.spec) this.rjSet(gid);
-      getAC(); NG.play(gid, m.sids, {party: "guest", idx: m.idx, local: m.spec ? [] : [m.idx], spec: m.spec ? 1 : 0, bots: m.bots || [], lv: m.lv, seed: m.seed, mode: m.mode, bl: m.bl});
+      getAC(); NG.play(gid, m.sids, {party: "guest", idx: m.idx, local: m.spec ? [] : [m.idx], spec: m.spec ? 1 : 0, bots: m.bots || [], lv: m.lv, seed: m.seed, mode: m.mode, gm: m.gm, bl: m.bl});
       setTimeout(() => this.needGrid(true), 250);   // 판(동물 자리)을 바로 받아요 — 다시 들어왔을 때 빈 마당이 안 보이게
     }
     else if (m.t === "end"){ this.rjClear(); this.game && this.game.end(m.w, m.wins, m); }

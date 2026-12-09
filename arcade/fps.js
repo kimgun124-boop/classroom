@@ -396,7 +396,7 @@ NG.defs.fp = () => {
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
   let ZN = [], capT = 0, msgV = 0;
   const SPAWN = [[3, 22], [3, 35], [6, 25], [6, 32], [9, 22], [9, 35], [2, 28], [11, 29], [8, 16], [8, 41]];
-  function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];
+  function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];   // 자리가 꽉 차도 꼭 '우리 팀' 기지에서
     a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 120; a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
     a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.path = null; a.tg = null; a.goalZ = null; }
   const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg", "burst", "rev"], r = (n, k) => (i*7 + team*13 + k) % n;   // 🤖 컴퓨터도 여러 모습 (강한 갑옷은 안 입어요)
@@ -479,10 +479,10 @@ NG.defs.fp = () => {
       if (d){ const rate = .5*(1 + .5*(Math.min(3, cnt) - 1)); z.cap = Math.max(-100, Math.min(100, z.cap + d*rate)); }
       else if (!n[0] && !n[1] && z.own < 0 && z.cap) z.cap -= Math.sign(z.cap)*Math.min(Math.abs(z.cap), .25);   // 아무도 없으면 천천히 돌아가요
       if (z.cap >= 100) z.own = 0; else if (z.cap <= -100) z.own = 1; else if ((z.own === 0 && z.cap <= 0) || (z.own === 1 && z.cap >= 0)) z.own = -1;
-      if (z.own !== was){ z.flash = 60; if (party === "host") EVQ.push(["z", ZN.indexOf(z), z.own]); zoneMsg(z); } }
+      if (z.own !== was){ z.flash = 60; if (party === "host") EVQ.push(["z", ZN.indexOf(z), z.own]); zoneMsg(z, was); } }
     if (mode === "dom" && ++capT >= 60){ capT = 0; ZN.forEach(z => { if (z.own >= 0) sc[z.own]++; }); } }
-  function zoneMsg(z){ if (!me) return; if (z.own < 0){ say(`⚪ ${z.n} 점령지가 비었어요!`, "#e9ecef"); return; }
-    const mine = z.own === me.team; say(mine ? `🏳️ ${z.n} 점령! ${TEAM[z.own].e}` : `⚠️ ${z.n} 점령지를 빼앗겼어요!`, mine ? "#69db7c" : "#ff8787", 1);
+  function zoneMsg(z, was = -1){ if (!me) return; if (z.own < 0){ say(`⚪ ${z.n} 점령지가 비었어요!`, "#e9ecef"); return; }
+    const mine = z.own === me.team; say(mine ? `🏳️ ${z.n} 점령! ${TEAM[z.own].e}` : was === me.team ? `⚠️ ${z.n} 점령지를 빼앗겼어요!` : `⚠️ ${TEAM[z.own].e} 상대 팀이 ${z.n} 점령!`, mine ? "#69db7c" : "#ff8787", 1);
     if (mine && zoneIn(me, z)){ caps++; try { SFX.gold(); } catch(e) {} } else try { tone(mine ? 880 : 300, mine ? 1320 : 200, .2, "triangle", .07); } catch(e) {} }
 
   /* ======================= 🤖 컴퓨터 ======================= */
@@ -841,7 +841,7 @@ NG.defs.fp = () => {
       if (Math.hypot(a.x - me.x, a.z - me.z) < 26) farShot(); }); }
   function wallMark(a, ex, ey, ez){ const ox = a.x, oy = eyeOf(a), oz = a.z, dx = ex - ox, dy = ey - oy, dz = ez - oz, d = Math.hypot(dx, dy, dz); if (d < .1) return;
     const h = ray(ox, oy, oz, dx/d, dy/d, dz/d, d + .3); if (h && Math.abs(h.d - d) < .4) G3.decal(ex, ey, ez, h.n, TEAM[a.team].c3); }
-  function applyEv(L){ L.forEach(e => { if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ z.own = e[2]; z.flash = 60; zoneMsg(z); } return; }
+  function applyEv(L){ L.forEach(e => { if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ const was = z.prev != null ? z.prev : -1; z.own = e[2]; z.prev = e[2]; z.flash = 60; zoneMsg(z, was); } return; }
     const a = A[e[1]], b = A[e[2]]; if (!a || !b) return;
     if (e[0] === "k"){ b.alive = false; b.respT = 180; killed(a, b, !!e[3]); } else if (e[0] === "d" && b.me) hurt(a); }); }
   function readRemote(){
@@ -971,6 +971,7 @@ NG.defs.fp = () => {
     hud(){ return ""; },
     apply(d){ if (party !== "guest" || !d) return; if (d.s && d.s.A){ if (!A.length && G3.ok) start(); applySnap(d.s); } if (d.ev) applyEv(d.ev); },
     end(){ if (party !== "guest") return; if (state === "play") endGame(); finish(); },
+    dropIdx(i){ const a = A[i]; if (a && !a.me) a.inT = -99999; },   // 🔌 연결이 끊긴 친구는 바로 🤖가 대신
     dbg: {G3, set map(v){ mapI = v; ZONES0 = MAPS[v].zones; HM = null; }, MAPS, start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get Z(){ return ZN; }, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, set mode(v){ mode = v; }, get tLeft(){ return tLeft; }, path, hAt},   // 🧪 시험용
     destroy(){ cancelAnimationFrame(this._raf); try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
   };
@@ -1008,6 +1009,11 @@ const FPM = {
       toast("🔄 새 버전이 있어요! 잠깐만요, 최신으로 바꿔요"); setTimeout(() => { try { if (!PARTY.role && window.arcRefresh) arcRefresh(); } catch(e) {} }, 900); }).catch(() => {}); },
   open(tab){ this.load(); this.css(); this.tab = tab || "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   teamOf(no, i){ return this.tmp[no] === 0 || this.tmp[no] === 1 ? this.tmp[no] : i % 2; },   // 방장이 옮긴 팀 · 아니면 번갈아
+  /* 🔒 방 화면에 보인 팀 그대로 시작해요: 처음 들어온 친구는 사람이 적은 팀에 '고정'
+     (예전엔 '몇 번째 자리냐(i % 2)'로 정해서, 누가 나가거나 연결이 늦어 순서가 밀리면 시작할 때 빨강·파랑이 뒤바뀌었어요) */
+  teams(M){ const n = [0, 0]; M.forEach(no => { const t = this.tmp[no]; if (t === 0 || t === 1) n[t]++; });
+    M.forEach((no, i) => { const t = this.tmp[no]; if (t === 0 || t === 1) return; const k = n[0] === n[1] ? i % 2 : n[0] < n[1] ? 0 : 1; this.tmp[no] = k; n[k]++; });
+    return M.map(no => this.tmp[no]); },
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 100) this.goal = 150; if (this.gm === "tdm" && this.goal > 100) this.goal = 20; },
@@ -1118,9 +1124,10 @@ const FPM = {
     this.members = [ARC.me].concat(this.members.filter(no => no !== ARC.me && live.includes(no))).slice(0, this.MAX);
     const M = this.members; if (M.length < 2){ toast("친구가 1명 이상 들어와야 시작할 수 있어요 (혼자면 ▶ 출동!)"); this.renderRooms(); return; }
     this.started = true; Store.fs.updateDoc(this.ref(this.pid), {st: "play", n: M.length}).catch(() => {});
-    const tm = M.map((no, i) => FPM.teamOf(no, i));
+    const tm = FPM.teams(M);
     const K = FPM.MAPS.length, seed = (((Math.floor(Math.random()*1e6) + 1)*2 + (FPM.fill ? 0 : 1))*7 + FPM.ts)*K + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
     M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, bl: {tm, v: FP_NET}}); } } });
+    this.startMsg = {t: "start", g: "fp", sids, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, bl: {tm, v: FP_NET}};   // 🔁 연결이 다리로 바뀐 친구도 같은 판·같은 팀으로
     this.seq = 0; this.lastGv = -1;
     const md = $("#mdWb"); if (md) md.hidden = true;
     if (!again){ ARC.game = "fp"; ARC.enter(); ARC.prep(); }
@@ -1131,7 +1138,7 @@ const FPM = {
   PARTY.renderRooms = function(){ rr.call(this); if (this.gid !== "fp" || this.role !== "host") return;
     const box = $("#wbRooms"), sl = box && box.querySelector(".wb-slots"); if (!sl) return;
     const M = this.members, pend = [...this.peers.values()].filter(q => !q.spec && !q.open && !M.includes(q.no)).map(q => q.no);
-    const face = no => `<span class="avf">${avHTMLof(sidOf(no), {still: true, face: true})}</span>`, T = [[], []]; M.forEach((no, i) => T[FPM.teamOf(no, i)].push(no));
+    const face = no => `<span class="avf">${avHTMLof(sidOf(no), {still: true, face: true})}</span>`, T = [[], []], TT = FPM.teams(M); M.forEach((no, i) => T[TT[i]].push(no));
     const N = Math.max(FPM.ts, T[0].length, T[1].length);
     const col = t => `<div class="fpr-col t${t}"><h4>${t ? "🔵 파랑 팀" : "🔴 빨강 팀"} <small>${T[t].length}명${FPM.fill && N > T[t].length ? ` + 🤖 ${N - T[t].length}` : ""}</small></h4>${T[t].map(no =>
       `<button class="fpr-p" data-no="${no}">${face(no)}<b>${no === ARC.me ? "👑 " : ""}${esc(who(no))}</b><i>${t ? "🔴로 ◀" : "▶ 🔵로"}</i></button>`).join("")}${FPM.fill ? Array.from({length: N - T[t].length}, () => `<div class="fpr-p bot"><span class="f">🤖</span><b>컴퓨터</b></div>`).join("") : ""}</div>`;
@@ -1142,7 +1149,7 @@ const FPM = {
       <div class="arc-small">👆 친구 이름을 누르면 다른 팀으로 옮겨요 · 최대 ${this.MAX}명</div></div>`;
     const p = box.querySelector("p.arc-small"); if (p) p.textContent = "👥 친구들이 다 들어오면 팀을 나누고 시작을 눌러요!";
     const again = () => { FPM.save(); if (FPM.tab === "go" && $("#wbBody")) FPM.render(); else this.renderRooms(); };
-    box.querySelectorAll(".fpr-p[data-no]").forEach(b => b.onclick = () => { const no = +b.dataset.no, i = M.indexOf(no); FPM.tmp[no] = 1 - FPM.teamOf(no, i); again(); });
+    box.querySelectorAll(".fpr-p[data-no]").forEach(b => b.onclick = () => { const no = +b.dataset.no, i = M.indexOf(no); FPM.tmp[no] = 1 - FPM.teams(M)[i]; again(); });
     box.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { FPM.ts = Math.min(6, Math.max(1, FPM.ts + +b.dataset.ts)); again(); });
     $("#fprF").onclick = e => { const b = e.target.closest("button"); if (b){ FPM.fill = +b.dataset.v; again(); } };
     $("#fprMix").onclick = () => { FPM.tmp = {}; again(); };
