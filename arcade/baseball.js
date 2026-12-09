@@ -103,8 +103,10 @@ NG.defs.ab = () => {
     let fool = (out*2.4 + brk*.62*(1 - B.con/130))*(1 + .8*ad/wg) + (pz[12] === 0 ? -.12 : pz[12] === 2 ? .06 : 0) - .04;   // 😵 볼·큰 변화구에 속아요 (실투는 잘 보여요)
     if (out > 0) fool += Pk.bait || 0; fool *= 1 - (B.eye || 0);
     if (tm === 1) fool *= .35; if (Math.random() < fool) return {hit: false, tm: 3};
-    const q = clamp(1 - .75*(ad/wg)**1.6 - out*1.5, .12, 1), ev = (28 + B.pow*.28)*(.6 + .4*q)*(tm === 1 ? 1.06 : 1);
-    const la = clamp((tm === 1 ? 22 : 14) + (pz[3] - .78)*55 + (1 - q)*rnd(-30, 24) + rnd(-7, 7), -20, 70);   // 높은 공은 뜨고, 낮은 공은 굴러요
+    /* ⚖️ (2026.12.09 홈런 줄이기) 예전엔 파워 70 타자도 '딱!'이면 61%가 홈런 → 파워 차이는 살리되 공 빠르기 폭을 줄이고, 잘 맞아도 조금씩 달라요
+       시험(궤적 계산): '딱!' 홈런 — 파워 50 약 1% · 70 약 8% · 90 약 20% · 110 약 34% / 그냥 맞힘 — 70 약 3% · 90 약 8% */
+    const q = clamp(1 - .75*(ad/wg)**1.6 - out*1.5, .12, 1), ev = (34 + B.pow*.13)*(.55 + .45*q**1.5)*(tm === 1 ? 1.03 : 1)*rnd(.86, 1.03);
+    const la = clamp((tm === 1 ? 20 : 14) + (pz[3] - .78)*55 + (1 - q)*rnd(-30, 24) + rnd(-7, 7), -20, 70);   // 높은 공은 뜨고, 낮은 공은 굴러요
     const pull = B.hand === "L" ? 1 : -1, sp = pull*(-dt/wg)*42 + rnd(-8, 8);
     return {hit: true, q, ev, la, sp, tm};
   }
@@ -277,7 +279,7 @@ NG.defs.ab = () => {
         if (outs + o.outs < 3 && r.p - r.b0 < .08){ if (r.b0 === 3 && dist > 56){ r.tgt = 4; o.sac = 1; } else if (r.b0 === 2 && dist > 78 && f.x > 0) r.tgt = 3; } });
       if (o.sac) o.txt = "희생 플라이!"; if (o.dive) o.txt = o.sac ? "호수비! 희생 플라이" : "🧤 호수비!!!";
       if (!o.chain.length){ const lead = live.filter(r => r !== bat && r.tgt > r.b0).sort((a, b) => b.tgt - a.tgt)[0];   // 뛰는 주자가 가는 루로, 없으면 가까운 내야로
-        o.chain.push({k: lead ? lead.tgt % 4 : (f.x > 12 ? 1 : f.x < -12 ? 3 : 2)}); }
+        o.chain.push({k: lead ? lead.tgt % 4 : (["LF", "CF", "RF"].includes(f.p) ? 2 : [1, 2, 3].sort((a, b) => Math.hypot(BASE[a][0] - f.x, BASE[a][1] - f.z) - Math.hypot(BASE[b][0] - f.x, BASE[b][1] - f.z))[0])}); }   // 🩹 아무도 안 뛰면: 외야수는 2루(중계)로, 내야수는 가장 가까운 루로
       runChain(f, o.chain); tone(700, 500, .05, "square", .1); return;
     }
     if (o.gr){
@@ -286,10 +288,16 @@ NG.defs.ab = () => {
       const opts = live.map(r => ({r, k: forcedTo(r)})).filter(x => x.k).map(x => ({...x, t: tTo(x.k), left: rem(x.r, x.k)}));
       const can = opts.filter(x => x.t < x.left - .05);
       let first = null;
+      /* 🩹 (2026.12.09) 엉뚱한 루로 던지던 문제: 예전엔 0·1아웃이면 '닿기만 하면' 무조건 3루·홈 먼저 → 1루수·2루수가 잡고도 내야를 가로질러 3루로 던졌어요.
+         이제 ① 공 잡은 수비수가 밟을 수 있는 루는 직접 밟고 ② 아니면 '확실한 정도(여유 시간)'로 고르되, 앞 주자는 넉넉히 잡힐 때만 조금 더 쳐 주고
+         ③ 오른쪽(1루 쪽) 수비수가 3루·홈으로, 왼쪽(3루 쪽) 수비수가 홈으로 가로질러 던지는 건 아주 확실할 때만 */
       if (can.length){
-        if (outs === 2) first = can.sort((a, b) => (b.left - b.t) - (a.left - a.t))[0];          // 2아웃: 가장 확실한 곳 하나
-        else { const lead = can.filter(x => x.k > 1).sort((a, b) => b.k - a.k);                    // 0·1아웃: 앞 주자(병살 노리기) → 아니면 1루
-          first = lead.find(x => x.k === 4 || x.k === 3) || lead.find(x => x.k === 2) || can.find(x => x.k === 1) || can[0]; }
+        const near = can.filter(x => Math.hypot(BASE[x.k % 4][0] - f.x, BASE[x.k % 4][1] - f.z) < 2.6);
+        const sc = x => { const m = x.left - x.t; if (outs === 2) return m;
+          let v = m + (x.k > 1 && m > .45 ? .3*(x.k - 1) : 0);
+          if (f.x > 4 && x.k >= 3) v -= 1.2; if (f.x < -4 && x.k === 4 && f.z > 12) v -= .6;
+          return v; };
+        first = near.sort((a, b) => sc(b) - sc(a))[0] || can.slice().sort((a, b) => sc(b) - sc(a))[0];
       }
       if (first){
         o.force = 1; o.chain = [{k: first.k, r: first.r}]; o.outs = 1; first.r.tgt = first.k;
