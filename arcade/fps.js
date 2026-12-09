@@ -490,12 +490,15 @@ NG.defs.fp = () => {
       root.addEventListener("touchstart", e => e.preventDefault(), {passive: false}); root.addEventListener("contextmenu", e => e.preventDefault());
       this._plc = () => { locked = document.pointerLockElement === (G3.R && G3.R.domElement); }; document.addEventListener("pointerlockchange", this._plc);
       buildMap(); buildWalk(); state = "menu";
+      const loop = () => { if (NG.cur !== self) return; this._raf = requestAnimationFrame(loop); try { this.render(); } catch(e){ if (!this._errT || performance.now() - this._errT > 5000){ this._errT = performance.now(); console.error("[페인트 대작전]", e); } } };
+      this._raf = requestAnimationFrame(loop);
       FPS3.load(() => { if (NG.cur !== self) return; const ld = root.querySelector(".fp-load");
         if (FPS3.st !== 2){ if (ld) ld.textContent = "😢 이 기기에서는 3D를 그릴 수 없어요 (크롬 최신 버전에서 열어 주세요)"; return; }
         if (ld) ld.remove(); G3.init(); if (party || O.go) start(); else menu(); }); },
     fit(){ G3.fit(); },
     step,
-    draw(){ if (!G3.ok) return; if (state !== "menu"){ G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me){ me = mkActor(0, 0, true); me.alive = false; me.respT = 180; me.x = 28; me.z = 20; me.y = 4; } G3.frame(); } },
+    /* 🩹 (2026.12.09) HTML로 그리는 게임은 게임 틀이 '그리기'를 불러 주지 않을 때가 있어서(앱에서 화면이 하늘색만 보였어요) → 스스로 매 장면 그려요 */
+    render(){ if (!G3.ok) return; if (state !== "menu"){ G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me){ me = mkActor(0, 0, true); me.alive = false; me.respT = 180; me.x = 28; me.z = 20; me.y = 4; } G3.frame(); } },
     down(x, y, id, e){ if (state !== "play" || !me) return; const t = e && e.pointerType === "touch"; if (t) setTouch(true);
       if (!t){ if (!locked && G3.R){ try { G3.R.domElement.requestPointerLock(); } catch(er) {} }
         if (e && e.button === 2){ scoped = !scoped && me.alive; return; } fireHold = true; return; }
@@ -519,7 +522,7 @@ NG.defs.fp = () => {
     apply(d){ if (party !== "guest" || !d) return; if (d.s && d.s.A){ if (!A.length && G3.ok) start(); applySnap(d.s); } if (d.ev) applyEv(d.ev); },
     end(){ if (party !== "guest") return; if (state === "play") endGame(); finish(); },
     dbg: {start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, get tLeft(){ return tLeft; }, walk, path},   // 🧪 시험용
-    destroy(){ try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
+    destroy(){ cancelAnimationFrame(this._raf); try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
   };
   return self;
 };

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="a826751d30">
+<meta name="arc-build" content="8623355df6">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "a826751d30", K = "arcade.reloaded";
+  var B = "8623355df6", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -27214,12 +27214,15 @@ NG.defs.fp = () => {
       root.addEventListener("touchstart", e => e.preventDefault(), {passive: false}); root.addEventListener("contextmenu", e => e.preventDefault());
       this._plc = () => { locked = document.pointerLockElement === (G3.R && G3.R.domElement); }; document.addEventListener("pointerlockchange", this._plc);
       buildMap(); buildWalk(); state = "menu";
+      const loop = () => { if (NG.cur !== self) return; this._raf = requestAnimationFrame(loop); try { this.render(); } catch(e){ if (!this._errT || performance.now() - this._errT > 5000){ this._errT = performance.now(); console.error("[페인트 대작전]", e); } } };
+      this._raf = requestAnimationFrame(loop);
       FPS3.load(() => { if (NG.cur !== self) return; const ld = root.querySelector(".fp-load");
         if (FPS3.st !== 2){ if (ld) ld.textContent = "😢 이 기기에서는 3D를 그릴 수 없어요 (크롬 최신 버전에서 열어 주세요)"; return; }
         if (ld) ld.remove(); G3.init(); if (party || O.go) start(); else menu(); }); },
     fit(){ G3.fit(); },
     step,
-    draw(){ if (!G3.ok) return; if (state !== "menu"){ G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me){ me = mkActor(0, 0, true); me.alive = false; me.respT = 180; me.x = 28; me.z = 20; me.y = 4; } G3.frame(); } },
+    /* 🩹 (2026.12.09) HTML로 그리는 게임은 게임 틀이 '그리기'를 불러 주지 않을 때가 있어서(앱에서 화면이 하늘색만 보였어요) → 스스로 매 장면 그려요 */
+    render(){ if (!G3.ok) return; if (state !== "menu"){ G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me){ me = mkActor(0, 0, true); me.alive = false; me.respT = 180; me.x = 28; me.z = 20; me.y = 4; } G3.frame(); } },
     down(x, y, id, e){ if (state !== "play" || !me) return; const t = e && e.pointerType === "touch"; if (t) setTouch(true);
       if (!t){ if (!locked && G3.R){ try { G3.R.domElement.requestPointerLock(); } catch(er) {} }
         if (e && e.button === 2){ scoped = !scoped && me.alive; return; } fireHold = true; return; }
@@ -27243,7 +27246,7 @@ NG.defs.fp = () => {
     apply(d){ if (party !== "guest" || !d) return; if (d.s && d.s.A){ if (!A.length && G3.ok) start(); applySnap(d.s); } if (d.ev) applyEv(d.ev); },
     end(){ if (party !== "guest") return; if (state === "play") endGame(); finish(); },
     dbg: {start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, get tLeft(){ return tLeft; }, walk, path},   // 🧪 시험용
-    destroy(){ try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
+    destroy(){ cancelAnimationFrame(this._raf); try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
   };
   return self;
 };
@@ -29825,6 +29828,9 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09g", d: "12월 9일", e: "🩹", t: "블록 페인트 대작전 화면이 나와요", items: [
+    ["fix", "🧱", "하늘색 화면 고침", "게임을 시작하면 하늘색만 보이고 맵이 안 나오던 문제를 고쳤어요. 이제 블록 세상과 점수판이 바로 보여요!"]
+  ]},
   {id: "2026-12-09f", d: "12월 9일", e: "🌐", t: "블록 페인트 대작전, 친구들과 온라인으로!", items: [
     ["new", "🌐", "온라인 팀전", "방을 만들면 친구들이 각자 기기로 들어와요. 최대 8명이 번갈아 빨강 팀·파랑 팀으로 나뉘고, 빈자리는 컴퓨터가 채워요!"],
     ["up", "🕹️", "아케이드 맨 앞으로", "아케이드 칸 맨 앞에서 바로 찾을 수 있어요. 누르면 혼자 하기와 온라인 방을 고를 수 있어요."],
