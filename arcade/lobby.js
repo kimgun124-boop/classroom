@@ -356,7 +356,9 @@ const LOBBY = {
     $("#hmNav").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; const m = b.dataset.m;
       if (m === "games"){ if (this.mv === "games") window.scrollTo({top: 0, behavior: "smooth"}); this.mv = "games"; this.paintNav(); }
       else this.setTab(m); };
-    $("#hmGames").onclick = e => { const h = e.target.closest("[data-hero]"); if (h && window.ABL) return ABL.hero(h.dataset.hero); const b = e.target.closest("[data-g]"); if (b) ARC.play(b.dataset.g); };
+    $("#hmGames").onclick = e => { const h = e.target.closest("[data-hero]"); if (h && window.ABL) return ABL.hero(h.dataset.hero);
+      const fh = e.target.closest("[data-fph]"); if (fh && typeof FPM !== "undefined"){ ARC.play("fp"); if (!$("#mdWb") || $("#mdWb").hidden) return; FPM.tab = fh.dataset.fph; FPM.render(); return; }   // 🎯 블록 페인트 대작전 대표 칸
+      const b = e.target.closest("[data-g]"); if (b) ARC.play(b.dataset.g); };
     $("#paneRank").onclick = e => {
       const g = e.target.closest("[data-rg]"), d = e.target.closest("[data-day]"), big = e.target.closest("#rkBig");
       if (g){ this.rk.g = g.dataset.rg; if (!GAME[this.rk.g] || GAME[this.rk.g].kind === "duel") this.rk.day = false; this.renderRank(); }
@@ -456,7 +458,9 @@ const LOBBY = {
     let prev = "";
     /* ⭐ 대표 게임: 동물 프로야구 (꺼 두지 않았으면 맨 위에) — 🎲 보드게임 칸에서는 빼요 (효석쌤 요청 2026.11.30) */
     const hero = F !== "board" && window.ABL && this.visGames().some(g => g.id === "ab") && gameOn("ab") ? (ABL.UI.css(), ABL.heroHTML()) : "";
-    this.put("hmGames", hero + (L.length ? "" : `<p class="arc-empty">${F === "board" ? "선생님이 보드게임을 모두 꺼 두었어요" : "선생님이 아케이드 게임을 모두 꺼 두었어요"}</p>`) + L.map(g => {
+    /* ⭐ 대표 게임 2: 블록 페인트 대작전 (효석쌤 요청 2026.12.09) */
+    const hero2 = F !== "board" && typeof FPM !== "undefined" && this.visGames().some(g => g.id === "fp") && gameOn("fp") ? FPM.heroHTML() : "";
+    this.put("hmGames", hero2 + hero + (L.length ? "" : `<p class="arc-empty">${F === "board" ? "선생님이 보드게임을 모두 꺼 두었어요" : "선생님이 아케이드 게임을 모두 꺼 두었어요"}</p>`) + L.map(g => {
       const head = cat(g) !== prev ? SEC[cat(g)] : ""; prev = cat(g);
       const B = board(g.id), mine = B.find(x => x.sid === sid), top = B[0], off = !gameOn(g.id);
       const myTxt = mine ? `내 기록 <b>${valTxt(g, mine.r)}</b> · <b>${mine.rank}</b>등` : g.kind === "duel" ? "아직 대결 기록이 없어요" : "아직 기록이 없어요";

@@ -457,7 +457,7 @@ NG.defs.fp = () => {
     if (a.me){ hitT = hd ? 14 : 9; hitSnd(hd); }
     if (b.me){ dmgT = 26; dmgDir = Math.atan2(-dir[0], -dir[1]); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
     if (!b.me && !b.tg) b.tg = a;
-    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = 180; b.d++; a.k++; if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); } }
+    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = 180; b.d++; a.k++; if (a.hum && b.hum && a !== b){ a.hk = (a.hk || 0) + 1; b.hd = (b.hd || 0) + 1; } if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); } }
   function killed(a, b, hd){
     G3.pop(b); feed.unshift({a, b, hd, w: a.w, t: 300}); feed.length = Math.min(feed.length, 5); msgV++;
     if (a.me){ kills++; if (hd) heads++; streak = frame - lastKillT < 260 ? streak + 1 : 1; lastKillT = frame;
@@ -809,8 +809,11 @@ NG.defs.fp = () => {
     const draw_ = sc[0] === sc[1], win = !draw_ && (sc[0] > sc[1]) === (me.team === 0), score = kills*100 + heads*50 + caps*150 + (win ? 500 + lv*200 : draw_ ? 200 : 0);
     if (party === "host") try { PARTY.sendSnap(snap(), EVQ.splice(0), 0); PARTY.sendAll({t: "end", w: sc[0] > sc[1] ? 0 : 1, wins: [], sc}); } catch(e) {}
     const board = `<div style="margin-top:6px;text-align:left;font-size:14px">${[0, 1].map(t => `<div>${TEAM[t].e} ${A.filter(a => a.team === t).sort((x, y) => y.k - x.k).map(a => `${a.ani}${esc(a.name)} <b>${a.k}</b>`).join(" · ")}</div>`).join("")}</div>`;
+    /* 🏆 온라인 판이면 내 처치·탈락을 반 순위에 더해요 (내 기기에서 내 것만 한 번) */
+    let recHTML = ""; if (party && !O.spec && me && me.sid){ const r = {k: me.k | 0, d: me.d | 0, hk: me.hk | 0, hd: me.hd | 0, win: win ? 1 : 0}; FPM.rec(me.sid, r);
+      recHTML = `<div style="margin:4px 0;color:#ffe066">🏆 반 순위에 더했어요 · 처치 <b>${r.k}</b> · 탈락 <b>${r.d}</b> · 친구 처치 <b>${r.hk}</b></div>`; }
     if (party === "guest"){ const mine = NG.sids[myIdx]; NG.sids = [mine].concat(NG.sids.filter((_, j) => j !== myIdx)); }   // 내 기기에는 내 기록으로
-    NG.over(score, `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${board}`);
+    NG.over(score, recHTML + `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${board}`);
     if (party){ const box = $("#ngOver"), ag = box && box.querySelector('[data-ng="again"]'), hm = box && box.querySelector('[data-ng="home"]');
       if (ag){ if (party === "host") ag.onclick = e => { e.stopPropagation(); PARTY.again(); }; else { ag.textContent = "⏳ 방장이 다시 시작하길 기다려요"; ag.onclick = e => e.stopPropagation(); } }
       if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; } }
@@ -818,13 +821,13 @@ NG.defs.fp = () => {
   /* ======================= 🌐 온라인 ======================= */
   function snap(){ const ak = {}; for (const k in lastQ) ak[k] = lastQ[k];
     return {st: state, t: tLeft, sc, g: goal, m: mode, ak, tr: TRQ.splice(0, 40), Z: ZN.map(z => [Math.round(z.cap), z.own]), lk: frame % 60 < 4 ? A.map(a => a.lk) : 0,
-      A: A.map(a => [r2(a.x), r2(a.y), r2(a.z), Math.round(a.yaw*1000)/1000, Math.round(a.pitch*1000)/1000, Math.ceil(a.hp), a.alive ? 1 : 0, a.w, Math.round(a.mv*10)/10, a.inv > 0 ? 1 : 0, a.life, a.k, a.d, a.cr ? 1 : 0])}; }
+      A: A.map(a => [r2(a.x), r2(a.y), r2(a.z), Math.round(a.yaw*1000)/1000, Math.round(a.pitch*1000)/1000, Math.ceil(a.hp), a.alive ? 1 : 0, a.w, Math.round(a.mv*10)/10, a.inv > 0 ? 1 : 0, a.life, a.k, a.d, a.cr ? 1 : 0, a.hk || 0, a.hd || 0])}; }
   function applySnap(s){ if (!A.length) return;
     sc = s.sc; tLeft = s.t; goal = s.g || goal; mode = s.m || mode; if (s.st === "end" && state === "play") endGame();
     const ak = s.ak && s.ak[myIdx]; if (ak != null) outbox = outbox.filter(o => o[0] > ak);
     if (s.Z) s.Z.forEach(([cap, own], j) => { const z = ZN[j]; if (!z) return; z.cap = cap; z.own = own; });
     if (s.lk) s.lk.forEach((lk, j) => { const a = A[j]; if (a && !a.me) setLook(a, lk); });
-    s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr] = v; a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d;
+    s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd] = v; a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
       if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; }
         a.alive = !!al; if (!al) a.respT = Math.max(1, a.respT || 180); return; }
       if (!a.alive && al){ a.x = x; a.y = y; a.z = z; a.yaw = yw; }
@@ -972,6 +975,28 @@ NG.defs.fp = () => {
 /* ======================= 🎯 시작 창 · 🛒 상점 ======================= */
 const FPM = {
   lv: 1, goal: 150, gm: "dom", tab: "go", map: -1, ts: 4, fill: 1, tmp: {},
+  /* 🏆 온라인 처치 순위: 지갑 fps = {k 처치, d 탈락, hk 친구 처치, hd 친구에게 탈락, g 판, w 승} */
+  async rec(sid, r){ try { await Store.kidTx(sid, w => { const f = Object.assign({k: 0, d: 0, hk: 0, hd: 0, g: 0, w: 0}, w.fps || {});
+      f.k += r.k; f.d += r.d; f.hk += r.hk; f.hd += r.hd; f.g++; f.w += r.win; f.t = Date.now(); w.fps = f; return w; }); } catch(e){ console.warn("fp rec", e); } },
+  stat(sid){ return Object.assign({k: 0, d: 0, hk: 0, hd: 0, g: 0, w: 0}, (typeof walletOf === "function" && walletOf(sid).fps) || {}); },
+  kd(f){ return f.k/Math.max(1, f.d); },
+  rankRows(by){ const L = (typeof roster === "function" ? roster() : []).map(r => ({no: r.no, sid: sidOf(r.no), f: this.stat(sidOf(r.no))})).filter(x => x.f.g > 0);
+    const val = x => by === "kd" ? this.kd(x.f) : by === "hk" ? x.f.hk : by === "w" ? x.f.w : x.f.k;
+    return L.sort((a, b) => val(b) - val(a) || b.f.k - a.f.k || a.f.d - b.f.d); },
+  /* ⭐ 홈 대표 게임 칸 (동물 프로야구 옆) */
+  heroHTML(){ this.heroCss(); const R = this.rankRows("k").slice(0, 3), md = ["🥇", "🥈", "🥉"], f = this.stat(sidOf(ARC.me));
+    const st = R.length ? `🏆 처치 순위 ${R.map((x, i) => `${md[i]} ${esc(who(x.no))} <b>${x.f.k}</b>`).join(" · ")}` : "🏆 온라인 방에서 친구들과 싸우면 처치 순위가 매겨져요!";
+    return `<div class="fp-hero"><span class="bd">⭐ 우리반 대표 게임</span><span class="an">🎨🪖🎯</span>
+      <h3>🎯 블록 페인트 대작전</h3><p>3D 동물 병사로 점령지전! 투구·갑옷·무기를 모아 꾸미고 · 친구들과 최대 6대6 온라인 팀전${f.g ? ` · 내 기록 처치 <b>${f.k}</b> · 탈락 <b>${f.d}</b>` : ""}</p>
+      <div class="bt"><button class="lg" data-g="fp">🎯 출동!</button><button data-fph="rank">🏆 처치 순위</button><button data-fph="bag">🎒 내 장비</button><button data-fph="shop">🛒 상점</button></div>
+      <div class="st">${st}</div></div>`; },
+  heroCss(){ if ($("#fpHeroCss")) return; const c = document.createElement("style"); c.id = "fpHeroCss"; c.textContent = `.fp-hero{grid-column:1/-1;position:relative;overflow:hidden;border-radius:24px;padding:18px 22px;color:#fff;border:3px solid #ff6b6b;background:linear-gradient(135deg,#2b3a2a 0%,#3d4a2f 45%,#1f2f4a 100%);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.fp-hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 14px,transparent 14px 28px)}.fp-hero>*{position:relative}
+.fp-hero .bd{display:inline-block;background:#ff6b6b;color:#fff;font:15px "Jua";border-radius:10px;padding:3px 10px}.fp-hero h3{font:34px "Jua";margin:6px 0 2px;text-shadow:0 3px 0 #111}.fp-hero p{margin:0 0 10px;font-size:15px;color:#e9fac8;text-shadow:0 1px 2px #000}
+.fp-hero .an{position:absolute;right:18px;top:12px;font-size:50px;letter-spacing:-4px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}.fp-hero .bt{display:flex;gap:8px;flex-wrap:wrap}
+.fp-hero .bt button{border:0;border-radius:16px;padding:10px 16px;font:19px "Jua";cursor:pointer;color:#fff;background:rgba(0,0,0,.45);box-shadow:0 3px 0 rgba(0,0,0,.4)}.fp-hero .bt button.lg{background:linear-gradient(180deg,#ff8787,#e03131)}
+.fp-hero .st{margin-top:8px;font:15px "Jua";color:#ffe8cc}@media (max-width:700px){.fp-hero .an{display:none}.fp-hero h3{font-size:26px}}`; document.head.appendChild(c); },
+  open(tab){ this.load(); this.css(); this.tab = tab || "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   teamOf(no, i){ return this.tmp[no] === 0 || this.tmp[no] === 1 ? this.tmp[no] : i % 2; },   // 방장이 옮긴 팀 · 아니면 번갈아
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
@@ -984,6 +1009,7 @@ const FPM = {
 .fpm-room{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(116,192,252,.16);border:2px solid #74c0fc;font:15px "Jua",sans-serif}.fpm-room .arc-btn{padding:6px 14px}
 .fpm-bag{margin:6px 0;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05)}.fpm-bag h4{margin:2px 0 6px;font:15px "Jua",sans-serif}.fpm-bag h4 small{opacity:.8;margin-left:6px}
 .fpm-chips{display:flex;flex-wrap:wrap;gap:5px}.fpm-chips button{font:13px "Jua",sans-serif;padding:4px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-chips button.on{border-color:#69db7c;background:rgba(105,219,124,.2)}
+.fpm-rk{width:100%;border-collapse:collapse;font:15px "Jua",sans-serif}.fpm-rk th{font-size:13px;opacity:.75;padding:4px;border-bottom:1px solid rgba(255,255,255,.2)}.fpm-rk td{padding:5px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07)}.fpm-rk td.nm{text-align:left}.fpm-rk tr.me td{color:#ffd43b;background:rgba(255,212,59,.08)}
 .fpm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
 .fpm-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font:13px "Gowun Dodum",sans-serif;text-align:center}
 .fpm-it .ic{font-size:28px;line-height:1.1}.fpm-it b{font:14px "Jua",sans-serif}.fpm-it small{opacity:.8;font-size:11px}.fpm-it.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}.fpm-it .pr{color:#ffd43b;font:13px "Jua",sans-serif}
@@ -1005,7 +1031,7 @@ const FPM = {
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-    const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button></div>`
+    const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button><button data-t="rank" class="${this.tab === "rank" ? "on" : ""}">🏆 순위</button></div>`
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
       const goals = (this.gm === "dom" ? [100, 150, 200, 300, 500] : [10, 20, 30, 50, 100]).map(g => [g, `${g}${this.gm === "dom" ? "점" : " 탈락"}`]);
@@ -1024,6 +1050,18 @@ const FPM = {
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
       $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap(), ts: this.ts, fill: 1}); };
+    } else if (this.tab === "rank"){
+      /* 🏆 우리반 온라인 처치 순위 (온라인 판만 세요 · 혼자 컴퓨터와 한 판은 빼요) */
+      const by = this.rby || "k", R = this.rankRows(by), meNo = ARC.me, md = ["🥇", "🥈", "🥉"];
+      const kdT = f => (Math.round(this.kd(f)*100)/100).toFixed(2);
+      body.innerHTML = tabs + `<p class="arc-small">🌐 친구들과 <b>온라인 방</b>에서 한 판만 세요. 처치 = 탈락시킨 수(컴퓨터 포함) · 친구 처치 = 친구를 탈락시킨 수 · K/D = 처치 ÷ 탈락</p>
+        <div class="fpm-cats">${[["k", "🎨 처치"], ["kd", "⚖️ K/D"], ["hk", "🧑‍🤝‍🧑 친구 처치"], ["w", "🏆 승리"]].map(([k, t]) => `<button data-by="${k}" class="${k === by ? "on" : ""}">${t} 순</button>`).join("")}</div>
+        ${R.length ? `<table class="fpm-rk"><tr><th>순위</th><th>이름</th><th>처치</th><th>탈락</th><th>K/D</th><th>친구 처치</th><th>판</th><th>승</th></tr>${R.map((x, i) => `<tr class="${x.no === meNo ? "me" : ""}"><td>${md[i] || i + 1}</td><td class="nm">${esc(who(x.no))}</td><td><b>${x.f.k}</b></td><td>${x.f.d}</td><td>${kdT(x.f)}</td><td>${x.f.hk}</td><td>${x.f.g}</td><td>${x.f.w}</td></tr>`).join("")}</table>`
+          : `<p class="arc-empty" style="text-align:center;padding:18px">아직 기록이 없어요. 🌐 온라인 방에서 친구들과 한 판 해 봐요!</p>`}
+        ${isT(ARC.me) ? `<div class="arc-row" style="margin-top:8px"><button class="arc-btn" id="fpRkReset">🧹 순위 처음부터 (선생님)</button></div>` : ""}`;
+      body.querySelectorAll("[data-by]").forEach(b => b.onclick = () => { this.rby = b.dataset.by; this.render(); });
+      const rs = $("#fpRkReset"); if (rs) rs.onclick = async () => { if (!confirm("모든 아이의 블록 페인트 대작전 처치 순위를 0으로 돌릴까요?")) return;
+        for (const x of this.rankRows("k")) { try { await Store.kidTx(x.sid, w => { delete w.fps; return w; }); } catch(e) {} } toast("🧹 순위를 처음부터 시작해요"); this.render(); };
     } else if (this.tab === "bag"){
       /* 🎒 내 장비: 지금 입은 것 + 내가 가진 것 (눌러서 바로 갈아입기) */
       const eq = FPG.eq(sid), own = c => FPG[FPG.cats[c]].filter(it => FPG.owns(sid, c, it.k));
