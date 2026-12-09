@@ -385,7 +385,7 @@ NG.defs.fp = () => {
   const GUN = Object.fromEntries(FPG.GUN.map(g => [g.k, g])); GUN.sn = FPG.SN;
   const TEAM = [{n: "빨강 팀", e: "🔴", c: "#ff4d4f", c3: 0xff4d4f}, {n: "파랑 팀", e: "🔵", c: "#339af0", c3: 0x339af0}];
   const LV = [{n: "쉬움", acc: .075, react: 45, turn: .07, me: .55, rng: 28}, {n: "보통", acc: .05, react: 30, turn: .1, me: .75, rng: 34}, {n: "어려움", acc: .03, react: 18, turn: .14, me: 1, rng: 42}];
-  const TIME = 5*60*60;
+  const TIME = 5*60*60;   // ⏱ 기본 5분 · 실제 판은 목표에 따라 5~15분 (FPM.mins)
   const O = NG.opt || {}, party = O.party || null, myIdx = party === "guest" ? (O.idx | 0) : 0;
   /* 👥 팀 인원 · 빈자리 채우기: 혼자는 고른 값 · 온라인은 방장이 seed에 함께 넣어 보내요 (seed = ((r·2 + 사람끼리만)·7 + 팀 인원)·맵 수 + 맵) */
   const SQ = O.seed ? Math.floor(O.seed/MAPS.length) : 0, TS = Math.min(6, Math.max(1, (O.ts | 0) || (SQ % 7) || 4)), FILL = O.fill != null ? !!O.fill : !(Math.floor(SQ/7) % 2);
@@ -800,7 +800,7 @@ NG.defs.fp = () => {
     if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
-    sc = [0, 0]; tLeft = TIME; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
+    sc = [0, 0]; tLeft = FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
     say(mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
@@ -920,7 +920,7 @@ NG.defs.fp = () => {
       ["top", "hp", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb"].forEach(k => el[k] = root.querySelector(".fp-" + k));
       mm = root.querySelector(".fp-mm"); mmBG = null;
       try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) lv = o.lv; if (o.goal) goal = o.goal; if (o.mode) mode = o.mode; } catch(e) {}
-      if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 50) goal = 20; if (mode === "dom" && goal < 60) goal = 150;
+      if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 100) goal = 20; if (mode === "dom" && goal < 100) goal = 150;
       if (party) PARTY.attach(self, null);
       setTouch(matchMedia("(pointer:coarse)").matches);
       root.querySelectorAll(".fp-btn").forEach(b => { const k = b.dataset.b;
@@ -975,7 +975,8 @@ const FPM = {
   teamOf(no, i){ return this.tmp[no] === 0 || this.tmp[no] === 1 ? this.tmp[no] : i % 2; },   // 방장이 옮긴 팀 · 아니면 번갈아
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
-  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
+  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 100) this.goal = 150; if (this.gm === "tdm" && this.goal > 100) this.goal = 20; },
+  mins(gm, g){ return Math.round(Math.min(15, Math.max(5, gm === "tdm" ? g/20*5 : g/150*5))); },   // ⏱ 제한 시간(분): 5분 ~ 15분
   save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm, map: this.map, ts: this.ts, fill: this.fill})); } catch(e) {} },
   css(){ if ($("#fpmCss")) return; const s = document.createElement("style"); s.id = "fpmCss"; s.textContent = `
 .fpm-tabs{display:flex;gap:6px;margin:4px 0 10px}.fpm-tabs button{flex:1;font:17px "Jua",sans-serif;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-tabs button.on{border-color:#ffd43b;background:rgba(255,212,59,.18)}
@@ -1007,11 +1008,11 @@ const FPM = {
     const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button></div>`
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
-      const goals = this.gm === "dom" ? [[100, "100점"], [150, "150점"], [200, "200점"]] : [[10, "10 탈락"], [20, "20 탈락"], [30, "30 탈락"]];
+      const goals = (this.gm === "dom" ? [100, 150, 200, 300, 500] : [10, 20, 30, 50, 100]).map(g => [g, `${g}${this.gm === "dom" ? "점" : " 탈락"}`]);
       body.innerHTML = tabs + `<p class="arc-small">블록 군사기지에서 🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 상자·컨테이너·가운데 고지에 올라가 싸우고, 🧎 앉으면 덜 맞아요.</p>
         <div class="wb-row"><span>🗺️ 맵</span>${seg("fpP", [[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])), this.map)}</div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"]], this.gm)}</div>
-        <div class="wb-row"><span>🏁 목표</span>${seg("fpG", goals, this.goal)}</div>
+        <div class="wb-row"><span>🏁 목표 <small style="opacity:.7">⏱ ${this.mins(this.gm, this.goal)}분</small></span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>👥 팀 인원</span>${seg("fpT", [1, 2, 3, 4, 5, 6].map(n => [n, `${n}대${n}`]), this.ts)}</div>
         <div class="wb-row"><span>🤖 빈자리 <small style="opacity:.7">(온라인)</small></span>${seg("fpF", [[1, "🤖 컴퓨터로 채우기"], [0, "🙋 사람끼리만"]], this.fill)}</div>
         <div class="wb-row"><span>🤖 컴퓨터 실력</span>${seg("fpL", [[0, "쉬움"], [1, "보통"], [2, "어려움"]], this.lv)}</div>
