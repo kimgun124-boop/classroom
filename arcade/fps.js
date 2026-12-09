@@ -75,7 +75,8 @@ const FPG = {
   ORD: ["ani", "suit", "gun", "skin", "helm", "armor", "acc"],
   item(cat, k){ return (this[this.cats[cat]] || []).find(x => x.k === k); },
   data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}; return {own: f.own || {}, eq: Object.assign({}, this.def, f.eq || {})}; },
-  owns(sid, cat, k){ const it = this.item(cat, k); return !!it && (!it.c || !!this.data(sid).own[cat + ":" + k]); },
+  free: sid => !!sid && typeof TEACHER !== "undefined" && noOf_(sid) === TEACHER,   // 🧑‍🏫 선생님은 코인 없이 무엇이든 바로 써요
+  owns(sid, cat, k){ const it = this.item(cat, k); return !!it && (!it.c || this.free(sid) || !!this.data(sid).own[cat + ":" + k]); },
   eq(sid){ const d = this.data(sid), e = d.eq; Object.keys(this.cats).forEach(c => { if (!this.owns(sid, c, e[c])) e[c] = this.def[c]; }); return e; },
   lk(e){ return this.ORD.map(c => e[c] || this.def[c]).join("."); },
   unlk(s){ const p = String(s || "").split("."), o = {}; this.ORD.forEach((c, i) => { o[c] = p[i] && this.item(c, p[i]) ? p[i] : this.def[c]; }); return o; },
@@ -960,12 +961,12 @@ const FPM = {
     } else {
       const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), cat = this.cat || "gun", L = FPG[FPG.cats[cat]];
       const cats = Object.keys(FPG.cats).map(c => `<button data-cat="${c}" class="${c === cat ? "on" : ""}">${FPG.catN[c]}</button>`).join("");
-      body.innerHTML = tabs + `<div class="fpm-top"><div class="fpm-pv3" id="fpmPv"><span>🧱 병사를 불러오는 중…</span></div><div class="fpm-me"><div class="fpm-coin">🪙 내 코인 <b>${coins.toLocaleString()}</b></div>
+      body.innerHTML = tabs + `<div class="fpm-top"><div class="fpm-pv3" id="fpmPv"><span>🧱 병사를 불러오는 중…</span></div><div class="fpm-me"><div class="fpm-coin">${FPG.free(sid) ? "🧑‍🏫 선생님은 모든 아이템 무료!" : `🪙 내 코인 <b>${coins.toLocaleString()}</b>`}</div>
           ${FPG.ORD.map(c => { const it = FPG.item(c, eq[c]); return it ? `<div>${FPG.catN[c].split(" ")[0]} ${it.e} ${it.n}</div>` : ""; }).join("")}
           <small style="opacity:.75">친구 화면에도 이 모습 그대로! 팀 띠·▼ 표시는 늘 우리 팀 색이에요</small></div></div>
         <div class="fpm-cats">${cats}</div>
         <div class="fpm-g">${L.map(it => { const own = FPG.owns(sid, cat, it.k), on = eq[cat] === it.k;
-          return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
+          return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own && it.c && FPG.free(sid) ? "🧑‍🏫 바로 입기" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
       body.querySelectorAll(".fpm-cats button").forEach(b => b.onclick = () => { this.cat = b.dataset.cat; this.render(); });
       body.querySelectorAll(".fpm-it").forEach(b => { const k = b.dataset.k, it = FPG.item(cat, k);
         b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[cat]: k}));   // 마우스를 올리면 미리 입어 봐요
