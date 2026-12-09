@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="14002fc00c">
+<meta name="arc-build" content="77ffbcfe9a">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "14002fc00c", K = "arcade.reloaded";
+  var B = "77ffbcfe9a", K = "arcade.reloaded";
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -26783,7 +26783,8 @@ const FPG = {
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
   const SX = 56, SY = 10, SZ = 40;
-  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16};
+  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23};
+  const SEE = b => b === B.LEAF || b === B.PINE;   // 나뭇잎은 뒤가 비쳐요
   const V = new Uint8Array(SX*SY*SZ);
   const idx = (x, y, z) => (y*SZ + z)*SX + x;
   const get = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0) ? B.CONC : y >= SY ? B.AIR : V[idx(x, y, z)];
@@ -26794,7 +26795,59 @@ NG.defs.fp = () => {
   /* 왼쪽(빨강)만 그리면 오른쪽(파랑)은 거울 → 두 팀 공평 · quad는 위아래(A↔C)도 거울 */
   function both(x0, x1, y0, y1, z0, z1, t){ fill(x0, x1, y0, y1, z0, z1, t); fill(mx(x0), mx(x1), y0, y1, z0, z1, t === B.RED ? B.BLUE : t); }
   function quad(x0, x1, y0, y1, z0, z1, t){ both(x0, x1, y0, y1, z0, z1, t); both(x0, x1, y0, y1, mz(z0), mz(z1), t); }
-  function buildMap(){
+  /* 🏠 기지 (모든 맵 같은 자리: 빨강 서쪽 · 파랑 동쪽 · 문 셋) */
+  function base(floor, wall, deco){ both(1, 9, 0, 0, 1, SZ - 2, floor);
+    both(11, 11, 1, 3, 1, SZ - 2, wall); both(11, 11, 1, 3, 4, 8, B.AIR); both(11, 11, 1, 3, 17, 22, B.AIR); both(11, 11, 1, 3, 31, 35, B.AIR);
+    [[1, 3], [9, 16], [23, 30], [36, 38]].forEach(([a, b]) => both(11, 11, 3, 3, a, b, B.RED));
+    both(9, 9, 1, 1, 12, 14, deco); both(9, 9, 1, 1, 25, 27, deco); both(3, 4, 1, 2, 2, 3, B.CRATE); both(3, 4, 1, 2, 36, 37, B.CRATE); }
+  function border(m, top){ fill(0, SX - 1, 1, 4, 0, 0, m); fill(0, SX - 1, 1, 4, SZ - 1, SZ - 1, m); fill(0, 0, 1, 4, 0, SZ - 1, m); fill(SX - 1, SX - 1, 1, 4, 0, SZ - 1, m); if (top){ fill(0, SX - 1, 4, 4, 0, 0, top); fill(0, SX - 1, 4, 4, SZ - 1, SZ - 1, top); } }
+  function tree(x, z, h = 3, leaf = B.LEAF){ both(x, x, 1, h, z, z, B.LOG); both(x - 1, x + 1, h + 1, h + 2, z - 1, z + 1, leaf); both(x, x, h + 3, h + 3, z, z, leaf); }
+  /* 높은 곳 + 사방 계단 (가운데 B 고지에 써요) */
+  function mesa(x0, x1, z0, z1, m, edge){ fill(x0, x1, 1, 2, z0, z1, m); if (edge){ fill(x0, x1, 2, 2, z0, z0, edge); fill(x0, x1, 2, 2, z1, z1, edge); fill(x0, x0, 2, 2, z0, z1, edge); fill(x1, x1, 2, 2, z0, z1, edge); }
+    const cz = Math.floor((z0 + z1)/2), cx = Math.floor((x0 + x1)/2);
+    fill(x0 - 2, x0 - 2, 1, 1, cz, cz + 1, m); fill(x0 - 1, x0 - 1, 1, 2, cz, cz + 1, m); fill(x1 + 2, x1 + 2, 1, 1, cz, cz + 1, m); fill(x1 + 1, x1 + 1, 1, 2, cz, cz + 1, m);
+    fill(cx, cx + 1, 1, 1, z0 - 2, z0 - 2, m); fill(cx, cx + 1, 1, 2, z0 - 1, z0 - 1, m); fill(cx, cx + 1, 1, 1, z1 + 2, z1 + 2, m); fill(cx, cx + 1, 1, 2, z1 + 1, z1 + 1, m); }
+  /* ---------- 🏜️ 사막 마을 ---------- */
+  function buildDesert(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DUNE); fill(0, SX - 1, 0, 0, 19, 20, B.DIRT); fill(13, SX - 14, 0, 0, 4, 7, B.DIRT); fill(13, SX - 14, 0, 0, 32, 35, B.DIRT);
+    border(B.SANDST); base(B.PLANK, B.SANDST, B.BARREL);
+    /* 흙벽돌 집 넷 (문 · 창 · 바깥 계단으로 지붕에 올라가요) */
+    const house = (x0, x1, z0, z1, dz) => { quad(x0, x1, 1, 3, z0, z1, B.SANDST); quad(x0 + 1, x1 - 1, 1, 2, z0 + 1, z1 - 1, B.AIR); quad(x0, x1, 3, 3, z0, z1, B.SANDST);
+      quad(x0 + 2, x0 + 3, 1, 2, dz, dz, B.AIR); quad(x1, x1, 2, 2, z0 + 2, z0 + 2, B.AIR); quad(x1 + 1, x1 + 1, 1, 1, z1, z1, B.CRATE); quad(x1 + 1, x1 + 1, 1, 2, z1 - 1, z1 - 1, B.CRATE); };
+    house(15, 20, 8, 12, 12);
+    /* 가운데 B: 2층 흙벽돌 광장 */
+    mesa(24, 31, 17, 22, B.SANDST, B.PLANK); both(24, 25, 3, 3, 17, 17, B.CRATE); both(24, 24, 3, 3, 21, 22, B.CRATE);
+    /* A · C 시장 광장: 낮은 담 · 상자 · 드럼통 */
+    quad(24, 25, 1, 1, 2, 2, B.SANDST); quad(22, 22, 1, 1, 4, 5, B.SANDST); quad(25, 26, 1, 1, 9, 9, B.SANDST); quad(18, 18, 1, 2, 3, 3, B.CRATE); quad(21, 21, 1, 1, 8, 8, B.BARREL);
+    /* 길 사이 담 (군데군데 뚫려 있어요) */
+    [[13, 14], [25, 26]].forEach(([z0, z1]) => { fill(22, 33, 1, 2, z0, z1, B.SANDST); fill(26, 29, 1, 2, z0, z1, B.AIR); });
+    /* 야자수 */
+    [[6, 6], [6, 33], [13, 17], [13, 22]].forEach(([x, z]) => tree(x, z, 4)); }
+  /* ---------- ❄️ 설원 요새 ---------- */
+  function buildSnow(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOW); fill(19, SX - 20, 0, 0, 2, 9, B.ICE); fill(19, SX - 20, 0, 0, 30, 37, B.ICE);
+    border(B.CONC, B.SNOW); base(B.PLANK, B.CONC, B.SNOW);
+    /* 가운데 요새: 성벽 고리 · 문 넷 · 네 귀퉁이 망루(계단) */
+    fill(21, 34, 1, 3, 14, 25, B.CONC); fill(22, 33, 1, 3, 15, 24, B.AIR); fill(21, 34, 3, 3, 14, 14, B.SNOW); fill(21, 34, 3, 3, 25, 25, B.SNOW);
+    fill(21, 21, 1, 2, 19, 20, B.AIR); fill(34, 34, 1, 2, 19, 20, B.AIR); fill(27, 28, 1, 2, 14, 14, B.AIR); fill(27, 28, 1, 2, 25, 25, B.AIR);
+    [[21, 14], [21, 24], [33, 14], [33, 24]].forEach(([x, z]) => { fill(x, x + 1, 1, 2, z, z + 1, B.CONC); fill(x, x + 1, 3, 3, z, z + 1, B.SNOW); });
+    quad(18, 18, 1, 1, 14, 14, B.CONC); quad(19, 19, 1, 2, 14, 14, B.CONC); quad(20, 20, 1, 3, 14, 14, B.CONC);   // 망루 계단 (성벽 위도 걸을 수 있어요)
+    quad(25, 26, 1, 1, 17, 17, B.CRATE); quad(29, 30, 1, 1, 22, 22, B.CRATE);
+    /* A · C: 얼음 호수 위 · 눈 더미 엄폐 */
+    quad(24, 25, 1, 1, 3, 3, B.SNOW); quad(22, 22, 1, 1, 6, 7, B.SNOW); quad(26, 27, 1, 1, 9, 9, B.SNOW); quad(16, 17, 1, 2, 5, 6, B.CRATE); quad(15, 15, 1, 1, 6, 6, B.CRATE);
+    /* 침엽수 숲 */
+    [[6, 6], [6, 33], [14, 11], [14, 28], [17, 16], [17, 23]].forEach(([x, z]) => tree(x, z, 3, B.PINE)); }
+  /* ---------- 🌴 정글 유적 ---------- */
+  function buildJungle(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS); fill(12, SX - 13, 0, 0, 4, 7, B.DIRT); fill(12, SX - 13, 0, 0, 32, 35, B.DIRT); fill(12, SX - 13, 0, 0, 19, 20, B.DIRT);
+    border(B.MOSS); base(B.PLANK, B.MOSS, B.LEAF);
+    /* 가운데 B: 계단식 피라미드 (꼭대기에서 점령!) */
+    fill(21, 34, 1, 1, 14, 25, B.MOSS); fill(22, 33, 2, 2, 15, 24, B.MOSS); fill(23, 32, 3, 3, 16, 23, B.MOSS); fill(26, 29, 4, 4, 16, 16, B.MOSS); fill(26, 29, 4, 4, 23, 23, B.MOSS);
+    /* A · C: 무너진 기둥 · 돌담 */
+    quad(23, 23, 1, 3, 3, 3, B.MOSS); quad(26, 26, 1, 2, 2, 2, B.MOSS); quad(22, 22, 1, 1, 7, 8, B.MOSS); quad(25, 26, 1, 1, 9, 9, B.MOSS); quad(17, 18, 1, 2, 5, 6, B.CRATE);
+    /* 수풀 벽 (길을 나눠요, 군데군데 뚫림) */
+    [[11, 12], [27, 28]].forEach(([z0, z1]) => { fill(14, 41, 1, 2, z0, z1, B.LEAF); fill(18, 19, 1, 2, z0, z1, B.AIR); fill(27, 28, 1, 2, z0, z1, B.AIR); fill(36, 37, 1, 2, z0, z1, B.AIR); });
+    /* 큰 나무들 */
+    [[6, 6], [6, 33], [15, 16], [15, 23], [20, 9], [20, 30]].forEach(([x, z]) => tree(x, z, 4)); }
+  function buildMap(){ (MAPS[mapI] || MAPS[0]).build(); }
+  function buildBase(){
     V.fill(0);
     fill(0, SX - 1, 0, 0, 0, SZ - 1, B.GRASS);
     fill(13, SX - 14, 0, 0, 2, 9, B.DIRT); fill(13, SX - 14, 0, 0, 30, 37, B.DIRT); fill(0, SX - 1, 0, 0, 19, 20, B.ROAD);   // 흙길 · 가운데 아스팔트
@@ -26825,7 +26878,14 @@ NG.defs.fp = () => {
     /* 🌳 나무 몇 그루 (기지 뒤) */
     [[5, 10], [5, 29]].forEach(([x, z]) => { both(x, x, 1, 3, z, z, B.LOG); both(x - 1, x + 1, 4, 5, z - 1, z + 1, B.LEAF); both(x, x, 6, 6, z, z, B.LEAF); });
   }
-  const ZONES0 = [{n: "A", x: 27.5, y: 1, z: 5.5, r: 3.2}, {n: "B", x: 27.5, y: 3, z: 19.5, r: 3.1}, {n: "C", x: 27.5, y: 1, z: 33.5, r: 3.2}];
+  /* 🗺️ 맵 4곳 — 하늘·안개 색, 점령지 자리가 달라요 */
+  const ZABC = yb => [{n: "A", x: 27.5, y: 1, z: 5.5, r: 3.2}, {n: "B", x: 27.5, y: yb, z: 19.5, r: 3.1}, {n: "C", x: 27.5, y: 1, z: 33.5, r: 3.2}];
+  const MAPS = [
+    {k: "base", e: "🪖", n: "군사 기지", build: () => buildBase(), zones: ZABC(3), sky: [0x4f6f96, 0xb9c6cf, 0xf0cf9c], fog: 0xd8c7a6, gr: 0x5a4a32, sun: 0xffe2b8},
+    {k: "desert", e: "🏜️", n: "사막 마을", build: () => buildDesert(), zones: ZABC(3), sky: [0x3b78c2, 0x9cc6e8, 0xffe0a8], fog: 0xf0d9a8, gr: 0x8a6a3a, sun: 0xfff0c8},
+    {k: "snow", e: "❄️", n: "설원 요새", build: () => buildSnow(), zones: ZABC(1), sky: [0x6d86a8, 0xc8d6e5, 0xeef3f8], fog: 0xdde6ef, gr: 0xb0bcc8, sun: 0xeaf2ff},
+    {k: "jungle", e: "🌴", n: "정글 유적", build: () => buildJungle(), zones: ZABC(4), sky: [0x3f7fa8, 0x9fd0c8, 0xe8f0c8], fog: 0xb8cfa8, gr: 0x3a5a2a, sun: 0xfff2cc}];
+  let mapI = 0; let ZONES0 = MAPS[0].zones;
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
   function buildWalk(){ HM = new Int8Array(SX*SZ).fill(-1);
@@ -26952,7 +27012,7 @@ NG.defs.fp = () => {
   function botGoal(a){
     if (mode === "dom"){ const L = ZN.map((z, j) => ({z, d: Math.hypot(z.x - a.x, z.z - a.z) + (z.own === a.team ? 40 : 0) + (z.cnt && z.cnt[1 - a.team] ? -6 : 0) + ((a.i + j) % 3 === 0 ? -8 : 0)})).sort((p, p2) => p.d - p2.d);
       const z = L[0].z; a.goalZ = z; const an = Math.random()*Math.PI*2, rr = Math.random()*z.r*.6; return [z.x + Math.cos(an)*rr, z.z + Math.sin(an)*rr]; }
-    const P = [[20, 5], [27, 19], [20, 34], [38, 5], [38, 34], [44, 19]], p = P[Math.floor(Math.random()*P.length)]; return a.team ? [mx(p[0]), p[1]] : p; }
+    const P = ZN.map(z => [z.x, z.z]).concat([[20, 6], [20, 33], [44, 6], [44, 33]]), p = P[Math.floor(Math.random()*P.length)]; return a.team ? [mx(p[0]), p[1]] : p; }
   function botStep(a){
     const L = LV[lv]; a.think--;
     if (a.think <= 0){ a.think = 8 + Math.floor(Math.random()*6); let best = null, bd = 1e9;
@@ -26983,14 +27043,22 @@ NG.defs.fp = () => {
   const keys = {}; let look = {dx: 0, dy: 0}, joy = null, lookP = null, fireHold = false, scoped = false, recoil = 0, flash = 0, sens = (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })(), locked = false, touchUI = false, crTog = false, showTab = false;
   function meStep(){
     const a = me; if (!a.alive) return;
-    a.yaw -= look.dx; a.pitch = Math.max(-1.45, Math.min(1.45, a.pitch - look.dy + recoil)); look.dx = look.dy = 0; recoil *= .7; if (recoil < 1e-4) recoil = 0;
+    a.pitch = Math.max(-1.45, Math.min(1.45, a.pitch + recoil)); recoil *= .7; if (recoil < 1e-4) recoil = 0;   // 둘러보기는 그리는 장면마다(applyLook) — 여기선 반동만
     setCr(a, !!(keys.KeyC || keys.ControlLeft || crTog));
-    let fx_ = 0, fz_ = 0; if (keys.KeyW || keys.ArrowUp) fz_ += 1; if (keys.KeyS || keys.ArrowDown) fz_ -= 1; if (keys.KeyA || keys.ArrowLeft) fx_ -= 1; if (keys.KeyD || keys.ArrowRight) fx_ += 1;
+    let fx_ = 0, fz_ = 0; if (keys.KeyW || keys.ArrowUp) fz_ += 1; if (keys.KeyS || keys.ArrowDown) fz_ -= 1; if (keys.KeyA) fx_ -= 1; if (keys.KeyD) fx_ += 1;
     if (joy){ fx_ += joy.x; fz_ += -joy.y; }
     const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd;
     let wx = 0, wz = 0; if (m > .05){ const n = Math.hypot(fx_, fz_), ux = fx_/n*m, uz = fz_/n*m, s = Math.sin(a.yaw), c = Math.cos(a.yaw); wx = (s*uz - c*ux)*v; wz = (c*uz + s*ux)*v; }
     a.mv = m*(run ? 1.3 : 1); physics(a, wx, wz, keys.Space || keys.__jump); keys.__jump = false; a.hitWall = 0;
     if (fireHold && ((!GUN[a.w].scope && !GUN[a.w].pel) || a.fcd <= 0)){ if (fire(a) && (GUN[a.w].scope || GUN[a.w].pel)) fireHold = false; } }
+  /* 🧈 (2026.12.09) 부드러운 좌우 돌기: 예전엔 게임 계산(1초 60번) 때만 시점을 돌려서 화면 그리기와 어긋날 때마다 멈칫했어요
+     → 화면을 그릴 때마다 바로 돌려요 · 마우스가 가끔 크게 튀는 값은 버려요 · 손가락은 살짝 미끄러지듯 · ←→ 방향키는 점점 빨라지며 부드럽게 */
+  let lastLookT = 0, turnV = 0;
+  function applyLook(){ const a = me; if (!a || !a.alive || state !== "play"){ look.dx = look.dy = 0; return; }
+    const now = performance.now(), dt = Math.min(.05, (now - (lastLookT || now))/1000); lastLookT = now;
+    const k = touchUI ? .6 : 1, dx = look.dx*k, dy = look.dy*k; look.dx -= dx; look.dy -= dy; if (Math.abs(look.dx) < 1e-5) look.dx = 0; if (Math.abs(look.dy) < 1e-5) look.dy = 0;
+    const tk = (keys.ArrowLeft ? -1 : 0) + (keys.ArrowRight ? 1 : 0); turnV = tk ? Math.max(-1, Math.min(1, turnV + tk*dt*4)) : turnV*Math.pow(.0005, dt);
+    a.yaw -= dx + turnV*2.6*sens*dt*(scoped ? .5 : 1); a.pitch = Math.max(-1.45, Math.min(1.45, a.pitch - dy)); }
   function setW(w){ if (!me || me.w === w || !me.alive) return; me.wa = me.wa || {}; me.wa[me.w] = me.ammo; me.w = w; me.ammo = me.wa[w] != null ? me.wa[w] : GUN[w].mag; me.rl = 0; me.fcd = 20; scoped = false; tone(600, 900, .05, "triangle", .05); G3.gun(); }
 
   /* ======================= 🧊 3D ======================= */
@@ -26999,8 +27067,8 @@ NG.defs.fp = () => {
     init(){ const T = FPS3.T, root = $("#fpRoot"); if (!T || !root) return;
       const R = this.R = new T.WebGLRenderer({antialias: false, powerPreference: "high-performance"}); this.pr = Math.min(1.25, window.devicePixelRatio || 1); R.setPixelRatio(this.pr); R.outputColorSpace = T.SRGBColorSpace;
       R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.domElement.className = "fp-cv"; root.prepend(R.domElement);
-      const S = this.S = new T.Scene(); S.fog = new T.Fog(0xd8c7a6, 26, 82);
-      S.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a32, 1.05)); const sun = new T.DirectionalLight(0xffe2b8, 1.9); sun.position.set(-30, 40, 18); S.add(sun);
+      const MP = MAPS[mapI], S = this.S = new T.Scene(); S.fog = new T.Fog(MP.fog, 26, 82);
+      S.add(new T.HemisphereLight(0xcfe3ff, MP.gr, 1.05)); const sun = new T.DirectionalLight(MP.sun, 1.9); sun.position.set(-30, 40, 18); S.add(sun);
       this.cam = new T.PerspectiveCamera(72, 1, .05, 160); S.add(this.cam);
       this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T);
       /* 묶음 그리기: 물감 자국 · 튀는 물감 · 궤적 */
@@ -27016,7 +27084,7 @@ NG.defs.fp = () => {
       this.gun(); this.ok = true; this.fit(); },
     fit(){ if (!this.R) return; const st = $("#fpRoot"); if (!st) return; const w = st.clientWidth || 800, h = st.clientHeight || 500; this.R.setSize(w, h, false); this.cam.aspect = w/h; this.cam.updateProjectionMatrix(); },
     /* 🌅 노을빛 하늘 (전장 느낌) */
-    sky(T){ const g = new T.SphereGeometry(140, 24, 12), c = [], p = g.attributes.position, top = new T.Color(0x4f6f96), mid = new T.Color(0xb9c6cf), hor = new T.Color(0xf0cf9c);
+    sky(T){ const g = new T.SphereGeometry(140, 24, 12), c = [], p = g.attributes.position, MS = MAPS[mapI].sky, top = new T.Color(MS[0]), mid = new T.Color(MS[1]), hor = new T.Color(MS[2]);
       for (let i = 0; i < p.count; i++){ const k = Math.max(0, p.getY(i)/140), col = k > .25 ? mid.clone().lerp(top, Math.min(1, (k - .25)/.6)) : hor.clone().lerp(mid, k/.25); c.push(col.r, col.g, col.b); }
       g.setAttribute("color", new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors: true, side: T.BackSide, fog: false, depthWrite: false})); m.position.set(28, 0, 20); this.S.add(m);
       const sc = document.createElement("canvas"); sc.width = sc.height = 128; const x = sc.getContext("2d"), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,250,230,1)"); gr.addColorStop(.25, "rgba(255,220,160,.8)"); gr.addColorStop(1, "rgba(255,200,120,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
@@ -27047,16 +27115,25 @@ NG.defs.fp = () => {
       tile(17, (px, py, r) => { const d = Math.hypot(px - 7.5, py - 7.5); return sh("#7a5a3a", d % 3 < 1 ? .7 : .95); });
       tile(18, (px, py, r) => { const d = Math.hypot(px - 7.5, py - 7.5); return d < 7 ? sh("#8b2e1f", d < 5 ? .75 : .95) : sh("#2b2b2b", 1); });
       tile(19, (px, py, r) => (px < 1 || py < 1 || px > 14 || py > 14) ? sh("#3b4521", .9) : sh("#5c6b32", .85 + r*.15 - (px === py || px === 15 - py ? .25 : 0)));
+      tile(20, (px, py, r) => sh("#eef3f7", .92 + r*.08));                                                                         // 20 눈 위
+      tile(21, (px, py, r) => py < 4 + (px*5 % 3) ? sh("#eef3f7", .92 + r*.08) : sh("#7a5a3a", .78 + r*.3));                         // 21 눈 옆
+      tile(22, (px, py, r) => sh("#a9d6ef", .9 + r*.12 + ((px + py*2) % 11 === 0 ? .12 : 0)));                                       // 22 얼음
+      tile(23, (px, py, r) => sh("#d9b77c", (py % 5 === 4 ? .8 : .95) + r*.08));                                                      // 23 흙벽돌 옆
+      tile(24, (px, py, r) => (px < 1 || py < 1 || px > 14 || py > 14) ? sh("#c9a46a", .85) : sh("#e3c48d", .92 + r*.08));            // 24 흙벽돌 위
+      tile(25, (px, py, r) => sh("#e6cf98", .86 + r*.18 - ((px + py*3) % 7 === 0 ? .08 : 0)));                                     // 25 모래 바닥
+      tile(26, (px, py, r) => r < .3 ? sh("#5f8a3a", .75 + r) : sh("#8b8f86", .8 + r*.2 - ((px + py) % 9 === 0 ? .2 : 0)));          // 26 이끼 돌
+      tile(27, (px, py, r) => sh("#a8763f", (py % 4 === 3 ? .7 : .95) + r*.12 - ((px + (Math.floor(py/4) % 2)*8) % 16 === 0 ? .2 : 0)));   // 27 나무 판
+      tile(28, (px, py, r) => r < .22 ? sh("#1d3b26", .7) : sh("#2f5d3a", .8 + r*.3));                                                // 28 침엽수 잎
       const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return t; },
-    tileOf(b, f){ /* f: 0 위 · 1 아래 · 2 옆 */ if (b === B.GRASS) return f === 0 ? 0 : f === 1 ? 2 : 1; if (b === B.LOG) return f === 2 ? 10 : 17; if (b === B.BARREL) return f === 2 ? 13 : 18; if (b === B.CRATE) return f === 2 ? 5 : 19;
-      return {2: 2, 3: 3, 4: 4, 6: 6, 7: 7, 8: 8, 9: 9, 11: 11, 12: 12, 14: 14, 15: 15, 16: 16}[b] ?? 3; },
+    tileOf(b, f){ if (b === B.SNOW) return f === 0 ? 20 : f === 1 ? 2 : 21; if (b === B.SANDST) return f === 2 ? 23 : 24; /* f: 0 위 · 1 아래 · 2 옆 */ if (b === B.GRASS) return f === 0 ? 0 : f === 1 ? 2 : 1; if (b === B.LOG) return f === 2 ? 10 : 17; if (b === B.BARREL) return f === 2 ? 13 : 18; if (b === B.CRATE) return f === 2 ? 5 : 19;
+      return {2: 2, 3: 3, 4: 4, 6: 6, 7: 7, 8: 8, 9: 9, 11: 11, 12: 12, 14: 14, 15: 15, 16: 16, 18: 22, 20: 25, 21: 26, 22: 27, 23: 28}[b] ?? 3; },
     /* 보이는 면만 + 🌗 모서리 그늘(입체감) */
     buildWorld(T){ const P = [], N = [], U = [], C = [], I = []; let v = 0;
       const F = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], .78], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], .78], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], 1], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], .5], [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], .66], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]], .66]];
-      const op = (x, y, z) => { if (y < 0 || y >= SY || x < 0 || z < 0 || x >= SX || z >= SZ) return false; const b = V[idx(x, y, z)]; return b !== B.AIR && b !== B.LEAF; };
+      const op = (x, y, z) => { if (y < 0 || y >= SY || x < 0 || z < 0 || x >= SX || z >= SZ) return false; const b = V[idx(x, y, z)]; return b !== B.AIR && !SEE(b); };
       const AO = [.5, .66, .82, 1];
       for (let y = 0; y < SY; y++) for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++){ const b = V[idx(x, y, z)]; if (!b) continue;
-        F.forEach(([n, qd, br], fi) => { const ax = x + n[0], ay = y + n[1], az = z + n[2]; if (ay < 0) return; if (ax < 0 || az < 0 || ax >= SX || az >= SZ) return; if (ay < SY && V[idx(ax, ay, az)] && V[idx(ax, ay, az)] !== B.LEAF) return;
+        F.forEach(([n, qd, br], fi) => { const ax = x + n[0], ay = y + n[1], az = z + n[2]; if (ay < 0) return; if (ax < 0 || az < 0 || ax >= SX || az >= SZ) return; if (ay < SY && V[idx(ax, ay, az)] && !SEE(V[idx(ax, ay, az)])) return;
           const ti = this.tileOf(b, fi === 2 ? 0 : fi === 3 ? 1 : 2), u0 = (ti % 8)/8, v0 = 1 - Math.floor(ti/8)/4, eu = 1/8 - .001, ev = 1/4 - .002;
           const ao = qd.map(c => { const t = []; if (!n[0]) t.push([c[0]*2 - 1, 0, 0]); if (!n[1]) t.push([0, c[1]*2 - 1, 0]); if (!n[2]) t.push([0, 0, c[2]*2 - 1]);
             const s1 = op(ax + t[0][0], ay + t[0][1], az + t[0][2]) ? 1 : 0, s2 = op(ax + t[1][0], ay + t[1][1], az + t[1][2]) ? 1 : 0, cn = op(ax + t[0][0] + t[1][0], ay + t[0][1] + t[1][1], az + t[0][2] + t[1][2]) ? 1 : 0;
@@ -27243,7 +27320,7 @@ NG.defs.fp = () => {
       <div class="fp-scope"></div><div class="fp-dmg"></div><div class="fp-dmgA"><i></i></div>
       <div class="fp-x"><i></i><i></i><i></i><i></i><i></i></div><div class="fp-hit"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
       <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="120"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
-      <div class="fp-hp fp-pn"></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · 1·2 무기 · Tab 점수판</div>
+      <div class="fp-hp fp-pn"></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · 1·2 무기 · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
       <div class="fp-btn fp-fire" data-b="fire">🎨</div><div class="fp-btn fp-fire2" data-b="fire">🎨</div><div class="fp-btn fp-aim" data-b="aim">🎯</div><div class="fp-btn fp-jmp" data-b="jump">⤴</div>
       <div class="fp-btn fp-crb" data-b="cr">🧎</div><div class="fp-btn fp-rld" data-b="rld">🔄</div><div class="fp-btn fp-sw" data-b="sw">🔁</div><div class="fp-btn fp-tb" data-b="tab">📋</div>
@@ -27259,7 +27336,7 @@ NG.defs.fp = () => {
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
     sc = [0, 0]; tLeft = TIME; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
-    say(mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
+    say(mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
     const red = sc[0] > sc[1], draw_ = sc[0] === sc[1], win = !draw_ && red === (me.team === 0); say(draw_ ? "🤝 무승부!" : `${red ? "🔴 빨강" : "🔵 파랑"} 팀 승리!! ${win ? "🏆" : "😢"}`, win ? "#ffe066" : "#d0bfff", 1); }
@@ -27268,7 +27345,7 @@ NG.defs.fp = () => {
     if (party === "host") try { PARTY.sendSnap(snap(), EVQ.splice(0), 0); PARTY.sendAll({t: "end", w: sc[0] > sc[1] ? 0 : 1, wins: [], sc}); } catch(e) {}
     const board = `<div style="margin-top:6px;text-align:left;font-size:14px">${[0, 1].map(t => `<div>${TEAM[t].e} ${A.filter(a => a.team === t).sort((x, y) => y.k - x.k).map(a => `${a.ani}${esc(a.name)} <b>${a.k}</b>`).join(" · ")}</div>`).join("")}</div>`;
     if (party === "guest"){ const mine = NG.sids[myIdx]; NG.sids = [mine].concat(NG.sids.filter((_, j) => j !== myIdx)); }   // 내 기기에는 내 기록으로
-    NG.over(score, `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${board}`);
+    NG.over(score, `<div>${win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"} · 🔴 ${sc[0]} : ${sc[1]} 🔵 · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · 🤖 ${LV[lv].n}`}</div><div>🎨 탈락시킨 수 <b>${kills}</b> · 🎯 헤드샷 <b>${heads}</b> · 🏳️ 점령 <b>${caps}</b> · 😵 탈락 <b>${deaths}</b></div>${board}`);
     if (party){ const box = $("#ngOver"), ag = box && box.querySelector('[data-ng="again"]'), hm = box && box.querySelector('[data-ng="home"]');
       if (ag){ if (party === "host") ag.onclick = e => { e.stopPropagation(); PARTY.again(); }; else { ag.textContent = "⏳ 방장이 다시 시작하길 기다려요"; ag.onclick = e => e.stopPropagation(); } }
       if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; } }
@@ -27338,7 +27415,7 @@ NG.defs.fp = () => {
   const H_ = {}; const setH = (k, e, v) => { if (H_[k] !== v){ H_[k] = v; e.innerHTML = v; } };
   function drawMini(){ if (!mm) return; const g = mm.getContext("2d"), k = 3;
     if (!mmBG){ mmBG = document.createElement("canvas"); mmBG.width = SX*k; mmBG.height = SZ*k; const b = mmBG.getContext("2d");
-      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++){ const h = hAt(x, z), t = get(x, Math.max(0, h - 1), z); b.fillStyle = h < 0 ? "rgba(215,212,200,.92)" : h >= 3 ? "rgba(196,184,150,.95)" : h === 2 ? "rgba(150,140,110,.9)" : t === B.ROAD ? "rgba(70,72,76,.8)" : t === B.CONC ? "rgba(140,140,132,.65)" : t === B.DIRT ? "rgba(140,105,70,.55)" : "rgba(95,130,60,.55)"; b.fillRect(x*k, z*k, k, k); } }
+      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++){ const h = hAt(x, z), t = get(x, Math.max(0, h - 1), z); b.fillStyle = h < 0 ? "rgba(215,212,200,.92)" : h >= 3 ? "rgba(196,184,150,.95)" : h === 2 ? "rgba(150,140,110,.9)" : t === B.ROAD ? "rgba(70,72,76,.8)" : t === B.CONC ? "rgba(140,140,132,.65)" : t === B.DIRT ? "rgba(140,105,70,.55)" : t === B.SNOW ? "rgba(235,240,245,.6)" : t === B.ICE ? "rgba(150,200,230,.7)" : t === B.DUNE ? "rgba(225,200,150,.6)" : t === B.PLANK ? "rgba(168,118,63,.6)" : "rgba(95,130,60,.55)"; b.fillRect(x*k, z*k, k, k); } }
     g.clearRect(0, 0, mm.width, mm.height); g.drawImage(mmBG, 0, 0);
     if (mode === "dom") ZN.forEach(z => { g.beginPath(); g.arc(z.x*k, z.z*k, z.r*k, 0, 7); g.fillStyle = z.own >= 0 ? TEAM[z.own].c + "66" : "rgba(255,255,255,.22)"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = z.own >= 0 ? TEAM[z.own].c : "#fff"; g.stroke();
       g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.n, z.x*k, z.z*k); });
@@ -27386,6 +27463,8 @@ NG.defs.fp = () => {
         const up = e => { e.stopPropagation(); btn(k, false); if (k !== "aim" && k !== "cr") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
       root.addEventListener("touchstart", e => e.preventDefault(), {passive: false}); root.addEventListener("contextmenu", e => e.preventDefault());
       this._plc = () => { locked = document.pointerLockElement === (G3.R && G3.R.domElement); }; document.addEventListener("pointerlockchange", this._plc);
+      /* 🗺️ 맵: 혼자는 고른 맵 · 온라인 친구는 방장이 정한 시작 번호(seed)로 같은 맵 (seed를 맵 수로 나눈 나머지) */
+      mapI = O.map != null ? (O.map | 0) % MAPS.length : O.seed ? O.seed % MAPS.length : 0; ZONES0 = MAPS[mapI].zones;
       buildMap(); buildWalk(); state = "menu";
       const loop = () => { if (NG.cur !== self) return; this._raf = requestAnimationFrame(loop); try { this.render(); } catch(e){ if (!this._errT || performance.now() - this._errT > 5000){ this._errT = performance.now(); console.error("[페인트 대작전]", e); } } };
       this._raf = requestAnimationFrame(loop);
@@ -27394,7 +27473,7 @@ NG.defs.fp = () => {
         G3.init(); if (ld) ld.remove(); if (party || O.go) start(); else menu(); }); },
     fit(){ G3.fit(); },
     step,
-    render(){ if (!G3.ok) return; if (state !== "menu"){ G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me) me = {x: 28, y: 4, z: 20, yaw: 0, pitch: 0, alive: false, respT: 180, w: "rf", look: FPG.def, team: 0, cr: false, mv: 0}; G3.frame(); } },
+    render(){ if (!G3.ok) return; if (state !== "menu"){ applyLook(); G3.frame(); if (frame % 2 === 0) drawMini(); hudDraw(); } else { if (!me) me = {x: 28, y: 4, z: 20, yaw: 0, pitch: 0, alive: false, respT: 180, w: "rf", look: FPG.def, team: 0, cr: false, mv: 0}; G3.frame(); } },
     down(x, y, id, e){ if (state !== "play" || !me) return; const t = e && e.pointerType === "touch"; if (t) setTouch(true);
       if (!t){ if (!locked && G3.R){ try { G3.R.domElement.requestPointerLock(); } catch(er) {} }
         if (e && e.button === 2){ scoped = !scoped && me.alive; return; } fireHold = true; return; }
@@ -27402,7 +27481,8 @@ NG.defs.fp = () => {
       if (x < Wd*.42 && !joy){ const rc = root.getBoundingClientRect(); joy = {id, ox: x, oy: y, x: 0, y: 0}; el.joy.style.display = "block"; el.joy.style.left = (x - rc.left) + "px"; el.joy.style.top = (y - rc.top) + "px"; el.joy.firstChild.style.transform = ""; }
       else if (!lookP) lookP = {id, x, y}; },
     move(x, y, id, e){ if (state !== "play" || !me) return; const zk = scoped ? (me.w === "sn" ? .3 : .6) : 1;
-      if (locked && e && e.pointerType !== "touch"){ look.dx += (e.movementX || 0)*.0024*sens*zk; look.dy += (e.movementY || 0)*.0024*sens*zk; return; }
+      if (locked && e && e.pointerType !== "touch"){ const mx_ = e.movementX || 0, my_ = e.movementY || 0; if (Math.abs(mx_) > 260 || Math.abs(my_) > 260) return;   // 크롬이 가끔 보내는 튀는 값
+        look.dx += mx_*.0022*sens*zk; look.dy += my_*.0022*sens*zk; return; }
       if (joy && joy.id === id){ let dx = (x - joy.ox)/50, dy = (y - joy.oy)/50; const m = Math.hypot(dx, dy); if (m > 1){ dx /= m; dy /= m; } joy.x = dx; joy.y = dy; el.joy.firstChild.style.transform = `translate(${dx*37}px,${dy*37}px)`; }
       else if (lookP && lookP.id === id){ const k = .0062*sens*zk; look.dx += (x - lookP.x)*k; look.dy += (y - lookP.y)*k; lookP.x = x; lookP.y = y; } },
     up(x, y, id, e){ if (joy && joy.id === id){ joy = null; el.joy.style.display = "none"; } if (lookP && lookP.id === id) lookP = null; if (e && e.pointerType !== "touch") fireHold = false; },
@@ -27416,7 +27496,7 @@ NG.defs.fp = () => {
     hud(){ return ""; },
     apply(d){ if (party !== "guest" || !d) return; if (d.s && d.s.A){ if (!A.length && G3.ok) start(); applySnap(d.s); } if (d.ev) applyEv(d.ev); },
     end(){ if (party !== "guest") return; if (state === "play") endGame(); finish(); },
-    dbg: {G3, start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get Z(){ return ZN; }, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, set mode(v){ mode = v; }, get tLeft(){ return tLeft; }, path, hAt},   // 🧪 시험용
+    dbg: {G3, set map(v){ mapI = v; ZONES0 = MAPS[v].zones; HM = null; }, MAPS, start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get Z(){ return ZN; }, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, set mode(v){ mode = v; }, get tLeft(){ return tLeft; }, path, hAt},   // 🧪 시험용
     destroy(){ cancelAnimationFrame(this._raf); try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
   };
   return self;
@@ -27424,9 +27504,11 @@ NG.defs.fp = () => {
 
 /* ======================= 🎯 시작 창 · 🛒 상점 ======================= */
 const FPM = {
-  lv: 1, goal: 150, gm: "dom", tab: "go",
-  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal; if (o.mode) this.gm = o.mode; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
-  save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm})); } catch(e) {} },
+  lv: 1, goal: 150, gm: "dom", tab: "go", map: -1,
+  MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"]],
+  pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
+  load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
+  save(){ try { localStorage.setItem("fp.opt", JSON.stringify({lv: this.lv, goal: this.goal, mode: this.gm, map: this.map})); } catch(e) {} },
   css(){ if ($("#fpmCss")) return; const s = document.createElement("style"); s.id = "fpmCss"; s.textContent = `
 .fpm-tabs{display:flex;gap:6px;margin:4px 0 10px}.fpm-tabs button{flex:1;font:17px "Jua",sans-serif;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-tabs button.on{border-color:#ffd43b;background:rgba(255,212,59,.18)}
 .fpm-coin{text-align:right;font:16px "Jua",sans-serif;margin:-4px 0 6px}.fpm-sec{font:16px "Jua",sans-serif;margin:10px 0 6px}
@@ -27441,16 +27523,18 @@ const FPM = {
     if (this.tab === "go"){
       const goals = this.gm === "dom" ? [[100, "100점"], [150, "150점"], [200, "200점"]] : [[10, "10 탈락"], [20, "20 탈락"], [30, "30 탈락"]];
       body.innerHTML = tabs + `<p class="arc-small">블록 군사기지에서 🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 상자·컨테이너·가운데 고지에 올라가 싸우고, 🧎 앉으면 덜 맞아요.</p>
+        <div class="wb-row"><span>🗺️ 맵</span>${seg("fpP", [[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])), this.map)}</div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"]], this.gm)}</div>
         <div class="wb-row"><span>🏁 목표</span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>🤖 컴퓨터 실력</span>${seg("fpL", [[0, "쉬움"], [1, "보통"], [2, "어려움"]], this.lv)}</div>
+        <div class="wb-row"><span>🖱️ 돌리는 감도</span>${seg("fpS", [[.6, "느리게"], [1, "보통"], [1.5, "빠르게"], [2.2, "아주 빠르게"]], (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })())}</div>
         <div class="wb-sec"><h3>🎯 혼자 하기 <small>나 + 🤖 3명 vs 🤖 4명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
         <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명(4 대 4) · 번갈아 빨강·파랑 · 빈자리는 🤖</small></h3><div id="wbRooms"></div></div>
         <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
-      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
-      $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1}); };
+      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
+      $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap()}); };
     } else {
       const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), an = FPG.item("ani", eq.ani), su = FPG.item("suit", eq.suit), gu = FPG.item("gun", eq.gun), sk = FPG.item("skin", eq.skin);
       const grid = (cat, L, sub) => `<div class="fpm-sec">${sub}</div><div class="fpm-g">${L.map(it => { const own = FPG.owns(sid, cat, it.k), on = eq[cat] === it.k;
@@ -27476,12 +27560,12 @@ const FPM = {
     this.members = [ARC.me].concat(this.members.filter(no => no !== ARC.me && live.includes(no))).slice(0, this.MAX);
     const M = this.members; if (M.length < 2){ toast("친구가 1명 이상 들어와야 시작할 수 있어요 (혼자면 ▶ 출동!)"); this.renderRooms(); return; }
     this.started = true; Store.fs.updateDoc(this.ref(this.pid), {st: "play", n: M.length}).catch(() => {});
-    const sids = M.map(sidOf), seed = Math.floor(Math.random()*1e9) + 1, remote = {};
+    const s0 = Math.floor(Math.random()*1e8)*FPM.MAPS.length + FPM.MAPS.length, seed = s0 + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
     M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm}); } } });
     this.seq = 0; this.lastGv = -1;
     const md = $("#mdWb"); if (md) md.hidden = true;
     if (!again){ ARC.game = "fp"; ARC.enter(); ARC.prep(); }
-    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm});
+    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, map: seed % FPM.MAPS.length});
   };
 })();
 
@@ -30022,6 +30106,12 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09i", d: "12월 9일", e: "🗺️", t: "블록 페인트 대작전: 새 맵 3곳 + 부드러운 돌기", items: [
+    ["new", "🗺️", "맵이 4곳으로!", "🪖 군사 기지에 🏜️ 사막 마을, ❄️ 설원 요새, 🌴 정글 유적이 더해졌어요. 시작 창에서 고르거나 🎲 랜덤으로 떠나요!"],
+    ["new", "🏯", "맵마다 다른 B 점령지", "설원 요새는 성벽 안 마당, 정글 유적은 계단식 피라미드 꼭대기에서 B를 차지해요. 요새 망루와 성벽 위도 걸을 수 있어요."],
+    ["up", "🧈", "좌우로 부드럽게", "시점이 뚝뚝 끊기며 돌던 것을 고쳐서 이제 미끄러지듯 돌아가요. ← → 방향키로도 부드럽게 돌 수 있어요."],
+    ["new", "🖱️", "돌리는 감도", "시작 창에서 느리게·보통·빠르게·아주 빠르게 중에 내 손에 맞는 감도를 골라요."]
+  ]},
   {id: "2026-12-09h", d: "12월 9일", e: "🏳️", t: "블록 페인트 대작전 대변신! 점령지전 · 상점 · 앉기", items: [
     ["new", "🏳️", "점령지전", "A·B·C 깃발 고리 안에 서 있으면 우리 팀 땅이 돼요! 점령한 곳이 많을수록 점수가 빨리 올라요. 가운데 B는 높은 고지 위에 있어요."],
     ["new", "🪜", "상자·컨테이너 위로!", "한 칸 높이는 걸어가면 저절로 올라가고, 점프하면 상자와 컨테이너 망루 위까지 올라가 멀리 볼 수 있어요."],
