@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="3ec2546d29">
+<meta name="arc-build" content="ba479e51c7">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "3ec2546d29", K = "arcade.reloaded";
+  var B = "ba479e51c7", K = "arcade.reloaded";
   window.ARC_BUILD = B;   // 게임이 새 버전인지 확인할 때 써요
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
@@ -26988,7 +26988,7 @@ const FPC = {
 };
 
 /* 🔗 온라인 약속 번호: 맵·팀 정보 보내는 방법이 바뀌면 올려요 (방장·친구 번호가 다르면 같은 판을 못 해요) */
-const FP_NET = 3;
+const FP_NET = 4;   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
   const SX = 84, SY = 12, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
