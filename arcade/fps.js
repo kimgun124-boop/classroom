@@ -74,7 +74,11 @@ const FPG = {
   catN: {gun: "🔫 무기", ani: "🐾 동물", helm: "⛑️ 투구", armor: "🦺 갑옷", acc: "🕶️ 장식", suit: "🪖 전투복", skin: "🎨 무늬"},
   ORD: ["ani", "suit", "gun", "skin", "helm", "armor", "acc"],
   item(cat, k){ return (this[this.cats[cat]] || []).find(x => x.k === k); },
-  data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}; return {own: f.own || {}, eq: Object.assign({}, this.def, f.eq || {})}; },
+  /* 💾 입은 장비는 바꾸기 전까지 그대로: 서버(지갑) + 이 기기에도 적어 두고 더 최근 것을 써요 (와이파이가 끊겨도 벗겨지지 않게) */
+  bk(sid){ try { return JSON.parse(localStorage.getItem("fp.eq." + sid) || "null"); } catch(e){ return null; } },
+  data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}, b = this.bk(sid);
+    const se = f.eq || {}, use = b && b.eq && (b.t || 0) > (f.eqT || 0) ? b.eq : se;
+    return {own: f.own || {}, eq: Object.assign({}, this.def, use)}; },
   free: sid => !!sid && typeof TEACHER !== "undefined" && noOf_(sid) === TEACHER,   // 🧑‍🏫 선생님은 코인 없이 무엇이든 바로 써요
   owns(sid, cat, k){ const it = this.item(cat, k); return !!it && (!it.c || this.free(sid) || !!this.data(sid).own[cat + ":" + k]); },
   eq(sid){ const d = this.data(sid), e = d.eq; Object.keys(this.cats).forEach(c => { if (!this.owns(sid, c, e[c])) e[c] = this.def[c]; }); return e; },
@@ -83,9 +87,13 @@ const FPG = {
   async buy(sid, cat, k){ const it = this.item(cat, k); if (!it) return;
     await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.own = f.own || {}; if (f.own[cat + ":" + k]) return w;
       if ((w.coins || 0) < it.c) throw new Error(`코인이 ${(it.c - (w.coins || 0)).toLocaleString()}개 모자라요`);
-      f.own[cat + ":" + k] = 1; f.eq = Object.assign({}, this.def, f.eq || {}); f.eq[cat] = k; w.coins -= it.c; w.fp = f; return w; }); },
+      f.own[cat + ":" + k] = 1; f.eq = Object.assign({}, this.def, this.data(sid).eq, f.eq || {}); f.eq[cat] = k; f.eqT = Date.now(); w.coins -= it.c; w.fp = f; return w; });
+    this.keep(sid, this.data(sid).eq); },
+  keep(sid, eq){ try { localStorage.setItem("fp.eq." + sid, JSON.stringify({eq, t: Date.now()})); } catch(e) {} },
   async wear(sid, cat, k){ if (!this.owns(sid, cat, k)) return;
-    await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.eq = Object.assign({}, this.def, f.eq || {}); f.eq[cat] = k; w.fp = f; return w; }); }
+    const eq = Object.assign({}, this.eq(sid), {[cat]: k}), t = Date.now(); this.keep(sid, eq);
+    if (Store.putFields) await Store.putFields(sid, {"fp.eq": eq, "fp.eqT": t});   // 코인이 안 드는 '입기'는 바로 저장 (끊겨도 기기에 먼저 저장 → 다시 연결되면 올라가요)
+    else await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.eq = eq; f.eqT = t; w.fp = f; return w; }); }
 };
 
 /* ======================= 🪖 병사 만들기 (게임·상점 미리보기가 함께 써요) =======================
@@ -939,6 +947,9 @@ const FPM = {
   css(){ if ($("#fpmCss")) return; const s = document.createElement("style"); s.id = "fpmCss"; s.textContent = `
 .fpm-tabs{display:flex;gap:6px;margin:4px 0 10px}.fpm-tabs button{flex:1;font:17px "Jua",sans-serif;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-tabs button.on{border-color:#ffd43b;background:rgba(255,212,59,.18)}
 .fpm-coin{text-align:right;font:16px "Jua",sans-serif;margin:-4px 0 6px}.fpm-sec{font:16px "Jua",sans-serif;margin:10px 0 6px}
+.fpm-room{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(116,192,252,.16);border:2px solid #74c0fc;font:15px "Jua",sans-serif}.fpm-room .arc-btn{padding:6px 14px}
+.fpm-bag{margin:6px 0;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05)}.fpm-bag h4{margin:2px 0 6px;font:15px "Jua",sans-serif}.fpm-bag h4 small{opacity:.8;margin-left:6px}
+.fpm-chips{display:flex;flex-wrap:wrap;gap:5px}.fpm-chips button{font:13px "Jua",sans-serif;padding:4px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.fpm-chips button.on{border-color:#69db7c;background:rgba(105,219,124,.2)}
 .fpm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
 .fpm-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font:13px "Gowun Dodum",sans-serif;text-align:center}
 .fpm-it .ic{font-size:28px;line-height:1.1}.fpm-it b{font:14px "Jua",sans-serif}.fpm-it small{opacity:.8;font-size:11px}.fpm-it.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}.fpm-it .pr{color:#ffd43b;font:13px "Jua",sans-serif}
@@ -948,19 +959,20 @@ const FPM = {
   /* 🧍 3D 미리보기 (상점) — 빙글빙글 돌아요 */
   pv: null,
   preview(look){ const box = $("#fpmPv"); if (!box) return; this.pvL = look;
-    if (FPS3.st !== 2){ FPS3.load(() => { if (this.tab === "shop") this.preview(this.pvL); }); if (FPS3.st === -1) box.innerHTML = "<span>3D를 그릴 수 없는 기기예요</span>"; return; }
+    if (FPS3.st !== 2){ FPS3.load(() => { if (this.tab !== "go") this.preview(this.pvL); }); if (FPS3.st === -1) box.innerHTML = "<span>3D를 그릴 수 없는 기기예요</span>"; return; }
     const T = FPS3.T; if (!this.pv){ const R = new T.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(170, 210, false); R.outputColorSpace = T.SRGBColorSpace;
       const S = new T.Scene(); S.add(new T.HemisphereLight(0xdfefff, 0x4a3a2a, 1.3)); const l = new T.DirectionalLight(0xfff1d6, 1.6); l.position.set(2, 4, 3); S.add(l);
       const cam = new T.PerspectiveCamera(32, 170/210, .1, 50); cam.position.set(0, 1.3, 5.2); cam.lookAt(0, 1.08, 0); this.pv = {R, S, cam, ch: null, k: ""}; }
     const P = this.pv; box.innerHTML = ""; box.appendChild(P.R.domElement); this.pvLook(look);
-    if (!P.loop){ const loop = () => { const md = $("#mdWb"); if (this.tab !== "shop" || !md || md.hidden || !document.body.contains(P.R.domElement)){ P.loop = 0; return; } P.loop = requestAnimationFrame(loop); if (P.ch) P.ch.g.rotation.y += .012; P.R.render(P.S, P.cam); }; P.loop = requestAnimationFrame(loop); } },
+    if (!P.loop){ const loop = () => { const md = $("#mdWb"); if (this.tab === "go" || !md || md.hidden || !document.body.contains(P.R.domElement)){ P.loop = 0; return; } P.loop = requestAnimationFrame(loop); if (P.ch) P.ch.g.rotation.y += .012; P.R.render(P.S, P.cam); }; P.loop = requestAnimationFrame(loop); } },
   pvLook(look){ const P = this.pv; if (!P) return; const k = FPG.lk(look); if (P.k === k) return; P.k = k; const ry = P.ch ? P.ch.g.rotation.y : .5;
     if (P.ch){ P.S.remove(P.ch.g); P.ch.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     P.ch = FPC.build(FPS3.T, look, 0, 3); P.ch.g.rotation.y = ry; P.ch.armL.rotation.x = -1.2; P.S.add(P.ch.g); },
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-    const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점 · 꾸미기</button></div>`;
+    const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button></div>`
+      + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
       const goals = this.gm === "dom" ? [[100, "100점"], [150, "150점"], [200, "200점"]] : [[10, "10 탈락"], [20, "20 탈락"], [30, "30 탈락"]];
       body.innerHTML = tabs + `<p class="arc-small">블록 군사기지에서 🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 상자·컨테이너·가운데 고지에 올라가 싸우고, 🧎 앉으면 덜 맞아요.</p>
@@ -976,6 +988,19 @@ const FPM = {
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; });
       $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap()}); };
+    } else if (this.tab === "bag"){
+      /* 🎒 내 장비: 지금 입은 것 + 내가 가진 것 (눌러서 바로 갈아입기) */
+      const eq = FPG.eq(sid), own = c => FPG[FPG.cats[c]].filter(it => FPG.owns(sid, c, it.k));
+      const nOwn = FPG.ORD.reduce((n, c) => n + own(c).filter(it => it.c).length, 0);
+      body.innerHTML = tabs + `<div class="fpm-top"><div class="fpm-pv3" id="fpmPv"><span>🧱 병사를 불러오는 중…</span></div><div class="fpm-me"><div class="fpm-coin">🎒 ${esc(who(noOf_(sid)))}의 장비</div>
+          <div>🛍️ 산 아이템 <b>${nOwn}</b>개 · 🪙 코인 <b>${(walletOf(sid).coins || 0).toLocaleString()}</b></div>
+          <small style="opacity:.8">한 번 입은 장비는 바꾸기 전까지 계속 입고 있어요. 아래에서 누르면 바로 갈아입어요!</small></div></div>
+        ${FPG.ORD.map(c => { const cur = FPG.item(c, eq[c]); return `<div class="fpm-bag"><h4>${FPG.catN[c]} <small>지금: ${cur ? cur.e + " " + cur.n : "-"}</small></h4><div class="fpm-chips">${own(c).map(it =>
+          `<button data-c="${c}" data-k="${it.k}" class="${eq[c] === it.k ? "on" : ""}">${it.e} ${it.n}</button>`).join("")}</div></div>`; }).join("")}`;
+      body.querySelectorAll(".fpm-chips button").forEach(b => { const c = b.dataset.c, k = b.dataset.k;
+        b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[c]: k})); b.onmouseleave = () => this.pvLook(eq);
+        b.onclick = async () => { try { await FPG.wear(sid, c, k); } catch(e){ toast(e.message || "바꿀 수 없어요"); } this.render(); }; });
+      this.preview(eq);
     } else {
       const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), cat = this.cat || "gun", L = FPG[FPG.cats[cat]];
       const cats = Object.keys(FPG.cats).map(c => `<button data-cat="${c}" class="${c === cat ? "on" : ""}">${FPG.catN[c]}</button>`).join("");
@@ -993,7 +1018,9 @@ const FPM = {
           catch(e){ toast(e.message || "살 수 없어요"); } }; });
       this.preview(eq);
     }
-    body.querySelectorAll(".fpm-tabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); }); }
+    body.querySelectorAll(".fpm-tabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); });
+    const bk = $("#fpBack"); if (bk) bk.onclick = () => { this.tab = "go"; this.render(); }; },
+  inRoom(){ return typeof PARTY !== "undefined" && !!PARTY.role && PARTY.gid === "fp"; },
 };
 (function(){
   const play = ARC.play;
