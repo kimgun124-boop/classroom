@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="05e40ae3f5">
+<meta name="arc-build" content="5beef0d905">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,8 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "05e40ae3f5", K = "arcade.reloaded";
+  var B = "5beef0d905", K = "arcade.reloaded";
+  window.ARC_BUILD = B;   // 게임이 새 버전인지 확인할 때 써요
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
   function chk(){
@@ -26956,6 +26957,8 @@ const FPC = {
     return {g, body, torso, legL, legR, armL, armR, head, teamM}; }
 };
 
+/* 🔗 온라인 약속 번호: 맵·팀 정보 보내는 방법이 바뀌면 올려요 (방장·친구 번호가 다르면 같은 판을 못 해요) */
+const FP_NET = 3;
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
   const SX = 84, SY = 12, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
@@ -27116,6 +27119,7 @@ NG.defs.fp = () => {
   const TIME = 5*60*60;   // ⏱ 기본 5분 · 실제 판은 목표에 따라 5~15분 (FPM.mins)
   const O = NG.opt || {}, party = O.party || null, myIdx = party === "guest" ? (O.idx | 0) : 0;
   /* 👥 팀 인원 · 빈자리 채우기: 혼자는 고른 값 · 온라인은 방장이 seed에 함께 넣어 보내요 (seed = ((r·2 + 사람끼리만)·7 + 팀 인원)·맵 수 + 맵) */
+  const BL = O.bl && !Array.isArray(O.bl) ? O.bl : {tm: O.bl}, oldHost = party === "guest" && BL.v !== FP_NET;   // 방장 기기가 다른 버전이면 알려요
   const SQ = O.seed ? Math.floor(O.seed/MAPS.length) : 0, TS = Math.min(6, Math.max(1, (O.ts | 0) || (SQ % 7) || 4)), FILL = O.fill != null ? !!O.fill : !(Math.floor(SQ/7) % 2);
   let outbox = [], oseq = 0, lastQ = {}, EVQ = [], TRQ = [], sendT = 0, myLife = -1, inN = {};
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
@@ -27522,13 +27526,14 @@ NG.defs.fp = () => {
     m.innerHTML = `<div class="box"><h2>🎯 블록 페인트 대작전</h2><p>🏳️ <b>점령지전</b>: A·B·C 깃발 고리 안에 서 있으면 점령! 점령한 곳이 많을수록 점수가 빨리 올라요.</p><p>💻 WASD 이동 · 마우스 조준 · 클릭 발사 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기</p><button class="go">▶ 출동!</button></div>`;
     m.addEventListener("pointerdown", e => { e.stopPropagation(); if (e.target.closest(".go")){ m.remove(); start(); } }); root.appendChild(m); }
   function start(){ if (!HM){ buildMap(); buildWalk(); } A = [];
-    const H = NG.sids.slice(0, 12), TM = Array.isArray(O.bl) ? O.bl : Array.isArray(O.tm) ? O.tm : null, tOf = j => TM && (TM[j] === 0 || TM[j] === 1) ? TM[j] : j % 2;   // 🔴🔵 방장이 나눈 팀
+    const H = NG.sids.slice(0, 12), TM = Array.isArray(BL.tm) ? BL.tm : Array.isArray(O.tm) ? O.tm : null, tOf = j => TM && (TM[j] === 0 || TM[j] === 1) ? TM[j] : j % 2;   // 🔴🔵 방장이 나눈 팀
     const hc = [0, 1].map(t => H.filter((_, j) => tOf(j) === t).length), cnt = [0, 0], N = Math.max(TS, hc[0], hc[1]);   // 👥 팀 인원 (한 팀 사람이 더 많으면 그만큼 늘려요)
     H.forEach((sid, j) => { const t = tOf(j); A.push(mkActor(t, cnt[t]++, j, sid)); });
     if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
     sc = [0, 0]; tLeft = FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
+    if (oldHost) say("⚠️ 방장 기기와 버전이 달라요! 방장과 모두 🔄 새로고침한 뒤 다시 방을 만들어요", "#ffa94d", 1);
     say(mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
@@ -27574,6 +27579,7 @@ NG.defs.fp = () => {
       a.bot = !r || !r.open || frame - (a.inT || 0) > 300;   // 5초 넘게 소식이 없으면 🤖가 대신
       if (!m || a.bot) continue;
       if (m.lk) setLook(a, m.lk);
+      if (m.v !== FP_NET && !a.oldW){ a.oldW = 1; say(`⚠️ ${a.name} 기기는 예전 버전이라 맵이 달라 보여요 · 그 친구는 🔄 새로고침 후 다시 들어와요`, "#ffa94d", 1); }
       if (m.p && a.alive && m.p[7] === a.life){ const [x, y, z, yw, pt, mv, w, , cr] = m.p; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.mv = mv; if (GUN[w]) a.w = w; a.cr = !!cr; }
       (m.q || []).forEach(e => { if (e[0] <= (lastQ[a.ix] || 0)) return; lastQ[a.ix] = e[0];
         if (e[1] === "f"){ TRQ.push([a.ix, e[2], e[3], e[4], e[5] || 0]); G3.tracer(a, e[2], e[3], e[4], e[5]); wallMark(a, e[2], e[3], e[4]); a.shotT = frame; }
@@ -27589,7 +27595,7 @@ NG.defs.fp = () => {
       else if (a.nx != null && a.alive){ const dx = a.nx - a.x, dz = a.nz - a.z; if (Math.hypot(dx, dz) > 4){ a.x = a.nx; a.z = a.nz; a.y = a.ny; } else { a.x += dx*.3; a.y += (a.ny - a.y)*.3; a.z += dz*.3; }
         let dy = a.nyaw - a.yaw; while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2; a.yaw += dy*.35; }
       if (a.inv > 0) a.inv--; if (a.hitT > 0) a.hitT--; a.step += a.mv*.26; }
-    if (++sendT >= 2){ sendT = 0; PARTY.sendIn({p: [r2(me.x), r2(me.y), r2(me.z), Math.round(me.yaw*1000)/1000, Math.round(me.pitch*1000)/1000, Math.round(me.mv*10)/10, me.w, myLife, me.cr ? 1 : 0], q: outbox, lk: me.lk}, outbox.length > 0 && frame % 6 === 0); }
+    if (++sendT >= 2){ sendT = 0; PARTY.sendIn({v: FP_NET, p: [r2(me.x), r2(me.y), r2(me.z), Math.round(me.yaw*1000)/1000, Math.round(me.pitch*1000)/1000, Math.round(me.mv*10)/10, me.w, myLife, me.cr ? 1 : 0], q: outbox, lk: me.lk}, outbox.length > 0 && frame % 6 === 0); }
     tickCommon(); }
   function step(){
     if (state === "menu" || state === "done" || state === "over" || !me) return;
@@ -27724,6 +27730,11 @@ const FPM = {
 .fp-hero .an{position:absolute;right:18px;top:12px;font-size:50px;letter-spacing:-4px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}.fp-hero .bt{display:flex;gap:8px;flex-wrap:wrap}
 .fp-hero .bt button{border:0;border-radius:16px;padding:10px 16px;font:19px "Jua";cursor:pointer;color:#fff;background:rgba(0,0,0,.45);box-shadow:0 3px 0 rgba(0,0,0,.4)}.fp-hero .bt button.lg{background:linear-gradient(180deg,#ff8787,#e03131)}
 .fp-hero .st{margin-top:8px;font:15px "Jua";color:#ffe8cc}@media (max-width:700px){.fp-hero .an{display:none}.fp-hero h3{font-size:26px}}`; document.head.appendChild(c); },
+  /* 🔄 게임을 열 때 새 버전이 있으면 바로 바꿔요 (방에 들어가기 전에 · 친구와 맵·규칙이 어긋나지 않게) */
+  fresh(){ const B = window.ARC_BUILD; if (!B || B.indexOf("{{") === 0 || (typeof PARTY !== "undefined" && PARTY.role)) return;
+    fetch("arcade-version.json?_=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.b || j.b === B || (typeof PARTY !== "undefined" && PARTY.role) || (window.ARC && ARC.busy)) return;
+      toast("🔄 새 버전이 있어요! 잠깐만요, 최신으로 바꿔요"); setTimeout(() => { try { if (!PARTY.role && window.arcRefresh) arcRefresh(); } catch(e) {} }, 900); }).catch(() => {}); },
   open(tab){ this.load(); this.css(); this.tab = tab || "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   teamOf(no, i){ return this.tmp[no] === 0 || this.tmp[no] === 1 ? this.tmp[no] : i % 2; },   // 방장이 옮긴 팀 · 아니면 번갈아
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
@@ -27826,7 +27837,7 @@ const FPM = {
 };
 (function(){
   const play = ARC.play;
-  ARC.play = function(gid){ if (gid !== "fp") return play.call(this, gid); if (!LOBBY.canPlay(gid)) return; getAC(); this.game = gid; this.lastRank = gid; FPM.menu(); };
+  ARC.play = function(gid){ if (gid !== "fp") return play.call(this, gid); if (!LOBBY.canPlay(gid)) return; getAC(); this.game = gid; this.lastRank = gid; FPM.menu(); FPM.fresh(); };
   PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1};   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
   const start = PARTY.start;
   PARTY.start = function(again){
@@ -27838,7 +27849,7 @@ const FPM = {
     this.started = true; Store.fs.updateDoc(this.ref(this.pid), {st: "play", n: M.length}).catch(() => {});
     const tm = M.map((no, i) => FPM.teamOf(no, i));
     const K = FPM.MAPS.length, seed = (((Math.floor(Math.random()*1e6) + 1)*2 + (FPM.fill ? 0 : 1))*7 + FPM.ts)*K + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
-    M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, bl: tm}); } } });
+    M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, bl: {tm, v: FP_NET}}); } } });
     this.seq = 0; this.lastGv = -1;
     const md = $("#mdWb"); if (md) md.hidden = true;
     if (!again){ ARC.game = "fp"; ARC.enter(); ARC.prep(); }
@@ -30407,6 +30418,10 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-09t", d: "12월 9일", e: "🔄", t: "블록 페인트 대작전: 새 맵으로 같이 들어가요", items: [
+    ["fix", "🗺️", "새 맵에 함께 들어가요", "방장과 친구 기기의 버전이 달라 새 맵에 제대로 못 들어가던 문제를 고쳤어요. 게임을 열 때 새 버전이 있으면 저절로 최신으로 바뀌어요."],
+    ["new", "⚠️", "버전이 다르면 알려 줘요", "방장과 친구 기기의 버전이 다르면 화면에 알려 줘요. 그때는 🔄 새로고침한 뒤 다시 들어와요."]],
+    tip: "🔄 오늘은 모두 한 번 새로고침하고 블록 페인트 대작전에 들어가 주세요!"},
   {id: "2026-12-09s", d: "12월 9일", e: "🏆", t: "블록 페인트 대작전: 대표 게임 + 처치 순위!", items: [
     ["new", "⭐", "우리반 대표 게임이 되었어요", "홈 화면 맨 위에 블록 페인트 대작전 칸이 생겼어요. 바로 출동하고, 순위·장비·상점도 한 번에 열어요."],
     ["new", "🏆", "온라인 처치 순위", "친구들과 온라인 방에서 한 판이 끝나면 처치·탈락·친구 처치·승리가 반 순위에 더해져요. 🏆 순위 탭에서 확인해요!"],
