@@ -1,6 +1,6 @@
 /* =====================================================================
    🎯 블록 페인트 대작전 (2026.12.09 · 같은 날 전면 개편) — 블록 군사기지 1인칭 페인트 슈팅
-   - 🏳️ 점령지전(A·B·C 깃발을 지켜 점수) · ⚔️ 팀 데스매치 · 👥 1대1~6대6 팀 인원 선택 (사람 최대 8명 · 빈자리 🤖 채우기 또는 사람끼리만)
+   - 🏳️ 점령지전(A·B·C 깃발을 지켜 점수) · ⚔️ 팀 데스매치 · 👥 1대1~6대6 팀 인원 선택 (사람 최대 12명 · 방장이 팀 나누기 · 빈자리 🤖 채우기 또는 사람끼리만)
    - 🧱 군사기지 맵: 모래주머니·컨테이너·벙커·가운데 고지(계단) — 한 칸 높이는 저절로 올라가고, 점프로 상자 위까지!
    - 🧎 앉기(C·Ctrl / 📱 단추): 작아져서 덜 맞고, 더 정확해요 · 대신 느려요
    - 🛒 코인 상점: 🐾 동물 얼굴 · 🪖 전투복 위장 · 🔫 블래스터 4종 · 🎨 블래스터 무늬 — 지갑(kids/{sid}.fp)에 저장
@@ -794,8 +794,9 @@ NG.defs.fp = () => {
     m.innerHTML = `<div class="box"><h2>🎯 블록 페인트 대작전</h2><p>🏳️ <b>점령지전</b>: A·B·C 깃발 고리 안에 서 있으면 점령! 점령한 곳이 많을수록 점수가 빨리 올라요.</p><p>💻 WASD 이동 · 마우스 조준 · 클릭 발사 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기</p><button class="go">▶ 출동!</button></div>`;
     m.addEventListener("pointerdown", e => { e.stopPropagation(); if (e.target.closest(".go")){ m.remove(); start(); } }); root.appendChild(m); }
   function start(){ if (!HM){ buildMap(); buildWalk(); } A = [];
-    const H = NG.sids.slice(0, 12), cnt = [0, 0], N = Math.max(TS, Math.ceil(H.length/2));   // 👥 팀 인원 (사람이 더 많으면 그만큼 늘려요)
-    H.forEach((sid, j) => { const t = j % 2; A.push(mkActor(t, cnt[t]++, j, sid)); });
+    const H = NG.sids.slice(0, 12), TM = Array.isArray(O.bl) ? O.bl : Array.isArray(O.tm) ? O.tm : null, tOf = j => TM && (TM[j] === 0 || TM[j] === 1) ? TM[j] : j % 2;   // 🔴🔵 방장이 나눈 팀
+    const hc = [0, 1].map(t => H.filter((_, j) => tOf(j) === t).length), cnt = [0, 0], N = Math.max(TS, hc[0], hc[1]);   // 👥 팀 인원 (한 팀 사람이 더 많으면 그만큼 늘려요)
+    H.forEach((sid, j) => { const t = tOf(j); A.push(mkActor(t, cnt[t]++, j, sid)); });
     if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0;
@@ -970,7 +971,8 @@ NG.defs.fp = () => {
 
 /* ======================= 🎯 시작 창 · 🛒 상점 ======================= */
 const FPM = {
-  lv: 1, goal: 150, gm: "dom", tab: "go", map: -1, ts: 4, fill: 1,
+  lv: 1, goal: 150, gm: "dom", tab: "go", map: -1, ts: 4, fill: 1, tmp: {},
+  teamOf(no, i){ return this.tmp[no] === 0 || this.tmp[no] === 1 ? this.tmp[no] : i % 2; },   // 방장이 옮긴 팀 · 아니면 번갈아
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 60) this.goal = 150; if (this.gm === "tdm" && this.goal > 50) this.goal = 20; },
@@ -1016,7 +1018,7 @@ const FPM = {
         <div class="wb-row"><span>🖱️ 돌리는 감도</span>${seg("fpS", [[.6, "느리게"], [1, "보통"], [1.5, "빠르게"], [2.2, "아주 빠르게"]], (() => { try { return +localStorage.getItem("fp.sens") || 1; } catch(e){ return 1; } })())}</div>
         <p class="arc-small">💻 WASD 이동 · 클릭 후 마우스 조준 · 클릭 발사 · 오른쪽 클릭 조준 · Space 점프 · C 앉기 · R 재장전 · 1·2 무기 · Tab 점수판 &nbsp; 📱 왼쪽 엄지 이동 · 오른쪽 끌어 보기</p>
         <div class="wb-sec"><h3>🎯 혼자 하기 <small>${this.ts > 1 ? `나 + 🤖 ${this.ts - 1}명` : "나 혼자"} vs 🤖 ${this.ts}명</small></h3><button class="arc-btn p" id="fpGo">▶ 출동!</button></div>
-        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 8명 · 번갈아 빨강·파랑 · ${this.ts}대${this.ts}${this.fill ? " · 빈자리는 🤖" : " · 사람끼리만"}</small></h3><div id="wbRooms"></div></div>`;
+        <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 12명 · 방장이 팀을 나눠요 · ${this.ts}대${this.ts}${this.fill ? " · 빈자리는 🤖" : " · 사람끼리만"}</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
       on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : 20; }); on("fpP", v => { this.map = +v; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
@@ -1058,7 +1060,7 @@ const FPM = {
 (function(){
   const play = ARC.play;
   ARC.play = function(gid){ if (gid !== "fp") return play.call(this, gid); if (!LOBBY.canPlay(gid)) return; getAC(); this.game = gid; this.lastRank = gid; FPM.menu(); };
-  PARTY.CFG.fp = {max: 8, bots: 0, min: 2, relay: 1};   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
+  PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1};   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
   const start = PARTY.start;
   PARTY.start = function(again){
     if (this.gid !== "fp") return start.call(this, again);
@@ -1067,11 +1069,36 @@ const FPM = {
     this.members = [ARC.me].concat(this.members.filter(no => no !== ARC.me && live.includes(no))).slice(0, this.MAX);
     const M = this.members; if (M.length < 2){ toast("친구가 1명 이상 들어와야 시작할 수 있어요 (혼자면 ▶ 출동!)"); this.renderRooms(); return; }
     this.started = true; Store.fs.updateDoc(this.ref(this.pid), {st: "play", n: M.length}).catch(() => {});
+    const tm = M.map((no, i) => FPM.teamOf(no, i));
     const K = FPM.MAPS.length, seed = (((Math.floor(Math.random()*1e6) + 1)*2 + (FPM.fill ? 0 : 1))*7 + FPM.ts)*K + FPM.pickMap(), sids = M.map(sidOf), remote = {};   // 🗺️ 맵 번호 = seed를 맵 수로 나눈 나머지 (친구 기기도 같은 맵)
-    M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm}); } } });
+    M.forEach((no, i) => { if (i){ const P = this.peers.get(no); if (P){ P.idx = i; P.inN = 0; P.last = {}; remote[i] = no; this.send(P, {t: "start", g: "fp", sids, idx: i, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, bl: tm}); } } });
     this.seq = 0; this.lastGv = -1;
     const md = $("#mdWb"); if (md) md.hidden = true;
     if (!again){ ARC.game = "fp"; ARC.enter(); ARC.prep(); }
-    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, map: seed % FPM.MAPS.length, ts: FPM.ts, fill: FPM.fill});
+    getAC(); NG.play("fp", sids, {party: "host", local: [0], remote, seed, lv: FPM.lv, mode: FPM.goal, gm: FPM.gm, map: seed % FPM.MAPS.length, ts: FPM.ts, fill: FPM.fill, tm});
   };
+  /* 👑 방장 방 화면: 🔴 빨강 · 🔵 파랑 두 줄로 보여 주고, 친구를 눌러 팀을 바꾸고 팀 인원·빈자리를 그 자리에서 고쳐요 */
+  const rr = PARTY.renderRooms;
+  PARTY.renderRooms = function(){ rr.call(this); if (this.gid !== "fp" || this.role !== "host") return;
+    const box = $("#wbRooms"), sl = box && box.querySelector(".wb-slots"); if (!sl) return;
+    const M = this.members, pend = [...this.peers.values()].filter(q => !q.spec && !q.open && !M.includes(q.no)).map(q => q.no);
+    const face = no => `<span class="avf">${avHTMLof(sidOf(no), {still: true, face: true})}</span>`, T = [[], []]; M.forEach((no, i) => T[FPM.teamOf(no, i)].push(no));
+    const N = Math.max(FPM.ts, T[0].length, T[1].length);
+    const col = t => `<div class="fpr-col t${t}"><h4>${t ? "🔵 파랑 팀" : "🔴 빨강 팀"} <small>${T[t].length}명${FPM.fill && N > T[t].length ? ` + 🤖 ${N - T[t].length}` : ""}</small></h4>${T[t].map(no =>
+      `<button class="fpr-p" data-no="${no}">${face(no)}<b>${no === ARC.me ? "👑 " : ""}${esc(who(no))}</b><i>${t ? "🔴로 ◀" : "▶ 🔵로"}</i></button>`).join("")}${FPM.fill ? Array.from({length: N - T[t].length}, () => `<div class="fpr-p bot"><span class="f">🤖</span><b>컴퓨터</b></div>`).join("") : ""}</div>`;
+    sl.outerHTML = `<div class="fpr"><div class="fpr-ctl"><span>👥 팀 인원</span><button class="arc-btn" data-ts="-1">−</button><b>${FPM.ts}대${FPM.ts}</b><button class="arc-btn" data-ts="1">+</button>
+        <span style="margin-left:10px">🤖 빈자리</span><div class="arc-seg" id="fprF"><button data-v="1" class="${FPM.fill ? "on" : ""}">컴퓨터로 채우기</button><button data-v="0" class="${FPM.fill ? "" : "on"}">사람끼리만</button></div>
+        <button class="arc-btn" id="fprMix">🔀 골고루 나누기</button></div>
+      <div class="fpr-cols">${col(0)}${col(1)}</div>${pend.length ? `<div class="arc-small">🔌 들어오는 중: ${pend.map(no => esc(who(no))).join(", ")}</div>` : ""}
+      <div class="arc-small">👆 친구 이름을 누르면 다른 팀으로 옮겨요 · 최대 ${this.MAX}명</div></div>`;
+    const p = box.querySelector("p.arc-small"); if (p) p.textContent = "👥 친구들이 다 들어오면 팀을 나누고 시작을 눌러요!";
+    const again = () => { FPM.save(); if (FPM.tab === "go" && $("#wbBody")) FPM.render(); else this.renderRooms(); };
+    box.querySelectorAll(".fpr-p[data-no]").forEach(b => b.onclick = () => { const no = +b.dataset.no, i = M.indexOf(no); FPM.tmp[no] = 1 - FPM.teamOf(no, i); again(); });
+    box.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { FPM.ts = Math.min(6, Math.max(1, FPM.ts + +b.dataset.ts)); again(); });
+    $("#fprF").onclick = e => { const b = e.target.closest("button"); if (b){ FPM.fill = +b.dataset.v; again(); } };
+    $("#fprMix").onclick = () => { FPM.tmp = {}; again(); };
+    FPM.css(); if (!$("#fprCss")){ const c = document.createElement("style"); c.id = "fprCss"; c.textContent = `.fpr-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font:15px "Jua",sans-serif}.fpr-ctl .arc-btn{padding:4px 12px;min-width:0}.fpr-ctl b{min-width:44px;text-align:center}
+.fpr-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fpr-col{border-radius:14px;padding:6px;background:rgba(255,77,79,.1);border:2px solid rgba(255,77,79,.5)}.fpr-col.t1{background:rgba(51,154,240,.1);border-color:rgba(51,154,240,.55)}
+.fpr-col h4{margin:2px 4px 6px;font:16px "Jua",sans-serif}.fpr-col h4 small{opacity:.8}.fpr-p{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;margin:3px 0;padding:4px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font:14px "Jua",sans-serif;cursor:pointer;text-align:left}
+.fpr-p .avf{width:30px;height:30px;flex:none}.fpr-p b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fpr-p i{font-style:normal;font-size:12px;opacity:.7}.fpr-p.bot{opacity:.6;cursor:default}.fpr-p .f{font-size:20px;width:30px;text-align:center}`; document.head.appendChild(c); } };
 })();
