@@ -6,12 +6,14 @@
    - 🧟 좀비 막기(2026.12.09): 카운터 스트라이크 좀비모드처럼 좀비 떼가 몰려와요 — 친구들과 한 팀이 되어 기지의 🎁 보급 상자를 지켜요
      (파도마다 좀비가 늘고, 5번째 파도마다 👑 대장 좀비 · 맞으면 뒤로 밀려나요 · 방장 기기가 좀비를 움직여요)
    - 🛒 코인 상점: 🐾 동물 얼굴 · 🪖 전투복 위장 · 🔫 블래스터 4종 · 🎨 블래스터 무늬 — 지갑(kids/{sid}.fp)에 저장
-   - 진짜 총 대신 🎨 페인트 블래스터: 물감을 많이 맞으면 '탈락' → 3초 뒤 기지에서 다시 출동
+   - 진짜 총 대신 🎨 페인트 블래스터: 물감을 많이 맞으면 '탈락' → 6초 뒤 기지에서 다시 출동 (2026.12.10: 3초 → 6초, 너무 바로 태어나서)
    - 🌐 온라인: 방장 기기가 심판(체력·탈락·점령·🤖) · 친구 기기는 내 움직임·명중을 바로 보내요(번호+확인으로 빠짐없이)
    - ⚡ 가볍게: 블록 맵은 보이는 면만 한 덩어리(+ 모서리 그늘) · 물감 자국·튀는 물감·궤적은 한 번에 그리는 묶음(InstancedMesh)
                 · 화면이 버벅이면 해상도를 저절로 낮춰요 · 글자판(HUD)은 바뀔 때만 다시 써요
    - HTML로 그리는 게임이라 게임 틀이 그리기를 불러 주지 않아요 → 스스로 매 장면 그려요(requestAnimationFrame)
    ===================================================================== */
+/* ⏳ 다시 출동까지 기다리는 시간 (장면 수 · 60장면 = 1초) */
+const FP_RESP = 360;
 const FPS3 = {
   st: 0, T: null, onReady: [],
   load(cb){
@@ -610,13 +612,13 @@ NG.defs.fp = () => {
     if (a.me){ hitT = hd ? 14 : 9; hitSnd(hd); }
     if (b.me){ dmgT = 26; dmgDir = Math.atan2(-dir[0], -dir[1]); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
     if (!b.me && !b.tg) b.tg = a;
-    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = b.zb ? 1e9 : 180; b.d++; a.k++; if (a.hum && b.hum && a !== b){ a.hk = (a.hk || 0) + 1; b.hd = (b.hd || 0) + 1; } if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); } }
+    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = b.zb ? 1e9 : FP_RESP; b.d++; a.k++; if (a.hum && b.hum && a !== b){ a.hk = (a.hk || 0) + 1; b.hd = (b.hd || 0) + 1; } if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); } }
   function killed(a, b, hd){
     G3.pop(b); feed.unshift({a, b, hd, w: a.w, t: 300}); feed.length = Math.min(feed.length, 5); msgV++;
     if (a.me){ kills++; if (hd) heads++; streak = frame - lastKillT < 260 ? streak + 1 : 1; lastKillT = frame;
       const SN = ["", "", "🔥 더블 탈락!", "🔥🔥 트리플 탈락!", "⚡ 쿼드라 탈락!!", "🌈 페인트 대폭발!!!"];
       say(b.zb ? (b.zt === 3 ? "👑 대장 좀비를 물리쳤어요!!" : hd ? "🎯 헤드샷! 좀비 막기!" : "🧟 좀비를 막았어요!") : hd ? "🎯 헤드샷!" : "🎨 탈락시켰어요!", "#ffe066", b.zt === 3 ? 1 : 0); if (streak >= 2) say(SN[Math.min(5, streak)], "#ff922b", 1); try { SFX.gold(); } catch(e) {} }
-    if (b.me){ deaths++; streak = 0; scoped = false; say(`😵 ${a.ani} ${a.name}에게 탈락! 3초 뒤 다시 출동`, "#ffa8a8"); } }
+    if (b.me){ deaths++; streak = 0; scoped = false; say(`😵 ${a.ani} ${a.name}에게 탈락! 6초 뒤 다시 출동`, "#ffa8a8"); } }
   function hurt(a){ dmgT = 26; dmgDir = Math.atan2(a.x - me.x, a.z - me.z); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
   function say(t, c = "#fff", big = 0){ msgs.push({t, c, big, k: 120}); if (msgs.length > 3) msgs.shift(); msgV++; }
   function sfxShot(w){ try { if (w === "sn"){ tone(180, 60, .22, "sawtooth", .07); tone(900, 300, .08, "square", .04); } else if (w === "sg"){ tone(150, 50, .18, "sawtooth", .08); tone(600, 200, .06, "square", .05); } else if (w === "smg" || w === "mini"){ tone(w === "mini" ? 380 : 520, 220, .035, "square", .03); } else if (w === "rev" || w === "dmr"){ tone(260, 90, .12, "sawtooth", .06); tone(1200, 400, .04, "square", .04); } else { tone(420, 160, .05, "square", .045); tone(1600, 600, .02, "sine", .03); } } catch(e) {} }
@@ -1126,7 +1128,7 @@ NG.defs.fp = () => {
     if (s.lk) s.lk.forEach((lk, j) => { const a = A[j]; if (a && !a.me) setLook(a, lk); });
     s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd, zt] = v; if (a.zb && zt >= 0) zSetType(a, zt); a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
       if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; }
-        a.alive = !!al; if (!al) a.respT = Math.max(1, a.respT || 180); return; }
+        a.alive = !!al; if (!al) a.respT = Math.max(1, a.respT || FP_RESP); return; }
       if (!a.alive && al){ a.x = x; a.y = y; a.z = z; a.yaw = yw; }
       a.nx = x; a.ny = y; a.nz = z; a.nyaw = yw; a.pitch = pt; a.alive = !!al; if (GUN[w]) a.w = w; a.mv = mv; a.cr = !!cr; });
     ZN.forEach(z => { z.cnt = [0, 0]; for (const a of A) if (zoneIn(a, z)) z.cnt[a.team]++; });
@@ -1137,7 +1139,7 @@ NG.defs.fp = () => {
   function applyEv(L){ L.forEach(e => { if (e[0] === "W"){ zMsg(e[1], e[2]); return; } if (e[0] === "i"){ const it = ITM[e[1]], a = A[e[2]]; if (it){ it.on = 0; if (a && a.me) itemFx(a, it.t); } return; }
     if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ const was = z.prev != null ? z.prev : -1; z.own = e[2]; z.prev = e[2]; z.flash = 60; zoneMsg(z, was); } return; }
     const a = A[e[1]], b = A[e[2]]; if (!a || !b) return;
-    if (e[0] === "k"){ b.alive = false; b.respT = 180; killed(a, b, !!e[3]); } else if (e[0] === "d" && b.me) hurt(a); }); }
+    if (e[0] === "k"){ b.alive = false; b.respT = FP_RESP; killed(a, b, !!e[3]); } else if (e[0] === "d" && b.me) hurt(a); }); }
   function readRemote(){
     for (const a of A){ if (!a.hum || a.me) continue; const r = O.remote && O.remote[a.ix] != null ? PARTY.remoteIn(a.ix) : null, m = r && r.m;
       if (m && m.n !== inN[a.ix]){ inN[a.ix] = m.n; a.inT = frame; }
