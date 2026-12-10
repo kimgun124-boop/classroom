@@ -536,7 +536,8 @@ NG.defs.fp = () => {
   /* 👥 팀 인원 · 빈자리 채우기: 혼자는 고른 값 · 온라인은 방장이 seed에 함께 넣어 보내요 (seed = ((r·2 + 사람끼리만)·7 + 팀 인원)·맵 수 + 맵) */
   const BL = O.bl && !Array.isArray(O.bl) ? O.bl : {tm: O.bl}, oldHost = party === "guest" && BL.v !== FP_NET;   // 방장 기기가 다른 버전이면 알려요
   const SQ = O.seed ? Math.floor(O.seed/MAPS.length) : 0, TS = Math.min(6, Math.max(1, (O.ts | 0) || (SQ % 7) || 4)), FILL = O.fill != null ? !!O.fill : !(Math.floor(SQ/7) % 2);
-  let outbox = [], oseq = 0, lastQ = {}, EVQ = [], TRQ = [], sendT = 0, myLife = -1, inN = {};
+  let outbox = [], oseq = party === "guest" ? Date.now() - 1.7e12 : 0,   // 🔁 다시 들어온 친구: 번호를 '지금 시각'부터 → 방장이 예전 판에서 받은 번호보다 커서 쏜 것·맞힌 것이 무시되지 않아요
+      lastQ = {}, EVQ = [], TRQ = [], sendT = 0, myLife = -1, inN = {};
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
   let ZN = [], capT = 0, msgV = 0;
   const SPAWN = [[3, 22], [3, 35], [6, 25], [6, 32], [9, 22], [9, 35], [2, 28], [11, 29], [8, 16], [8, 41]];
@@ -1456,7 +1457,17 @@ const FPM = {
   /* 🔁 혼자 하기 '다시 하기': 판 끝 화면에서 고른 맵·방식·목표로 (온라인은 PARTY.again → PARTY.start가 FPM 설정을 써요) */
   const ag0 = NG.again;
   NG.again = function(){ if (this.gid === "fp" && !(this.opt || {}).party){ FPM.save(); return this.play("fp", this.sids, Object.assign({}, this.opt, {mode: FPM.goal, gm: FPM.gm, map: FPM.pickMap(), go: 1})); } return ag0.apply(this, arguments); };
-  PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1};   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
+  /* 🔁 홈에 오면: 튕기거나 나갔던 페인트 대작전 판이 아직 하는 중이면 '다시 들어가기' 띠 (2026.12.10) */
+  FPM.rejoinPill = async function(){ const old = $("#fpBack2"); if (old) old.remove();
+    if (PARTY.role || !$("#ng").hidden) return; const r0 = PARTY.rjGet(); if (!r0 || r0.g !== "fp") return;
+    const r = await PARTY.rjCheck(); if (!r || PARTY.role || !$("#ng").hidden || $("#scrHome").hidden) return;
+    const el = document.createElement("button"); el.id = "fpBack2"; el.className = "rd-back";
+    el.innerHTML = `<span>🔁</span><b>🎯 페인트 대작전으로 다시 들어가기</b><small>${esc(who(r.host))}의 방 · 아직 하는 중 · 우리 팀 그대로!</small>`;
+    el.onclick = () => { el.remove(); ARC.play("fp"); setTimeout(() => { if (!PARTY.role){ PARTY.rjBack = true; PARTY.join(r.pid, r.host); } }, 50); };
+    document.body.appendChild(el); setTimeout(() => el.remove(), 120000); };
+  const home0 = ARC.home;
+  ARC.home = function(){ const r = home0.apply(this, arguments); setTimeout(() => FPM.rejoinPill(), 700); return r; };
+  PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1, rejoin: 1, late: 1};   // 🔁 나갔다가 다시 들어오기 · 🚪 판 도중에 온 친구는 다음 판부터 (2026.12.10)   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
   const start = PARTY.start;
   PARTY.start = function(again){
     if (this.gid !== "fp") return start.call(this, again);

@@ -599,7 +599,7 @@ const PARTY = {
     /* 👀 (2026.11.19) 관전: 하는 중인 방(st: play)도 함께 받아요 — 관전이 되는 게임만 목록에 보여요 */
     this.unRooms = fs.onSnapshot(fs.query(this.col(), fs.where("st", "in", ["open", "play"])), qs => { this.allRooms = qs;
       const l = []; qs.forEach(d => l.push(Object.assign({id: d.id}, d.data())));
-      this.rooms = l.filter(r => Math.abs(CLOCK.now() - (r.at || 0)) < (r.st === "play" ? 100000 : 90000) && (r.g || "wb") === this.gid && (r.st !== "play" || this.canSpec())).sort((a, b) => (a.st === "play") - (b.st === "play") || (a.t0 || 0) - (b.t0 || 0)); this.renderRooms();
+      this.rooms = l.filter(r => Math.abs(CLOCK.now() - (r.at || 0)) < (r.st === "play" ? 100000 : 90000) && (r.g || "wb") === this.gid && (r.st !== "play" || this.canSpec() || this.canLate())).sort((a, b) => (a.st === "play") - (b.st === "play") || (a.t0 || 0) - (b.t0 || 0)); this.renderRooms();
     }, e => console.warn(e));
   },
   unwatchRooms(){ if (this.unRooms) this.unRooms(); this.unRooms = null; },
@@ -624,7 +624,7 @@ const PARTY = {
       const M = this.members.length ? this.members : [this.host, ARC.me];
       if (this.spec){ box.innerHTML = `<div class="wb-wait">👀 <b>${esc(who(this.host))}</b>의 판을 보러 가는 중… ${this.specWait ? "⏳ 지금은 판과 판 사이예요 · 다음 판이 시작되면 바로 보여요!" : this.on() ? "곧 화면이 보여요!" : "연결하는 중이에요"}</div><div class="arc-row"><button class="arc-btn" id="wbPLeave">✕ 그만 보기</button></div>`;
         $("#wbPLeave").onclick = () => { this.leave(); this.renderRooms(); }; return; }
-      box.innerHTML = `<div class="wb-wait">${this.rjBack ? `🔁 <b>${esc(who(this.host))}</b>의 판으로 다시 들어가는 중… 곧 내 마당이 보여요!` : this.on() ? `✅ <b>${esc(who(this.host))}</b>의 방에 들어왔어요! 방장이 시작하길 기다려요…` : `🔌 <b>${esc(who(this.host))}</b>의 방에 연결하는 중…`}</div>
+      box.innerHTML = `<div class="wb-wait">${this.lateWait && this.on() ? `🎮 <b>${esc(who(this.host))}</b>의 방에 들어왔어요! 지금 하는 판이 끝나고 방장이 <b>다시 하기</b>를 누르면 함께 시작해요 ⏳` : this.rjBack ? `🔁 <b>${esc(who(this.host))}</b>의 판으로 다시 들어가는 중… ${this.gid === "fp" ? "곧 전장으로 돌아가요!" : "곧 내 마당이 보여요!"}` : this.on() ? `✅ <b>${esc(who(this.host))}</b>의 방에 들어왔어요! 방장이 시작하길 기다려요…` : `🔌 <b>${esc(who(this.host))}</b>의 방에 연결하는 중…`}</div>
         <div class="wb-slots">${M.map((no, i) => `<div class="wb-slot on">${face(no)}<b>${i === 0 ? "👑 " : ""}${esc(who(no))}</b></div>`).join("")}${this.bots ? `<div class="wb-slot bot"><span class="f">🤖</span><b>컴퓨터 ×${this.bots}</b></div>` : ""}</div>
         <div class="arc-row"><button class="arc-btn" id="wbPLeave">✕ 나가기</button></div>`;
       $("#wbPLeave").onclick = () => { this.leave(); this.renderRooms(); };
@@ -636,7 +636,8 @@ const PARTY = {
     if (this.canRejoin() && this.rjGet() && (!this.rjT || Date.now() - this.rjT > 5000)){ this.rjT = Date.now(); this.rjCheck().then(r => { if (!this.role && $("#wbRooms") && (r ? r.pid : "") !== (this.rjShown || "")) this.renderRooms(); }); }
     const rj = this.canRejoin() && this.rjRoom && this.rjRoom.g === this.gid ? this.rjRoom : null; this.rjShown = rj ? rj.pid : "";
     box.innerHTML = `${rj ? `<button class="arc-btn p wb-rejoin" id="wbPBack">🔁 하던 판으로 다시 들어가기 <small>${esc(who(rj.host))}의 방 · 아직 하는 중 · 내 동물·금 그대로!</small></button>` : ""}<button class="arc-btn ${rj ? "" : "p"}" id="wbPNew">🏠 방 만들기 <small>친구들이 들어오면 시작!</small></button>
-      <div class="wb-rooms">${L.length ? L.map(r => r.st === "play" ? `<button class="wb-room wb-spec" data-pid="${esc(r.id)}" data-h="${+r.host}" data-w="1" ${(r.w || 0) >= this.SPECMAX ? "disabled" : ""}>${face(r.host)}<b>${esc(who(r.host))}의 방 <i>🎮 하는 중</i></b><small>👥 ${r.n || 1}명${r.wv ? ` · 🏁 ${r.wv}단계` : ""}${r.w ? ` · 👀 ${r.w}명 보는 중` : ""} · ${(r.w || 0) >= this.SPECMAX ? "관전 자리가 꽉 찼어요" : "👀 관전하기 ▶"}</small></button>`
+      <div class="wb-rooms">${L.length ? L.map(r => r.st === "play" && !this.canSpec() ? `<button class="wb-room" data-pid="${esc(r.id)}" data-h="${+r.host}" ${(r.n || 1) >= this.MAX ? "disabled" : ""}>${face(r.host)}<b>${esc(who(r.host))}의 방 <i>🎮 하는 중</i></b><small>${r.n || 1}/${this.MAX}명 · 들어가면 다음 판부터 함께 ▶</small></button>`
+          : r.st === "play" ? `<button class="wb-room wb-spec" data-pid="${esc(r.id)}" data-h="${+r.host}" data-w="1" ${(r.w || 0) >= this.SPECMAX ? "disabled" : ""}>${face(r.host)}<b>${esc(who(r.host))}의 방 <i>🎮 하는 중</i></b><small>👥 ${r.n || 1}명${r.wv ? ` · 🏁 ${r.wv}단계` : ""}${r.w ? ` · 👀 ${r.w}명 보는 중` : ""} · ${(r.w || 0) >= this.SPECMAX ? "관전 자리가 꽉 찼어요" : "👀 관전하기 ▶"}</small></button>`
           : `<button class="wb-room" data-pid="${esc(r.id)}" data-h="${+r.host}" ${(r.n || 1) >= this.MAX ? "disabled" : ""}>${face(r.host)}<b>${esc(who(r.host))}의 방</b><small>${r.n || 1}/${this.MAX}명 · 들어가기 ▶</small></button>`).join("")
         : `<p class="arc-small">아직 열린 방이 없어요. 먼저 방을 만들어 친구를 불러 봐요! 📣</p>`}</div>`;
     $("#wbPNew").onclick = () => this.create();
@@ -681,7 +682,8 @@ const PARTY = {
     const back = this.started && this.canRejoin() && this.members.indexOf(no) >= 0 && no !== ARC.me;   // 👑 방장이 바뀐 뒤에는 예전 방장도 '다시 들어오는 친구'예요
     if (P && d.st === "knock" && back && P.kAt !== d.at){ this.peers.delete(no); const pc0 = P.pc; setTimeout(() => { try { pc0 && pc0.close(); } catch(e) {} }, 0); P = null; }
     if (!P && d.st === "knock"){
-      if ((this.started && !back) || (!this.started && this.members.length + this.peers.size - this.connected().length >= this.MAX)){ Store.fs.updateDoc(this.ref(this.pid, "peers", id), {st: "full"}).catch(() => {}); return; }
+      const late = this.started && !back && this.canLate() && !this.members.includes(no) && this.members.length < this.MAX;   // 🚪 판 도중에 온 친구: 다음 판부터 함께
+      if ((this.started && !back && !late) || (!this.started && this.members.length + this.peers.size - this.connected().length >= this.MAX)){ Store.fs.updateDoc(this.ref(this.pid, "peers", id), {st: "full"}).catch(() => {}); return; }
       const pc = new RTCPeerConnection({iceServers: this.ice()});
       P = {no, pc, u: pc.createDataChannel("u", {ordered: false, maxRetransmits: 0}), r: pc.createDataChannel("r"), last: {d: 0, b: 0}, open: false, idx: -1, kAt: d.at};
       this.peers.set(no, P); this.wirePeer(P);
@@ -697,10 +699,13 @@ const PARTY = {
   wirePeer(P){
     const onOpen = () => { if (P.r.readyState !== "open" || P.open) return; P.open = true;
       if (P.spec){ if (this.startMsg) this.send(P, Object.assign({}, this.startMsg, {idx: -1, spec: 1})); this.lastGv = -1; return; }   // 👀 관전: 지금 판을 바로 보여 줘요
-      if (!this.members.includes(P.no)){ if (this.started || this.members.length >= this.MAX){ this.send(P, {t: "full"}); return; } this.members.push(P.no); }
+      if (!this.members.includes(P.no)){ if ((this.started && !this.canLate()) || this.members.length >= this.MAX){ this.send(P, {t: "full"}); return; } this.members.push(P.no); }
+      /* 🚪 지금 판에 없던 친구(판 도중에 왔거나, 나가 있는 사이 다음 판이 시작됨): 방에서 기다렸다가 다음 판부터 함께 */
+      if (this.started && this.canLate() && !(this.startMsg && (this.startMsg.sids || []).includes(sidOf(P.no)))){ P.idx = -1;
+        this.send(P, {t: "lobby", m: this.members, bots: 0, late: 1}); toast(`👋 ${who(P.no)} 들어왔어요 · 다음 판부터 함께해요`); try { tone(660, 990, .1, "triangle", .1); } catch(e) {} return; }
       try { tone(660, 990, .1, "triangle", .1); } catch(e) {}
       if (this.started && this.startMsg && this.canRejoin()){ const i = this.members.indexOf(P.no);
-        if (i >= 0 && P.no !== ARC.me){ P.idx = i; P.inN = 0; P.last = {}; this.send(P, Object.assign({}, this.startMsg, {idx: i})); this.lastGv = -1; toast(`🔁 ${who(P.no)} 다시 들어왔어요! 동물·금은 그대로예요`); return; } }
+        if (i >= 0 && P.no !== ARC.me){ P.idx = i; P.inN = 0; P.last = {}; this.send(P, Object.assign({}, this.startMsg, {idx: i})); this.lastGv = -1; toast(`🔁 ${who(P.no)} 다시 들어왔어요!${this.gid === "rd" ? " 동물·금은 그대로예요" : ""}`); return; } }
       this.lobbyMsg(); this.renderRooms(); };
     P.r.onopen = onOpen; P.u.onopen = onOpen;
     const onMsg = e => { let m; try { m = JSON.parse(e.data); } catch(er){ return; }
@@ -719,7 +724,7 @@ const PARTY = {
     try { P.pc && P.pc.close(); } catch(e) {}
     if (P.spec) return;   // 👀 관전하던 친구가 나가도 판은 그대로 · 쪽지는 지우지 않아요(끊겼다 다시 두드린 쪽지를 지우면 다시 못 들어와서 튕겼어요 — 나갈 땐 친구 기기가 스스로 지워요)
     if (!this.started){ this.members = this.members.filter(x => x !== no); this.lobbyMsg(); this.renderRooms(); }
-    else if (P.idx >= 0){ toast(this.canRejoin() ? `🔌 ${who(no)} 연결이 끊겼어요 · 다시 들어오면 그대로 이어요 (동물은 계속 싸워요)` : `🔌 ${who(no)} 연결이 끊겨서 🤖 컴퓨터가 대신해요`); if (this.game) this.game.dropIdx(P.idx); }
+    else if (P.idx >= 0){ toast(this.canRejoin() ? `🔌 ${who(no)} 연결이 끊겼어요 · 다시 들어오면 그대로 이어요 (${this.gid === "fp" ? "그동안 🤖가 대신 싸워요" : "동물은 계속 싸워요"})` : `🔌 ${who(no)} 연결이 끊겨서 🤖 컴퓨터가 대신해요`); if (this.game) this.game.dropIdx(P.idx); }
     if (this.pid && !(this.started && this.CFG[this.gid].relay)) Store.fs.deleteDoc(this.ref(this.pid, "peers", String(no))).catch(() => {});
   },
   send(P, m){ try { const ch = m.t === "s" ? P.u : P.r; if (ch.readyState === "open") ch.send(typeof m === "string" ? m : JSON.stringify(m)); } catch(e) {} },
@@ -776,6 +781,7 @@ const PARTY = {
     let evS = null, evL = null;
     const mkL = () => { if (evL === null){ const L = ev.filter(e => !["x", "s", "r", "p"].includes(e[0])).slice(-40); evL = L.length ? JSON.stringify({t: "ev", ev: L}) : ""; } return evL; };
     this.connected().forEach(P => {
+      if (P.idx < 0 && !P.spec && this.canLate()) return;   // 🚪 다음 판을 기다리는 친구에게는 장면을 안 보내요
       const rb = P.r ? P.r.bufferedAmount || 0 : 0;
       /* 👀 관전하는 친구: 3장에 한 장만 · 통로가 비어 있을 때만 (게임하는 친구들 몫을 절대 빼앗지 않게) — 몬스터는 친구 기기가 알아서 부드럽게 움직여요 */
       if (P.spec){
@@ -804,6 +810,9 @@ const PARTY = {
       P = {no, relay: true, open: true, r: ch, u: ch, last: {}, inN: 0, idx: -1, ngK: 0}; this.peers.set(no, P);
       if (d.w && (!this.started || !this.canSpec())){ this.rlyPut(no, JSON.stringify({t: "full", why: this.canSpec() ? "wait" : "game"})); this.peers.delete(no); return; }   // 👀 관전은 판이 진행 중일 때만 (대기실 친구로 끼지 않게)
       if (this.started && d.w && this.canSpec()){ P.spec = true; if (this.startMsg) this.rlyPut(no, JSON.stringify(Object.assign({}, this.startMsg, {idx: -1, spec: 1}))); this.lastGv = -1; this.rlyStart(); }   // 👀 관전도 다리로
+      else if (this.started && this.canLate() && no !== ARC.me && !(this.startMsg && (this.startMsg.sids || []).includes(sidOf(no)))){   // 🚪 다리로 온 친구도 다음 판부터
+        if (!this.members.includes(no)){ if (this.members.length >= this.MAX){ this.rlyPut(no, '{"t":"full"}'); this.peers.delete(no); return; } this.members.push(no); toast(`👋 ${who(no)} 들어왔어요 · 다음 판부터 함께해요`); }
+        P.idx = -1; this.rlyPut(no, JSON.stringify({t: "lobby", m: this.members, bots: 0, late: 1})); }
       else if (this.started){ const i = this.members.indexOf(no); if (i < 0 || no === ARC.me){ this.rlyPut(no, '{"t":"full"}'); this.peers.delete(no); return; }
         P.idx = i; if (this.startMsg) this.rlyPut(no, JSON.stringify(Object.assign({}, this.startMsg, {idx: i}))); this.lastGv = -1; toast(`☁️ ${who(no)} 기기는 다리(저장소)로 이어졌어요`); }
       else { if (!this.members.includes(no)){ if (this.members.length >= this.MAX){ this.rlyPut(no, '{"t":"full"}'); this.peers.delete(no); return; } this.members.push(no); } this.lobbyMsg(); this.renderRooms(); }
@@ -846,6 +855,7 @@ const PARTY = {
   },
   canRelay(){ return !!(this.CFG[this.gid] && this.CFG[this.gid].relay); },
   canRejoin(){ return !!(this.CFG[this.gid] && this.CFG[this.gid].rejoin); },
+  canLate(){ return !!(this.CFG[this.gid] && this.CFG[this.gid].late); },
   /* 🔁 다시 들어오기 쪽지 (이 기기에만): 어느 방·어느 게임에 있었는지 — 튕기거나 새로고침해도 돌아갈 수 있게 */
   RJ: "arcade.rejoin",
   rjGet(){ try { const r = JSON.parse(localStorage.getItem(this.RJ) || "null"); return r && r.me === ARC.me && r.cid === Store.cid && Date.now() - r.at < 3*3600e3 ? r : null; } catch(e){ return null; } },
@@ -918,9 +928,9 @@ const PARTY = {
       if (m.n > this.inSeq || m.n < this.inSeq - 500 || now - (this.snapT || 0) > 1500){ this.inSeq = m.n; this.snapT = now; this.safeApply({s: m.s}); } }
     else if (m.t === "ev"){ this.safeApply({ev: m.ev}); }
     else if (m.t === "grid"){ this.safeApply({grid: m}); }
-    else if (m.t === "lobby"){ this.members = m.m; this.bots = m.bots; if (!this.game || $("#ng").hidden) this.renderRooms(); }
+    else if (m.t === "lobby"){ this.members = m.m; this.bots = m.bots; this.lateWait = !!m.late; if (!this.game || $("#ng").hidden) this.renderRooms(); }
     else if (m.t === "start"){
-      clearTimeout(this.conT); clearTimeout(this.specT); this.specWait = false; this.specTry = 0; const md = $("#mdWb"); if (md) md.hidden = true; this.myIdx = m.idx; this.inSeq = 0;
+      clearTimeout(this.conT); clearTimeout(this.specT); this.specWait = false; this.specTry = 0; this.lateWait = false; const md = $("#mdWb"); if (md) md.hidden = true; this.myIdx = m.idx; this.inSeq = 0;
       const gid = m.g || "wb";
       if (NG.cur && NG.gid === gid && !$("#ng").hidden && NG.opt && NG.opt.party === "guest" && NG.opt.seed === m.seed && !NG.ended){ this.inSeq = 0; this.needGrid(true); return; }   // 이미 같은 판이면 다시 시작하지 않아요(다시 이어졌을 때)
       if ($("#ng").hidden || !NG.cur){ ARC.game = gid; ARC.enter(); ARC.prep(); }
@@ -987,7 +997,7 @@ const PARTY = {
       if (H && !H.relay){ try { H.r && H.r.readyState === "open" && H.r.send('{"t":"bye"}'); } catch(e) {} setTimeout(() => { try { H.pc.close(); } catch(e) {} }, 300); }
       if (pid && fs) fs.deleteDoc(this.ref(pid, "peers", String(ARC.me))).catch(() => {});
     }
-    this.pid = null; this.game = null; this.gridFn = null; this.members = []; this.started = false; this.rjBack = false; this.unwatchRooms();
+    this.pid = null; this.game = null; this.gridFn = null; this.members = []; this.started = false; this.rjBack = false; this.lateWait = false; this.unwatchRooms();
   }
 };
 /* 물풍선은 자기 시작 메뉴 · 온라인 방(여러 명)을 써요 */
