@@ -1042,15 +1042,17 @@ NG.defs.fp = () => {
   .fp-btn.on{background:rgba(255,212,59,.55)}.fp-touch .fp-btn{display:flex}
   /* 📱 태블릿 단추 (2026.12.09): 크게 '발사' 하나를 오른손 엄지 자리에 · 누른 채 끌면 조준도 같이 돼요 · 나머지는 그 둘레에 작게 */
   .fp-btn b{display:block;font:13px "Jua",sans-serif;line-height:1;margin-top:2px;text-shadow:0 1px 2px #000}.fp-btn{flex-direction:column;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-  .fp-fire{right:calc(34px + env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));width:clamp(118px,19vmin,156px);height:clamp(118px,19vmin,156px);font-size:clamp(42px,7vmin,56px);background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.75),rgba(201,42,42,.62));border:4px solid rgba(255,255,255,.85);box-shadow:0 0 0 6px rgba(255,77,79,.25),0 6px 18px rgba(0,0,0,.4)}
-  .fp-fire b{font-size:18px}.fp-fire.on{background:radial-gradient(circle at 50% 40%,rgba(255,212,59,.85),rgba(240,140,0,.7));transform:scale(.95)}
-  .fp-fire2{left:calc(26px + env(safe-area-inset-left));bottom:calc(232px + env(safe-area-inset-bottom));width:clamp(80px,12vmin,100px);height:clamp(80px,12vmin,100px);font-size:34px;background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.6),rgba(201,42,42,.5));border:3px solid rgba(255,255,255,.75)}
-  .fp-aim{right:calc(34px + clamp(118px,19vmin,156px) + 22px + env(safe-area-inset-right));bottom:calc(58px + clamp(118px,19vmin,156px) - 40px + env(safe-area-inset-bottom));width:70px;height:70px;font-size:26px}
-  .fp-jmp{right:calc(34px + clamp(118px,19vmin,156px) + 22px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:70px;height:70px;font-size:28px}
-  .fp-crb{right:calc(34px + clamp(118px,19vmin,156px) + 104px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
-  .fp-sw{right:calc(46px + env(safe-area-inset-right));bottom:calc(58px + clamp(118px,19vmin,156px) + 18px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:22px}
+  /* 🎨 발사 단추 (2026.12.10 효석쌤 요청): 더 크게 · 오른쪽 단추 무리의 맨 위에 · 다른 것에 가리지 않게 맨 앞으로 — 작은 단추(점프·조준·앉기·무기)는 그 아래 한 줄로 */
+  #fpRoot{--F:clamp(150px,25vmin,210px);--S:70px;--s:58px;--B:28px}
+  .fp-fire{z-index:2;right:calc(24px + env(safe-area-inset-right));bottom:calc(var(--B) + var(--S) + 22px + env(safe-area-inset-bottom));width:var(--F);height:var(--F);font-size:calc(var(--F)*.36);background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.8),rgba(201,42,42,.66));border:5px solid rgba(255,255,255,.9);box-shadow:0 0 0 8px rgba(255,77,79,.28),0 8px 22px rgba(0,0,0,.45)}
+  .fp-fire b{font-size:calc(var(--F)*.13)}.fp-fire.on{background:radial-gradient(circle at 50% 40%,rgba(255,212,59,.85),rgba(240,140,0,.7));transform:scale(.95)}
+  .fp-fire2{z-index:2;left:calc(26px + env(safe-area-inset-left));bottom:calc(232px + env(safe-area-inset-bottom));width:clamp(96px,15vmin,124px);height:clamp(96px,15vmin,124px);font-size:40px;background:radial-gradient(circle at 50% 40%,rgba(255,107,107,.66),rgba(201,42,42,.55));border:4px solid rgba(255,255,255,.8)}
+  .fp-jmp{right:calc(24px + env(safe-area-inset-right));bottom:calc(var(--B) + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:28px}
+  .fp-aim{right:calc(24px + var(--S) + 14px + env(safe-area-inset-right));bottom:calc(var(--B) + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px}
+  .fp-crb{right:calc(24px + var(--S)*2 + 28px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
+  .fp-sw{right:calc(24px + var(--S)*2 + var(--s) + 40px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
   .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}.fp-touch .fp-rld,.fp-touch .fp-tb{display:none}
-  @media (max-height:520px){.fp-fire2{bottom:calc(112px + env(safe-area-inset-bottom));width:72px;height:72px;font-size:28px}}
+  @media (max-height:520px){#fpRoot{--F:132px;--S:58px;--s:50px;--B:14px}.fp-fire2{bottom:calc(112px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:32px}}
   .fp-joy{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,16,22,.25);display:none}
   .fp-joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
   .fp-touch .fp-am{right:auto;left:calc(240px + env(safe-area-inset-left));min-width:150px}
@@ -1060,7 +1062,7 @@ NG.defs.fp = () => {
   .fp-menu .box{background:rgba(250,247,240,.97);color:#1c2430;border-radius:18px;padding:20px 24px;max-width:560px;width:92%;box-shadow:0 12px 40px rgba(0,0,0,.45)}
   .fp-menu h2{margin:0 0 6px;font-size:28px}.fp-menu p{margin:4px 0;font-size:15px;color:#495057;line-height:1.5}
   .fp-menu .go{width:100%;margin-top:12px;font:24px "Jua",sans-serif;padding:10px;background:linear-gradient(#e8590c,#c92a2a);color:#fff;border:0;border-radius:14px;cursor:pointer}
-  .fp-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;text-shadow:0 2px 0 #000;background:linear-gradient(180deg,#4f6f96,#cdb994)}
+  .fp-load{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;font-size:24px;text-shadow:0 2px 0 #000;background:linear-gradient(180deg,#4f6f96,#cdb994)}
   </style>`;
   let root = null, el = {}, mm = null, mmBG = null;
   function html(){
