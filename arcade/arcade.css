@@ -341,3 +341,9 @@ body.arc-lite .arc-logo .g{animation:none !important}
 .arc-loading b{display:block;font-size:64px;animation:arcSpin 1.4s ease-in-out infinite}
 .arc-loading small{font-size:14px;color:#9f97c9}
 @keyframes arcSpin{0%{transform:rotate(0)}50%{transform:rotate(180deg) scale(1.1)}100%{transform:rotate(360deg)}}
+/* 🚂 얼굴 기차: 태블릿 방향 단추를 크게 (손가락으로 누르기 쉽게) */
+#train .tr-pad{right:clamp(12px,2.5vw,28px);bottom:clamp(12px,2.5vw,28px);gap:clamp(8px,1.4vmin,14px);opacity:.92;
+  grid-template-columns:repeat(3,clamp(76px,13vmin,112px));grid-template-rows:repeat(2,clamp(76px,13vmin,112px))}
+#train .tr-pad button{font-size:clamp(38px,7vmin,58px);border-radius:22px;background:rgba(255,255,255,.26);
+  border:3px solid rgba(255,255,255,.55);touch-action:none;-webkit-user-select:none;user-select:none}
+#train .tr-pad button:active{background:rgba(255,255,255,.55);transform:scale(.94)}
