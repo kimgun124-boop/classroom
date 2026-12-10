@@ -110,22 +110,31 @@ const FPG = {
   item(cat, k){ return (this[this.cats[cat]] || []).find(x => x.k === k); },
   /* 💾 입은 장비는 바꾸기 전까지 그대로: 서버(지갑) + 이 기기에도 적어 두고 더 최근 것을 써요 (와이파이가 끊겨도 벗겨지지 않게) */
   bk(sid){ try { return JSON.parse(localStorage.getItem("fp.eq." + sid) || "null"); } catch(e){ return null; } },
-  data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}, b = this.bk(sid);
-    const se = f.eq || {}, use = b && b.eq && (b.t || 0) > (f.eqT || 0) ? b.eq : se;
+  /* 🔧 (2026.12.10) 갈아입은 장비가 '원래대로' 돌아가던 것 고침
+     - 예전엔 각 기기 시계(Date.now)로 '어느 쪽이 더 최근인지' 비교했어요. 교실 태블릿마다 시계가 몇 분씩 틀려서,
+       다른 기기에서 갈아입었거나 저장이 늦으면 옛 장비가 '더 최근'으로 잘못 뽑혔어요.
+     - 이제는 순서 번호처럼 '지금까지 본 가장 큰 번호 + 1'로 적어요 → 마지막으로 누른 것이 늘 이겨요 (반 공통 시계 CLOCK도 함께)
+     - 서버가 따라잡으면(같거나 더 최근이면) 이 기기 임시 기록은 지워요 → 오래된 기록이 다시 튀어나오지 않게 */
+  stamp(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}, b = this.bk(sid);
+    const now = typeof CLOCK !== "undefined" ? CLOCK.now() : Date.now(); return Math.max(now, (f.eqT || 0) + 1, ((b && b.t) || 0) + 1); },
+  data(sid){ const f = (sid && typeof walletOf === "function" && walletOf(sid).fp) || {}; let b = this.bk(sid);
+    const sv = (((typeof Store !== "undefined" && Store._raw) || {})[sid] || {}).fp || {};   // 서버에서 받은 값(저장이 끝난 것)
+    if (b && sv.eq && (sv.eqT || 0) >= (b.t || 0)){ try { localStorage.removeItem("fp.eq." + sid); } catch(e) {} b = null; }
+    const se = f.eq || {}, use = b && b.eq ? b.eq : se;
     return {own: f.own || {}, eq: Object.assign({}, this.def, use)}; },
   free: sid => !!sid && typeof TEACHER !== "undefined" && noOf_(sid) === TEACHER,   // 🧑‍🏫 선생님은 코인 없이 무엇이든 바로 써요
   owns(sid, cat, k){ const it = this.item(cat, k); return !!it && (!it.c || this.free(sid) || !!this.data(sid).own[cat + ":" + k]); },
   eq(sid){ const d = this.data(sid), e = d.eq; Object.keys(this.cats).forEach(c => { if (!this.owns(sid, c, e[c])) e[c] = this.def[c]; }); return e; },
   lk(e){ return this.ORD.map(c => e[c] || this.def[c]).join("."); },
   unlk(s){ const p = String(s || "").split("."), o = {}; this.ORD.forEach((c, i) => { o[c] = p[i] && this.item(c, p[i]) ? p[i] : this.def[c]; }); return o; },
-  async buy(sid, cat, k){ const it = this.item(cat, k); if (!it) return;
+  async buy(sid, cat, k){ const it = this.item(cat, k); if (!it) return; const cur = this.eq(sid), t = this.stamp(sid);
     await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.own = f.own || {}; if (f.own[cat + ":" + k]) return w;
       if ((w.coins || 0) < it.c) throw new Error(`코인이 ${(it.c - (w.coins || 0)).toLocaleString()}개 모자라요`);
-      f.own[cat + ":" + k] = 1; f.eq = Object.assign({}, this.def, this.data(sid).eq, f.eq || {}); f.eq[cat] = k; f.eqT = Date.now(); w.coins -= it.c; w.fp = f; return w; });
-    this.keep(sid, this.data(sid).eq); },
-  keep(sid, eq){ try { localStorage.setItem("fp.eq." + sid, JSON.stringify({eq, t: Date.now()})); } catch(e) {} },
-  async wear(sid, cat, k){ if (!this.owns(sid, cat, k)) return;
-    const eq = Object.assign({}, this.eq(sid), {[cat]: k}), t = Date.now(); this.keep(sid, eq);
+      f.own[cat + ":" + k] = 1; f.eq = Object.assign({}, this.def, f.eq || {}, cur); f.eq[cat] = k; f.eqT = Math.max(t, (f.eqT || 0) + 1); w.coins -= it.c; w.fp = f; return w; });   // 지금 입은 것(이 기기 최신)을 바탕으로 새 아이템만 바꿔 입어요
+    this.keep(sid, Object.assign({}, cur, {[cat]: k}), t); },
+  keep(sid, eq, t){ try { localStorage.setItem("fp.eq." + sid, JSON.stringify({eq, t: t || this.stamp(sid)})); } catch(e) {} },
+  async wear(sid, cat, k){ if (!this.owns(sid, cat, k)) throw new Error("아직 없는 장비예요 · 🛒 상점에서 먼저 사요");
+    const eq = Object.assign({}, this.eq(sid), {[cat]: k}), t = this.stamp(sid); this.keep(sid, eq, t);
     if (Store.putFields) await Store.putFields(sid, {"fp.eq": eq, "fp.eqT": t});   // 코인이 안 드는 '입기'는 바로 저장 (끊겨도 기기에 먼저 저장 → 다시 연결되면 올라가요)
     else await Store.kidTx(sid, w => { const f = JSON.parse(JSON.stringify(w.fp || {})); f.eq = eq; f.eqT = t; w.fp = f; return w; }); }
 };
@@ -1419,8 +1428,12 @@ const FPM = {
         ${FPG.ORD.map(c => { const cur = FPG.item(c, eq[c]); return `<div class="fpm-bag"><h4>${FPG.catN[c]} <small>지금: ${cur ? cur.e + " " + cur.n : "-"}</small></h4><div class="fpm-chips">${own(c).map(it =>
           `<button data-c="${c}" data-k="${it.k}" class="${eq[c] === it.k ? "on" : ""}">${it.e} ${it.n}</button>`).join("")}</div></div>`; }).join("")}`;
       body.querySelectorAll(".fpm-chips button").forEach(b => { const c = b.dataset.c, k = b.dataset.k;
-        b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[c]: k})); b.onmouseleave = () => this.pvLook(eq);
-        b.onclick = async () => { try { await FPG.wear(sid, c, k); } catch(e){ toast(e.message || "바꿀 수 없어요"); } this.render(); }; });
+        /* 🖱️ 마우스일 때만 '올려 보기' 미리보기 (태블릿은 누르면 바로 갈아입어요 — 예전엔 손가락 누름이 '올려 보기'로 먼저 잡혀서 한 번 더 눌러야 하는 기기가 있었어요) */
+        b.onpointerenter = e => { if (e.pointerType === "mouse") this.pvLook(Object.assign({}, eq, {[c]: k})); }; b.onpointerleave = e => { if (e.pointerType === "mouse") this.pvLook(eq); };
+        b.onclick = async () => { if (this.busy) return; if (eq[c] === k) return toast("✅ 이미 입고 있어요");
+          const it = FPG.item(c, k); this.busy = 1;
+          try { await FPG.wear(sid, c, k); toast(`✅ ${it ? it.e + " " + it.n : ""}(으)로 바꿨어요!`); try { tone(700, 1100, .06, "triangle", .06); } catch(er) {} } catch(e){ toast("⚠️ " + (e.message || "바꿀 수 없어요")); }
+          this.busy = 0; this.render(); }; });
       this.preview(eq);
     } else {
       const coins = (walletOf(sid).coins || 0), eq = FPG.eq(sid), cat = this.cat || "gun", L = FPG[FPG.cats[cat]];
@@ -1433,10 +1446,10 @@ const FPM = {
           return `<button class="fpm-it${on ? " on" : ""}" data-k="${it.k}"><span class="ic">${it.e}</span><b>${it.n}</b>${cat === "ani" ? `<small>${FPG.trait(it.k).e} ${FPG.trait(it.k).n}${own ? ` · Lv ${FPG.lvOf(sid, it.k)}` : ""}</small>` : it.t ? `<small>${it.t}</small>` : ""}<span class="pr">${on ? "✅ 쓰는 중" : own && it.c && FPG.free(sid) ? "🧑‍🏫 바로 입기" : own ? "입기" : `🪙 ${it.c.toLocaleString()}`}</span></button>`; }).join("")}</div>`;
       body.querySelectorAll(".fpm-cats button").forEach(b => b.onclick = () => { this.cat = b.dataset.cat; this.render(); });
       body.querySelectorAll(".fpm-it").forEach(b => { const k = b.dataset.k, it = FPG.item(cat, k);
-        b.onmouseenter = () => this.pvLook(Object.assign({}, eq, {[cat]: k}));   // 마우스를 올리면 미리 입어 봐요
-        b.onmouseleave = () => this.pvLook(eq);
-        b.onclick = async () => { try { if (FPG.owns(sid, cat, k)) await FPG.wear(sid, cat, k); else { if (!confirm(`${it.e} ${it.n}을(를) 🪙 ${it.c.toLocaleString()} 코인에 살까요?`)) return; await FPG.buy(sid, cat, k); toast(`🎉 ${it.e} ${it.n}! 바로 입었어요`); try { SFX.gold(); } catch(e) {} } this.render(); }
-          catch(e){ toast(e.message || "살 수 없어요"); } }; });
+        b.onpointerenter = e => { if (e.pointerType === "mouse") this.pvLook(Object.assign({}, eq, {[cat]: k})); };   // 마우스를 올리면 미리 입어 봐요 (태블릿은 누르면 바로)
+        b.onpointerleave = e => { if (e.pointerType === "mouse") this.pvLook(eq); };
+        b.onclick = async () => { if (this.busy) return; this.busy = 1; try { if (FPG.owns(sid, cat, k)){ if (eq[cat] !== k){ await FPG.wear(sid, cat, k); toast(`✅ ${it.e} ${it.n}(으)로 바꿨어요!`); } } else { if (!confirm(`${it.e} ${it.n}을(를) 🪙 ${it.c.toLocaleString()} 코인에 살까요?`)){ this.busy = 0; return; } await FPG.buy(sid, cat, k); toast(`🎉 ${it.e} ${it.n}! 바로 입었어요`); try { SFX.gold(); } catch(e) {} } }
+          catch(e){ toast("⚠️ " + (e.message || "살 수 없어요")); } this.busy = 0; this.render(); }; });
       this.preview(eq);
     }
     body.querySelectorAll(".fpm-tabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); });
