@@ -807,7 +807,10 @@ NG.defs.fp = () => {
       this.blob = new T.MeshBasicMaterial({map: this.blobTex(T), transparent: true, depthWrite: false});
       const shg = new T.PlaneGeometry(1.1, 1.1); shg.rotateX(-Math.PI/2); this.shd = new T.InstancedMesh(shg, this.blob, 64); this.shd.frustumCulled = false; this.shd.instanceMatrix.setUsage(T.DynamicDrawUsage); this.shd.count = 0; S.add(this.shd);
       this.gun(); this.ok = true; this.fit(); },
-    fit(){ if (!this.R) return; const st = $("#fpRoot"); if (!st) return; const w = st.clientWidth || 800, h = st.clientHeight || 500; this.R.setSize(w, h, false); this.cam.aspect = w/h; this.cam.updateProjectionMatrix(); },
+    fit(){ if (!this.R) return; const st = $("#fpRoot"); if (!st) return; const w = st.clientWidth || 800, h = st.clientHeight || 500; this.R.setSize(w, h, false); this.cam.aspect = w/h;
+      this.fk = w < h ? Math.min(1.45, Math.max(1, 1.18/Math.sqrt(w/h))) : 1;   // 📱 세로 화면은 옆이 좁아서 보이는 범위를 넓혀요
+      this.cam.updateProjectionMatrix(); },
+    fk: 1,
     /* 🌅 노을빛 하늘 (전장 느낌) */
     sky(T){ const g = new T.SphereGeometry(140, 24, 12), c = [], p = g.attributes.position, MS = MAPS[mapI].sky, top = new T.Color(MS[0]), mid = new T.Color(MS[1]), hor = new T.Color(MS[2]);
       for (let i = 0; i < p.count; i++){ const k = Math.max(0, p.getY(i)/140), col = k > .25 ? mid.clone().lerp(top, Math.min(1, (k - .25)/.6)) : hor.clone().lerp(mid, k/.25); c.push(col.r, col.g, col.b); }
@@ -973,7 +976,7 @@ NG.defs.fp = () => {
       if (this.camY == null || Math.abs(this.camY - ey) > 2.5) this.camY = ey; this.camY += (ey - this.camY)*.3;   // 계단·앉기 때 부드럽게
       if (a.alive){ cam.position.set(a.x, this.camY + bob, a.z); cam.rotation.order = "YXZ"; cam.rotation.set(a.pitch, a.yaw + Math.PI, 0); }
       else { cam.position.set(a.x, a.y + 6 + (180 - (a.respT || 0))*.01, a.z + 3); cam.lookAt(a.x, a.y, a.z); }
-      const W = GUN[a.w], fov = scoped ? W.zoom : 72; if (Math.abs(cam.fov - fov) > .1){ cam.fov += (fov - cam.fov)*.35; cam.updateProjectionMatrix(); }
+      const W = GUN[a.w], fov = scoped ? W.zoom*this.fk : 72*this.fk; if (Math.abs(cam.fov - fov) > .1){ cam.fov += (fov - cam.fov)*.35; cam.updateProjectionMatrix(); }
       if (this.view){ this.view.visible = !!a.alive && !(scoped && W.scope); const run = a.mv > 1.1;
         this.view.position.set((scoped ? 0 : .22) + Math.sin(frame*.03)*.004, (scoped ? -.13 : -.2) + bob*.5 + (a.rl > 0 ? -.08*Math.sin(Math.PI*a.rl/W.rl) : 0) + (run ? -.02 : 0), -.5 + Math.min(.05, recoil*6));
         this.view.rotation.set(a.rl > 0 ? -.5*Math.sin(Math.PI*a.rl/W.rl) : 0, run ? .25 : 0, run ? .15 : 0); }
@@ -1086,8 +1089,31 @@ NG.defs.fp = () => {
   .fp-aim{right:calc(24px + var(--S) + 14px + env(safe-area-inset-right));bottom:calc(var(--B) + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px}
   .fp-crb{right:calc(24px + var(--S)*2 + 28px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
   .fp-sw{right:calc(24px + var(--S)*2 + var(--s) + 40px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
-  .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}.fp-touch .fp-rld,.fp-touch .fp-tb{display:none}
+  .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}.fp-touch .fp-tb{display:none}
+  /* 🔄 장전 단추 (2026.12.10): 발사 단추 왼쪽 위 — 엄지를 살짝 옮기면 닿아요 · 총알이 적으면 노랗게 반짝 */
+  .fp-rld{right:calc(24px + var(--F) - var(--S)*.1 + env(safe-area-inset-right));bottom:calc(var(--B) + var(--S) + 22px + var(--F) - var(--S)*.62 + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px;background:rgba(40,120,200,.55);border-color:rgba(255,255,255,.8)}
+  .fp-rld.need{background:rgba(250,176,5,.8);animation:fpRld .6s ease-in-out infinite alternate}.fp-rld.busy{background:rgba(255,255,255,.25);opacity:.7}
+  @keyframes fpRld{to{box-shadow:0 0 0 6px rgba(255,212,59,.45)}}
   @media (max-height:520px){#fpRoot{--F:132px;--S:58px;--s:50px;--B:14px}.fp-fire2{bottom:calc(112px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:32px}}
+  /* 📱 휴대폰 화면 비율 맞추기 (2026.12.10) */
+  @media (max-height:420px){#fpRoot.fp-touch .fp-mm{transform:scale(.74);transform-origin:left top;top:calc(46px + env(safe-area-inset-top))}#fpRoot.fp-touch .fp-top{transform:translateX(-50%) scale(.86);transform-origin:center top}
+    #fpRoot.fp-touch .fp-feed{transform:scale(.85);transform-origin:right top}#fpRoot.fp-touch .fp-msg div{font-size:22px}#fpRoot.fp-touch .fp-msg div.big{font-size:30px}}
+  @media (max-width:700px) and (max-height:420px){#fpRoot.fp-touch .fp-top{left:calc(50% + 30px)}}
+  @media (max-height:420px) and (orientation:landscape){#fpRoot.fp-touch .fp-fire2{bottom:calc(64px + env(safe-area-inset-bottom));width:80px;height:80px;font-size:30px}}
+  @media (orientation:portrait) and (max-width:370px){#fpRoot.fp-touch .fp-hud .fp-top{transform:scale(.64)}}
+  /* 세로 화면: 위쪽은 작은 지도(왼쪽) + 점수판(오른쪽) + 체력 막대 · 아래쪽은 단추들 · 큰 정보 칸은 숨겨요 */
+  @media (orientation:portrait){#fpRoot.fp-touch{--F:118px;--S:58px;--s:50px;--B:18px}
+    #fpRoot.fp-touch .fp-mm{transform:scale(.62);transform-origin:left top;top:calc(48px + env(safe-area-inset-top))}
+    #fpRoot.fp-touch .fp-top{left:auto;right:calc(6px + env(safe-area-inset-right));transform:scale(.7);transform-origin:right top}
+    #fpRoot.fp-touch .fp-hpb{left:calc(122px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));width:auto;transform:none;top:calc(66px + env(safe-area-inset-top));height:24px}
+    #fpRoot.fp-touch .fp-hpb.hit{animation:none}#fpRoot.fp-touch .fp-feed{top:calc(98px + env(safe-area-inset-top));transform:scale(.8);transform-origin:right top}
+    #fpRoot.fp-touch .fp-hp{display:none}#fpRoot.fp-touch .fp-am{left:calc(8px + env(safe-area-inset-left));right:auto;bottom:auto;top:calc(126px + env(safe-area-inset-top));min-width:0;transform:scale(.68);transform-origin:left top}
+    #fpRoot.fp-touch .fp-msg{top:30%}#fpRoot.fp-touch .fp-msg div{font-size:20px}#fpRoot.fp-touch .fp-msg div.big{font-size:26px}
+    #fpRoot.fp-touch .fp-fire2{bottom:calc(150px + env(safe-area-inset-bottom));width:88px;height:88px;font-size:32px}
+    #fpRoot.fp-touch .fp-tab{min-width:0;width:92vw}#fpRoot.fp-touch .fp-rot{display:flex}}
+  .fp-rot{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;pointer-events:auto;flex-direction:column;align-items:center;gap:8px;padding:14px 18px;border-radius:18px;background:rgba(12,16,24,.86);border:2px solid #ffd43b;font:17px "Jua",sans-serif;text-align:center;width:min(300px,80vw)}
+  .fp-rot .ic{font-size:40px;animation:fpRot 1.6s ease-in-out infinite}.fp-rot button{font:16px "Jua",sans-serif;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;color:#1c2430;background:#ffd43b}.fp-rot button.s{background:rgba(255,255,255,.18);color:#fff}
+  .fp-rot.off{display:none!important}@keyframes fpRot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
   .fp-joy{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,16,22,.25);display:none}
   .fp-joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
   .fp-touch .fp-am{right:auto;left:calc(240px + env(safe-area-inset-left));min-width:150px}
@@ -1107,8 +1133,9 @@ NG.defs.fp = () => {
       <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
       <div class="fp-hp fp-pn"></div><div class="fp-hpb"><i></i><b></b></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · 1·2 무기 · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
+      <div class="fp-rot"><span class="ic">📱</span><div>휴대폰을 <b>가로로</b> 돌리면<br>화면이 훨씬 크게 보여요!</div><div><button data-rot="full">↔️ 가로 꽉 찬 화면</button> <button class="s" data-rot="no">세로로 할래요</button></div></div>
       <div class="fp-btn fp-fire" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-fire2" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-aim" data-b="aim">🎯<b>조준</b></div><div class="fp-btn fp-jmp" data-b="jump">⤴<b>점프</b></div>
-      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄</div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋</div>
+      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄<b>장전</b></div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋</div>
     </div><div class="fp-load">🧱 군사 기지를 짓는 중…</div></div>`; }
   /* 시작 창을 거치지 않고 열렸을 때 */
   function menu(){ const m = document.createElement("div"); m.className = "fp-menu";
@@ -1263,6 +1290,7 @@ NG.defs.fp = () => {
     sty(el.x, "transform", `scale(${(1 + (me.mv > .5 ? .5 : 0) + recoil*20 - (me.cr ? .2 : 0) + (W.pel ? .8 : 0)).toFixed(2)})`);
     sty(el.dead, "display", me.alive ? "none" : "block"); if (!me.alive) setH("dead", el.dead, `😵 탈락! ${Math.ceil((me.respT || 0)/60)}초 뒤 다시 출동`);
     if (el.aim) el.aim.classList.toggle("on", scoped); if (el.crb) el.crb.classList.toggle("on", !!me.cr);
+    if (el.rld){ const need = me.alive && !(me.rl > 0) && me.ammo <= Math.max(1, Math.floor(W.mag*.25)), busy = me.rl > 0; if (el.rld._n !== need){ el.rld._n = need; el.rld.classList.toggle("need", need); } if (el.rld._b !== busy){ el.rld._b = busy; el.rld.classList.toggle("busy", busy); } }
     if (el.tip) sty(el.tip, "opacity", frame < 60*9 && !locked ? "1" : "0");
     sty(el.tab, "display", showTab ? "block" : "none");
     if (showTab && frame % 20 === 0) el.tab.innerHTML = (ZOM() ? [0] : [0, 1]).map(t => `<h4 style="color:${TEAM[t].c}">${TEAM[t].e} ${TEAM[t].n}${ZOM() ? ` · 🌊 ${ZW.w}번째 파도` : ` · ${sc[t]}점`}</h4><table>${A.filter(a => a.team === t).sort((x, y) => y.k - x.k).map(a => `<tr class="${a.me ? "me" : ""}"><td>${a.ani} ${esc(a.name)}</td><td>🎨 ${a.k}</td><td>😵 ${a.d}</td><td>${a.alive ? "" : "💤"}</td></tr>`).join("")}</table>`).join(""); }
@@ -1274,7 +1302,7 @@ NG.defs.fp = () => {
   const self = {
     dom: true, full: true, maxSteps: 3,
     init(){ $("#ngDom").innerHTML = html(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; root = $("#fpRoot");
-      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb"].forEach(k => el[k] = root.querySelector(".fp-" + k));
+      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld"].forEach(k => el[k] = root.querySelector(".fp-" + k));
       mm = root.querySelector(".fp-mm"); mmBG = null;
       try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) lv = o.lv; if (o.goal) goal = o.goal; if (o.mode) mode = o.mode; } catch(e) {}
       if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 100) goal = 20; if (mode === "dom" && goal < 100) goal = 150; if (mode === "zom" && (goal > 30 || goal < 3)) goal = 10;
@@ -1285,6 +1313,13 @@ NG.defs.fp = () => {
         if (k === "fire") b.addEventListener("pointermove", e => { if (!b._p) return; e.stopPropagation(); const zk = scoped && me ? (me.w === "sn" ? .3 : .6) : 1, kk = .0062*sens*zk;   // 🎨 발사 단추를 누른 채 끌면 그쪽으로 조준해요
           look.dx += (e.clientX - b._p.x)*kk; look.dy += (e.clientY - b._p.y)*kk; b._p.x = e.clientX; b._p.y = e.clientY; });
         const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+      /* 📱 세로 화면 안내: 가로 꽉 찬 화면(안드로이드는 바로 돌려 줘요) · 세로로 할래요(이번만 숨김) */
+      const rot = root.querySelector(".fp-rot"); if (rot){ try { if (sessionStorage.getItem("fp.rotNo")) rot.classList.add("off"); } catch(e) {}
+        rot.querySelectorAll("[data-rot]").forEach(b => b.addEventListener("pointerdown", async e => { e.stopPropagation(); e.preventDefault();
+          if (b.dataset.rot === "no"){ rot.classList.add("off"); try { sessionStorage.setItem("fp.rotNo", "1"); } catch(er) {} return; }
+          const D = document.documentElement, fsq = D.requestFullscreen || D.webkitRequestFullscreen; let ok = false;
+          try { if (fsq && !document.fullscreenElement) await fsq.call(D); if (screen.orientation && screen.orientation.lock){ await screen.orientation.lock("landscape"); ok = true; } } catch(er) {}
+          if (!ok) toast("📱 휴대폰의 '화면 회전 잠금'을 끄고 가로로 돌려 주세요!"); })); }
       root.addEventListener("touchstart", e => e.preventDefault(), {passive: false}); root.addEventListener("contextmenu", e => e.preventDefault());
       this._plc = () => { locked = document.pointerLockElement === (G3.R && G3.R.domElement); }; document.addEventListener("pointerlockchange", this._plc);
       /* 🗺️ 맵: 혼자는 고른 맵 · 온라인 친구는 방장이 정한 시작 번호(seed)로 같은 맵 (seed를 맵 수로 나눈 나머지) */
