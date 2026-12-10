@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="5ccaddf258">
+<meta name="arc-build" content="9bd51e0879">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "5ccaddf258", K = "arcade.reloaded";
+  var B = "9bd51e0879", K = "arcade.reloaded";
   window.ARC_BUILD = B;   // 게임이 새 버전인지 확인할 때 써요
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
@@ -3250,6 +3250,33 @@ const Store = {
     const inc = this.fs.increment, upd = {coins: inc(n)}; if (n > 0) upd.total = inc(n);
     return this.kidWrite(sid, upd, Math.max(0, n));
   },
+  /* 🎁 친구에게 코인 선물 (2026.12.10)
+     - 하루에 보낼 수 있는 양은 선생님이 정해요 (cls.coin.gift: 0 = 끔 · -1 = 무제한 · 기본 100)
+     - 보낸 코인은 받은 친구의 '모은 코인(코인왕 순위)'에는 더하지 않아요 → 한 친구에게 몰아주기로 순위를 바꿀 수 없게
+     - 보내는 친구 지갑을 읽고-확인하고-빼기 + 받는 친구 더하기를 '한 묶음(transaction)'으로 → 한쪽만 바뀌는 일이 없어요 */
+  giftRule(){ const c = (this.cls || {}).coin || {}; return c.gift === undefined ? 100 : Math.round(+c.gift || 0); },
+  giftSent(sid, w){ w = w || this.kids[sid] || {}; return w.gsDay === today() ? (w.gsN || 0) : 0; },
+  giftLeft(sid){ const L = this.giftRule(); return L < 0 ? Infinity : Math.max(0, L - this.giftSent(sid)); },
+  async sendCoins(from, to, n, msg){
+    n = Math.round(+n || 0); if (!(n > 0)) throw new Error("보낼 코인 수를 골라요");
+    if (from === to) throw new Error("나에게는 보낼 수 없어요");
+    const L = this.giftRule(); if (L === 0) throw new Error("지금은 코인 선물이 꺼져 있어요");
+    const td = today(), g = {at: CLOCK.now(), from, coins: n, msg: String(msg || "").slice(0, 20), r: Math.random().toString(36).slice(2, 7)};
+    const check = w => { if ((w.coins || 0) < n) throw new Error("코인이 모자라요");
+      const s = w.gsDay === td ? (w.gsN || 0) : 0; if (L > 0 && s + n > L) throw new Error(L - s > 0 ? `오늘은 ${(L - s).toLocaleString()}코인까지만 더 보낼 수 있어요` : "오늘 보낼 수 있는 선물을 다 보냈어요");
+      return s + n; };
+    const base = sid => Object.assign({coins: 0, total: 0, owned: {}}, JSON.parse(JSON.stringify(this.kids[sid] || {})));
+    if (this.mode === "local"){ const a = base(from), b = base(to), s = check(a);
+      a.coins -= n; a.gsDay = td; a.gsN = s; b.coins = (b.coins || 0) + n; b.fgifts = (Array.isArray(b.fgifts) ? b.fgifts : []).concat(g).slice(-60);
+      this.kids[from] = a; this.kids[to] = b; this.emit(); this.saveLocal(); return g; }
+    check(base(from));                                  // 화면에 보이는 지갑으로 먼저 확인 (바로 알려 주려고)
+    const fs = this.fs, rf = this.kidRef(from), rt = this.kidRef(to);
+    await waitOnline();
+    await fs.runTransaction(this.db, async t => { const d = await t.get(rf); const s = check(Object.assign({coins: 0}, d.exists() ? d.data() : {}));
+      t.set(rf, {coins: fs.increment(-n), gsDay: td, gsN: s}, {merge: true});
+      t.set(rt, {coins: fs.increment(n), fgifts: fs.arrayUnion(g)}, {merge: true}); });
+    return g;
+  },
   /* 이 기기 기록 → Firebase 로 옮기기 */
   async toCloud(cfg){
     const cls = Object.assign({}, this.cls), recs = this.recs; this.localKids = this.kids;
@@ -3722,8 +3749,12 @@ const ARC = {
       body.innerHTML = `<div class="ad-sec"><h4>⚙️ 코인 규칙</h4>
           <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">📅 하루 게임 코인</span><div class="arc-seg" id="tcCap" style="margin:0">${[[0, "♾️ 무제한"], [400, "400개"], [800, "800개"], [1500, "1,500개"]].map(([v, t]) => `<button data-v="${v}" class="${R.cap === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">🎉 코인 이벤트</span><div class="arc-seg" id="tcBoost" style="margin:0">${[1, 2, 3].map(v => `<button data-v="${v}" class="${R.boost === v ? "on" : ""}">${v === 1 ? "보통 ×1" : `${v}배 이벤트 ×${v}`}</button>`).join("")}</div></div>
+          <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">🎁 친구 선물 (하루)</span><div class="arc-seg" id="tcGift" style="margin:0">${[[0, "🚫 끄기"], [50, "50개"], [100, "100개"], [300, "300개"], [-1, "♾️ 무제한"]].map(([v, t]) => `<button data-v="${v}" class="${Store.giftRule() === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <p class="arc-small">🔥 <b>열정 보너스</b>: 오늘 많이 할수록 한 판 코인이 늘어요 — 5판째부터 ×1.2 · 10판 ×1.5 · 20판 ×2 · 40판 ×2.5 (이벤트 배율과 곱해져요). 선생님이 주는 코인·상은 한도와 상관없어요.</p></div>
         <p class="arc-small">코인과 산 아이템은 랭킹과 따로 저장돼서, 랭킹을 지우거나 앱을 고쳐도 그대로 남아요. 수업 시간에 잘한 친구는 <b>🎁 칭찬 상 주기</b> 탭에서 코인과 선생님 전용 칭호·아바타 상을 한꺼번에 줄 수 있어요.</p>
+        ${(() => { const L = []; cls.roster.forEach(s => (walletOf(sidOf(s.no)).fgifts || []).forEach(g => L.push(Object.assign({to: s.no}, g)))); L.sort((a, b) => (b.at || 0) - (a.at || 0));
+          const fno = sid => { const m = /^n(-?\d+)$/.exec(sid || ""); return m ? +m[1] : null; };
+          return L.length ? `<div class="ad-sec"><h4>🎁 최근 친구 코인 선물 <small style="font:13px 'Gowun Dodum',sans-serif;color:#b9b0dd">아이들끼리 주고받은 기록 (최근 20개)</small></h4><div style="font:14px 'Gowun Dodum',sans-serif;line-height:1.7;max-height:220px;overflow:auto">${L.slice(0, 20).map(g => `<div>${new Date(g.at || 0).toLocaleString("ko-KR", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})} · <b>${esc(who(fno(g.from)))}</b> → <b>${esc(who(g.to))}</b> 🪙 ${(g.coins || 0).toLocaleString()}${g.msg ? ` <i style="opacity:.8">“${esc(g.msg)}”</i>` : ""}</div>`).join("")}</div></div>` : ""; })()}
         <div class="ad-sec cg-sec"><h4>🪙 코인 주기 <small style="font:13px 'Gowun Dodum',sans-serif;color:#b9b0dd">숫자를 정하고 친구 옆 ➕를 누르면 바로 들어가요</small></h4>
           <div class="cg-bar" id="cgBar">
             <label class="cg-amt">🪙<input id="cgN" type="number" inputmode="numeric" min="1" max="100000" step="1" value="${this.cgN || 10}"><span>개</span></label>
@@ -3734,6 +3765,7 @@ const ARC = {
             <span class="cc">🪙 <b class="cv">${(w.coins || 0).toLocaleString()}</b><i class="cg-fx"></i><small>모은 코인 ${(w.total || 0).toLocaleString()} · 아이템 ${Object.keys(w.owned || {}).length}개</small></span>
             <span class="bb"><button class="arc-btn sm cg-minus" data-g="-1" title="빼기">➖</button><button class="arc-btn sm p cg-plus" data-g="1">➕ <b class="cgL">${(this.cgN || 10).toLocaleString()}</b></button></span></div>`; }).join("")}</div></div>`;
       $("#tcCap").onclick = e => { const b = e.target.closest("[data-v]"); if (b) Store.patch({coin: {cap: +b.dataset.v}}).then(() => { toast(+b.dataset.v ? `📅 하루 ${(+b.dataset.v).toLocaleString()}개까지` : "♾️ 하루 코인 무제한"); this.teacher("coin"); }); };
+      $("#tcGift").onclick = e => { const b = e.target.closest("[data-v]"); if (b){ const v = +b.dataset.v; Store.patch({coin: {gift: v}}).then(() => { toast(v === 0 ? "🎁 친구 선물을 껐어요" : v < 0 ? "🎁 친구 선물 무제한" : `🎁 친구 선물 하루 ${v}개까지`); this.teacher("coin"); }); } };
       $("#tcBoost").onclick = e => { const b = e.target.closest("[data-v]"); if (b) Store.patch({coin: {boost: +b.dataset.v}}).then(() => { toast(+b.dataset.v > 1 ? `🎉 코인 ${b.dataset.v}배 이벤트 시작!` : "코인 이벤트를 끝냈어요"); this.teacher("coin"); }); };
       /* 🪙 화면을 다시 그리지 않고(스크롤 그대로) 그 줄 숫자만 바꿔요 */
       const amt = () => Math.max(0, Math.min(100000, Math.floor(+$("#cgN").value || 0)));
@@ -22420,7 +22452,8 @@ const PROF = {
         : `<div class="pf-acts">
           <button class="arc-btn p" data-pa="dm">💬 1:1 대화</button>
           ${canNet && duels.length ? `<button class="arc-btn" data-pa="duel">⚔️ 대결 신청</button>` : ""}
-          ${myRooms.length ? `<button class="arc-btn" data-pa="inv">📨 내 방에 초대</button>` : ""}</div>
+          ${myRooms.length ? `<button class="arc-btn" data-pa="inv">📨 내 방에 초대</button>` : ""}
+          ${!isT(no) && !isT(me) && Store.giftRule() !== 0 ? `<button class="arc-btn" data-pa="gift">🎁 코인 선물</button>` : ""}</div>
           ${!o && NET.ok() ? `<p class="arc-small">⚔️ 대결 신청은 친구가 접속해 있을 때 할 수 있어요</p>` : ""}
           <div id="pfMore"></div>`}`;
     const body = $("#pfBody");
@@ -22433,12 +22466,76 @@ const PROF = {
       if (b.dataset.pa === "shop"){ ARC.modal("#mdProf", false); SHOP.open(sid); }
       else if (b.dataset.pa === "dm"){ const id = await CROOM.dm(no); if (id){ ARC.modal("#mdProf", false); LOBBY.setTab("chat"); } }
       else if (b.dataset.pa === "duel") $("#pfMore").innerHTML = `<div class="pf-h">⚔️ 무슨 게임으로 대결할까요?</div><div class="cr-gs">${duels.map(g => `<button class="g-${g.id}" data-pg="${g.id}"><span class="f">${g.e}</span>${g.n}</button>`).join("")}</div>`;
+      else if (b.dataset.pa === "gift") FGIFT.form(sid);
       else if (b.dataset.pa === "inv") $("#pfMore").innerHTML = `<div class="pf-h">📨 어느 방에 초대할까요?</div><div class="cr-gs">${myRooms.map(r => `<button data-pr="${esc(r.id)}"><span class="f">${r.e}</span>${esc(r.n)}</button>`).join("")}</div>`;
       else if (b.dataset.pg){ const why = LOBBY.blocked(b.dataset.pg); if (why) return toast(why); ARC.modal("#mdProf", false); NET.invite(b.dataset.pg, no); }
       else if (b.dataset.pr){ await CROOM.invite(b.dataset.pr, no); b.disabled = true; b.textContent = "✅ 초대했어요"; }
     };
   }
 };
+
+/* =====================================================================
+   🎁 친구에게 코인 선물 (2026.12.10)
+   - 친구 프로필 → 🎁 코인 선물: 얼마나 줄지 고르고 한마디(20자)를 붙여 보내요
+   - 받은 친구는 다음에 홈에 오면 🎁 선물 상자가 열려요
+   - 하루에 보낼 수 있는 양은 선생님이 정해요(관리자 → 🪙 코인) · 선생님은 누가 누구에게 줬는지 모두 볼 수 있어요
+   ===================================================================== */
+const FGIFT = {
+  n: 10,
+  form(to){
+    const me = sidOf(ARC.me), have = walletOf(me).coins || 0, left = Store.giftLeft(me), box = $("#pfMore"); if (!box) return;
+    const Q = [5, 10, 30, 50, 100].filter(v => v <= Math.min(have, left));
+    if (!(have > 0)) return box.innerHTML = `<p class="arc-small">🪙 보낼 코인이 없어요. 게임을 해서 코인을 모아 봐요!</p>`;
+    if (!(left > 0)) return box.innerHTML = `<p class="arc-small">🎁 오늘 보낼 수 있는 선물을 다 보냈어요. 내일 또 보내요!</p>`;
+    if (this.n > Math.min(have, left)) this.n = Q.length ? Q[Q.length - 1] : 1;
+    box.innerHTML = `<div class="pf-h">🎁 ${esc(who(noOfSid(to)))}에게 코인 선물</div>
+      <div class="fg-f"><div class="cg-chips" id="fgQ">${Q.map(v => `<button data-q="${v}" class="${this.n === v ? "on" : ""}">🪙 ${v}</button>`).join("")}</div>
+        <label class="fg-amt">🪙<input id="fgN" type="number" inputmode="numeric" min="1" max="${Math.min(have, left === Infinity ? have : left)}" value="${this.n}"><span>개</span></label>
+        <input id="fgMsg" maxlength="20" placeholder="한마디 (예: 도와줘서 고마워!)" class="fg-msg">
+        <button class="arc-btn p" id="fgGo">🎁 보내기</button>
+        <div class="arc-small" id="fgInfo">내 코인 ${have.toLocaleString()}${left === Infinity ? "" : ` · 오늘 더 보낼 수 있는 코인 ${left.toLocaleString()}`} · 선물한 코인은 다시 돌려받을 수 없어요</div></div>`;
+    this.css();
+    $("#fgQ").onclick = e => { const b = e.target.closest("[data-q]"); if (!b) return; this.n = +b.dataset.q; $("#fgN").value = this.n; $$("#fgQ button").forEach(x => x.classList.toggle("on", x === b)); };
+    $("#fgN").oninput = e => { this.n = Math.max(1, Math.round(+e.target.value || 0)); $$("#fgQ button").forEach(x => x.classList.toggle("on", +x.dataset.q === this.n)); };
+    $("#fgGo").onclick = async () => {
+      const n = Math.round(+$("#fgN").value || 0), msg = $("#fgMsg").value.replace(/\s+/g, " ").trim(), info = $("#fgInfo"), go = $("#fgGo");
+      if (!(n > 0)) return info.textContent = "🪙 보낼 코인 수를 정해요";
+      if (msg && CHAT.bad(msg)) return info.textContent = "🙅 쓸 수 없는 말이 있어요";
+      if (/https?:|www\./i.test(msg)) return info.textContent = "🔗 주소(링크)는 안 돼요";
+      if (!confirm(`${who(noOfSid(to))}에게 🪙 ${n.toLocaleString()}코인을 선물할까요?`)) return;
+      go.disabled = true; go.textContent = "⏳ 보내는 중…";
+      try { await Store.sendCoins(me, to, n, msg); toast(`🎁 ${nameOf(noOfSid(to))}에게 🪙 ${n.toLocaleString()}코인을 보냈어요!`); try { SFX.gold(); } catch(e) {}
+        box.innerHTML = `<p class="arc-small" style="font-size:15px">✅ 🪙 ${n.toLocaleString()}코인을 보냈어요! 친구가 홈에 오면 선물 상자가 열려요 🎁</p>`; }
+      catch(e){ go.disabled = false; go.textContent = "🎁 보내기"; info.textContent = "⚠️ " + (e.message && /[가-힣]/.test(e.message) ? e.message : "보내지 못했어요. 인터넷을 확인해 주세요"); }
+    };
+  },
+  /* 받은 선물 상자 */
+  key(sid){ return `${KEY}.fgseen.${(Store.cls || {}).cid}.${sid}`; },
+  check(){
+    const me = ARC.me; if (me === null || me === undefined || isT(me) || ARC.busy) return;
+    if (!$("#mdFGift") || !$("#mdFGift").hidden || ($("#mdGift") && !$("#mdGift").hidden)) return;
+    const sid = sidOf(me), G = Array.isArray(walletOf(sid).fgifts) ? walletOf(sid).fgifts : []; if (!G.length) return;
+    const raw = localStorage.getItem(this.key(sid)), seen = raw === null ? Date.now() - 3*864e5 : +raw || 0;
+    const L = G.filter(g => (g.at || 0) > seen); if (!L.length) return;
+    const sum = L.reduce((s, g) => s + (g.coins || 0), 0);
+    $("#fgBody").innerHTML = `<div class="gf-rays"></div><div class="gf-in"><div class="gf-top">🎁 친구가 코인을 선물했어요!</div>
+      <div class="fg-list">${L.slice(-8).reverse().map(g => `<div class="fg-r">${avI(g.from)}<div><b>${esc(who(noOfSid(g.from)))}</b> <span class="c">🪙 +${(g.coins || 0).toLocaleString()}</span>${g.msg ? `<div class="m">“${esc(g.msg)}”</div>` : ""}</div></div>`).join("")}</div>
+      <div class="gf-list"><span class="c">🪙 모두 +${sum.toLocaleString()} 코인</span></div>
+      <div class="arc-row"><button class="arc-btn p big" id="fgOk">고마워요! 😊</button></div></div><div class="gf-conf">${NG.conf(50)}</div>`;
+    ARC.modal("#mdFGift", true); try { SFX.rec(); } catch(e) {}
+    $("#fgOk").onclick = () => { localStorage.setItem(this.key(sid), String(Math.max(...L.map(g => g.at || 0)))); ARC.modal("#mdFGift", false); };
+  },
+  css(){ if ($("#fgCss")) return; const c = document.createElement("style"); c.id = "fgCss"; c.textContent = `.fg-f{display:flex;flex-direction:column;gap:8px;margin:4px 0}.fg-amt{display:flex;align-items:center;gap:6px;font:16px "Jua",sans-serif}.fg-amt input{width:90px;font:16px "Jua",sans-serif;padding:5px 8px;border-radius:10px;border:2px solid rgba(0,0,0,.15)}
+.fg-msg{font:15px "Gowun Dodum",sans-serif;padding:7px 10px;border-radius:10px;border:2px solid rgba(0,0,0,.15)}
+.fg-list{display:flex;flex-direction:column;gap:6px;margin:10px auto;max-width:340px;text-align:left}.fg-r{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.14)}.fg-r .avf{width:40px;height:40px;flex:none}.fg-r .c{color:#ffe066;font-family:"Jua",sans-serif}.fg-r .m{font-size:13px;opacity:.9}`; document.head.appendChild(c); }
+};
+(function(){
+  const m = document.createElement("div"); m.className = "arc-modal"; m.id = "mdFGift"; m.hidden = true;
+  m.innerHTML = `<div class="arc-card gf-card" id="fgBody"></div>`; document.body.appendChild(m);
+  FGIFT.css();
+  const ck = GIFTBOX.check.bind(GIFTBOX);
+  GIFTBOX.check = function(){ ck(); setTimeout(() => FGIFT.check(), 400); };   // 선생님 상 화면을 먼저, 그다음 친구 선물
+})();
 
 /* =====================================================================
    🔌 로비에 끼우기
@@ -27817,7 +27914,7 @@ NG.defs.fp = () => {
     ZN = ZOM() ? [] : ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0; itemsInit();
     sc = [0, 0]; tLeft = ZOM() ? 90*60*60 : FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
     if (oldHost) say("⚠️ 방장 기기와 버전이 달라요! 방장과 모두 🔄 새로고침한 뒤 다시 방을 만들어요", "#ffa94d", 1);
-    say(ZOM() ? `🧟 좀비 막기! 🎁 보급 상자를 지키며 ${goal}번의 파도를 막아요` : mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
+    say(ZOM() ? `🧟 좀비 막기! 🎁 보급 상자를 지키며 ${goal}번의 파도를 막아요` : mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal}킬을 먼저 하는 팀이 승리`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
     if (ZOM()){ const win = sc[0] > sc[1]; say(win ? `🏆 ${goal}번의 파도를 모두 막았어요!!` : `😢 보급 상자가 무너졌어요… ${ZW.w}번째 파도`, win ? "#ffe066" : "#ffa8a8", 1); return; }
@@ -27837,7 +27934,8 @@ NG.defs.fp = () => {
     NG.over(score, recHTML + `<div>${ZOM() ? (win ? `🏆 ${goal}번의 파도를 모두 막았어요!` : `😢 상자가 무너졌어요 · 막아 낸 파도 <b>${zw}</b> / ${goal}`) : win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"}${ZOM() ? "" : ` · 🔴 ${sc[0]} : ${sc[1]} 🔵`} · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${ZOM() ? "🧟 좀비 막기" : mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · ${ZOM() ? "🧟" : "🤖"} ${LV[lv].n}`}</div><div>${ZOM() ? `🧟 막은 좀비 <b>${kills}</b>` : `🎨 탈락시킨 수 <b>${kills}</b>`} · 🎯 헤드샷 <b>${heads}</b>${ZOM() ? "" : ` · 🏳️ 점령 <b>${caps}</b>`} · 😵 탈락 <b>${deaths}</b></div>${grow}${board}`);
     if (party){ const box = $("#ngOver"), ag = box && box.querySelector('[data-ng="again"]'), hm = box && box.querySelector('[data-ng="home"]');
       if (ag){ if (party === "host") ag.onclick = e => { e.stopPropagation(); PARTY.again(); }; else { ag.textContent = "⏳ 방장이 다시 시작하길 기다려요"; ag.onclick = e => e.stopPropagation(); } }
-      if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; } }
+      if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; }
+    FPM.againPanel(party); }
 
   /* ======================= 🌐 온라인 ======================= */
   function snap(){ const ak = {}; for (const k in lastQ) ak[k] = lastQ[k];
@@ -28077,13 +28175,32 @@ const FPM = {
   pvLook(look){ const P = this.pv; if (!P) return; const k = FPG.lk(look); if (P.k === k) return; P.k = k; const ry = P.ch ? P.ch.g.rotation.y : .5;
     if (P.ch){ P.S.remove(P.ch.g); P.ch.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     P.ch = FPC.build(FPS3.T, look, 0, 3); P.ch.g.rotation.y = ry; P.ch.armL.rotation.x = -1.2; P.S.add(P.ch.g); },
+  /* 🔁 다시 하기 전에: 다음 판 맵 · 방식(점령지전/데스매치/좀비) · 목표(몇 점 · 몇 킬 · 몇 파도)를 판 끝 화면에서 바로 정해요 (2026.12.10)
+     혼자 하기와 온라인 방장만 바꿀 수 있어요 · 친구 기기는 방장이 정한 대로 같은 맵·규칙으로 시작해요 */
+  goalsOf(gm){ return gm === "zom" ? [5, 10, 15, 20, 30] : gm === "dom" ? [100, 150, 200, 300, 500] : [5, 10, 20, 30, 50, 100]; },
+  goalTxt(gm, g){ return gm === "zom" ? `${g} 파도` : gm === "dom" ? `${g}점` : `${g}킬`; },
+  againPanel(party){ const box = $("#ngOver"), nb = box && box.querySelector(".ng-box"), row = nb && nb.querySelector(".arc-row"); if (!row) return;
+    this.load(); this.css(); let el = nb.querySelector(".fpa"); if (!el){ el = document.createElement("div"); el.className = "fpa"; row.parentNode.insertBefore(el, row); }
+    if (!$("#fpaCss")){ const c = document.createElement("style"); c.id = "fpaCss"; c.textContent = `.fpa{margin:8px 0 4px;padding:8px 10px;border-radius:14px;background:rgba(255,212,59,.1);border:2px solid rgba(255,212,59,.45);text-align:left;font:14px "Jua",sans-serif}
+.fpa h4{margin:0 0 6px;font:16px "Jua",sans-serif}.fpa .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.fpa .r>span{min-width:62px}.fpa .arc-seg{margin:0}.fpa .arc-seg button{padding:4px 9px;font-size:13px}.fpa select{font:14px "Jua",sans-serif;padding:4px 8px;border-radius:10px;border:2px solid rgba(0,0,0,.2);min-width:150px}`; document.head.appendChild(c); }
+    if (party === "guest"){ el.innerHTML = `<h4>🔁 다음 판</h4><div>👑 방장이 다음 판의 맵 · 방식 · 목표를 정하고 시작해요</div>`; return; }
+    const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`, zom = this.gm === "zom";
+    if (!this.goalsOf(this.gm).includes(this.goal)) this.goal = this.gm === "dom" ? 150 : zom ? 10 : 20;
+    el.innerHTML = `<h4>🔁 다음 판 정하기 <small style="opacity:.75">${party ? "친구들도 같은 맵·규칙으로 시작해요" : "고르고 다시 하기를 눌러요"}</small></h4>
+      <div class="r"><span>🗺️ 맵</span><select id="fpaP">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="r"><span>🎮 방식</span>${seg("fpaM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
+      <div class="r"><span>🏁 ${this.gm === "tdm" ? "몇 킬까지" : zom ? "몇 파도" : "몇 점까지"}</span>${seg("fpaG", this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]), this.goal)}${zom ? "" : `<small style="opacity:.75">⏱ ${this.mins(this.gm, this.goal)}분</small>`}</div>`;
+    const stop = e => e.stopPropagation(); el.onclick = stop; el.onpointerdown = stop;
+    $("#fpaP").onchange = e => { this.map = +e.target.value; this.save(); };
+    $("#fpaM").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.gm = b.dataset.v; this.goal = this.gm === "dom" ? 150 : this.gm === "zom" ? 10 : 20; this.save(); this.againPanel(party); };
+    $("#fpaG").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.goal = +b.dataset.v; this.save(); this.againPanel(party); }; },
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`;
     const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button><button data-t="rank" class="${this.tab === "rank" ? "on" : ""}">🏆 순위</button></div>`
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
-      const zom = this.gm === "zom", goals = (zom ? [5, 10, 15, 20, 30] : this.gm === "dom" ? [100, 150, 200, 300, 500] : [10, 20, 30, 50, 100]).map(g => [g, `${g}${zom ? " 파도" : this.gm === "dom" ? "점" : " 탈락"}`]);
+      const zom = this.gm === "zom", goals = this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]);
       body.innerHTML = tabs + (zom ? `<p class="arc-small">🧟 <b>좀비 막기</b>: 친구들과 모두 한 팀! 파랑 기지 쪽에서 초록 물감 좀비 떼가 몰려와요. 우리 기지의 🎁 <b>보급 상자</b>를 지키며 파도를 모두 막으면 승리! 좀비는 맞으면 뒤로 밀려나니 <b>여럿이 함께 쏘면</b> 다가오지 못해요. 🏃 날쌘 좀비 · 🛡️ 뚱보 좀비 · 5번째 파도마다 👑 대장 좀비!</p>` : "") + `<p class="arc-small"${zom ? ' style="display:none"' : ""}>🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
         <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
@@ -28158,6 +28275,9 @@ const FPM = {
 (function(){
   const play = ARC.play;
   ARC.play = function(gid){ if (gid !== "fp") return play.call(this, gid); if (!LOBBY.canPlay(gid)) return; getAC(); this.game = gid; this.lastRank = gid; FPM.menu(); FPM.fresh(); };
+  /* 🔁 혼자 하기 '다시 하기': 판 끝 화면에서 고른 맵·방식·목표로 (온라인은 PARTY.again → PARTY.start가 FPM 설정을 써요) */
+  const ag0 = NG.again;
+  NG.again = function(){ if (this.gid === "fp" && !(this.opt || {}).party){ FPM.save(); return this.play("fp", this.sids, Object.assign({}, this.opt, {mode: FPM.goal, gm: FPM.gm, map: FPM.pickMap(), go: 1})); } return ag0.apply(this, arguments); };
   PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1};   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
   const start = PARTY.start;
   PARTY.start = function(again){
@@ -30740,6 +30860,11 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-10a", d: "12월 10일", e: "🎁", t: "친구에게 코인 선물하기!", items: [
+    ["new", "🎁", "코인 선물하기", "친구 얼굴을 눌러 프로필을 열고 🎁 코인 선물을 누르면 내 코인을 친구에게 보낼 수 있어요. 고마운 마음을 한마디로 함께 보내요!"],
+    ["new", "📦", "선물 상자가 열려요", "친구가 코인을 보내 주면 홈에 왔을 때 선물 상자가 열려요. 누가 얼마를 보냈는지 볼 수 있어요."],
+    ["new", "🔁", "페인트 대작전: 다음 판 바로 정하기", "판이 끝나면 다시 하기 전에 맵, 점령지전·데스매치, 몇 킬(몇 점)까지 할지 바로 고를 수 있어요. 온라인에서는 방장이 정해요!"]],
+    tip: "선물한 코인은 돌려받을 수 없어요. 하루에 보낼 수 있는 양은 선생님이 정해요."},
   {id: "2026-12-09x", d: "12월 9일", e: "🧟", t: "블록 페인트 대작전: 좀비 막기!", items: [
     ["new", "🧟", "좀비 막기 모드", "친구들과 모두 한 팀이 되어 몰려오는 초록 물감 좀비 떼를 막아요. 🎮 방식에서 🧟 좀비 막기를 골라요!"],
     ["new", "🎁", "보급 상자를 지켜요", "우리 기지 가운데 보급 상자가 있어요. 좀비가 상자를 치면 줄어들어요. 정해진 파도를 모두 막으면 승리!"],

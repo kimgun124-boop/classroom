@@ -349,7 +349,8 @@ const PROF = {
         : `<div class="pf-acts">
           <button class="arc-btn p" data-pa="dm">💬 1:1 대화</button>
           ${canNet && duels.length ? `<button class="arc-btn" data-pa="duel">⚔️ 대결 신청</button>` : ""}
-          ${myRooms.length ? `<button class="arc-btn" data-pa="inv">📨 내 방에 초대</button>` : ""}</div>
+          ${myRooms.length ? `<button class="arc-btn" data-pa="inv">📨 내 방에 초대</button>` : ""}
+          ${!isT(no) && !isT(me) && Store.giftRule() !== 0 ? `<button class="arc-btn" data-pa="gift">🎁 코인 선물</button>` : ""}</div>
           ${!o && NET.ok() ? `<p class="arc-small">⚔️ 대결 신청은 친구가 접속해 있을 때 할 수 있어요</p>` : ""}
           <div id="pfMore"></div>`}`;
     const body = $("#pfBody");
@@ -362,12 +363,76 @@ const PROF = {
       if (b.dataset.pa === "shop"){ ARC.modal("#mdProf", false); SHOP.open(sid); }
       else if (b.dataset.pa === "dm"){ const id = await CROOM.dm(no); if (id){ ARC.modal("#mdProf", false); LOBBY.setTab("chat"); } }
       else if (b.dataset.pa === "duel") $("#pfMore").innerHTML = `<div class="pf-h">⚔️ 무슨 게임으로 대결할까요?</div><div class="cr-gs">${duels.map(g => `<button class="g-${g.id}" data-pg="${g.id}"><span class="f">${g.e}</span>${g.n}</button>`).join("")}</div>`;
+      else if (b.dataset.pa === "gift") FGIFT.form(sid);
       else if (b.dataset.pa === "inv") $("#pfMore").innerHTML = `<div class="pf-h">📨 어느 방에 초대할까요?</div><div class="cr-gs">${myRooms.map(r => `<button data-pr="${esc(r.id)}"><span class="f">${r.e}</span>${esc(r.n)}</button>`).join("")}</div>`;
       else if (b.dataset.pg){ const why = LOBBY.blocked(b.dataset.pg); if (why) return toast(why); ARC.modal("#mdProf", false); NET.invite(b.dataset.pg, no); }
       else if (b.dataset.pr){ await CROOM.invite(b.dataset.pr, no); b.disabled = true; b.textContent = "✅ 초대했어요"; }
     };
   }
 };
+
+/* =====================================================================
+   🎁 친구에게 코인 선물 (2026.12.10)
+   - 친구 프로필 → 🎁 코인 선물: 얼마나 줄지 고르고 한마디(20자)를 붙여 보내요
+   - 받은 친구는 다음에 홈에 오면 🎁 선물 상자가 열려요
+   - 하루에 보낼 수 있는 양은 선생님이 정해요(관리자 → 🪙 코인) · 선생님은 누가 누구에게 줬는지 모두 볼 수 있어요
+   ===================================================================== */
+const FGIFT = {
+  n: 10,
+  form(to){
+    const me = sidOf(ARC.me), have = walletOf(me).coins || 0, left = Store.giftLeft(me), box = $("#pfMore"); if (!box) return;
+    const Q = [5, 10, 30, 50, 100].filter(v => v <= Math.min(have, left));
+    if (!(have > 0)) return box.innerHTML = `<p class="arc-small">🪙 보낼 코인이 없어요. 게임을 해서 코인을 모아 봐요!</p>`;
+    if (!(left > 0)) return box.innerHTML = `<p class="arc-small">🎁 오늘 보낼 수 있는 선물을 다 보냈어요. 내일 또 보내요!</p>`;
+    if (this.n > Math.min(have, left)) this.n = Q.length ? Q[Q.length - 1] : 1;
+    box.innerHTML = `<div class="pf-h">🎁 ${esc(who(noOfSid(to)))}에게 코인 선물</div>
+      <div class="fg-f"><div class="cg-chips" id="fgQ">${Q.map(v => `<button data-q="${v}" class="${this.n === v ? "on" : ""}">🪙 ${v}</button>`).join("")}</div>
+        <label class="fg-amt">🪙<input id="fgN" type="number" inputmode="numeric" min="1" max="${Math.min(have, left === Infinity ? have : left)}" value="${this.n}"><span>개</span></label>
+        <input id="fgMsg" maxlength="20" placeholder="한마디 (예: 도와줘서 고마워!)" class="fg-msg">
+        <button class="arc-btn p" id="fgGo">🎁 보내기</button>
+        <div class="arc-small" id="fgInfo">내 코인 ${have.toLocaleString()}${left === Infinity ? "" : ` · 오늘 더 보낼 수 있는 코인 ${left.toLocaleString()}`} · 선물한 코인은 다시 돌려받을 수 없어요</div></div>`;
+    this.css();
+    $("#fgQ").onclick = e => { const b = e.target.closest("[data-q]"); if (!b) return; this.n = +b.dataset.q; $("#fgN").value = this.n; $$("#fgQ button").forEach(x => x.classList.toggle("on", x === b)); };
+    $("#fgN").oninput = e => { this.n = Math.max(1, Math.round(+e.target.value || 0)); $$("#fgQ button").forEach(x => x.classList.toggle("on", +x.dataset.q === this.n)); };
+    $("#fgGo").onclick = async () => {
+      const n = Math.round(+$("#fgN").value || 0), msg = $("#fgMsg").value.replace(/\s+/g, " ").trim(), info = $("#fgInfo"), go = $("#fgGo");
+      if (!(n > 0)) return info.textContent = "🪙 보낼 코인 수를 정해요";
+      if (msg && CHAT.bad(msg)) return info.textContent = "🙅 쓸 수 없는 말이 있어요";
+      if (/https?:|www\./i.test(msg)) return info.textContent = "🔗 주소(링크)는 안 돼요";
+      if (!confirm(`${who(noOfSid(to))}에게 🪙 ${n.toLocaleString()}코인을 선물할까요?`)) return;
+      go.disabled = true; go.textContent = "⏳ 보내는 중…";
+      try { await Store.sendCoins(me, to, n, msg); toast(`🎁 ${nameOf(noOfSid(to))}에게 🪙 ${n.toLocaleString()}코인을 보냈어요!`); try { SFX.gold(); } catch(e) {}
+        box.innerHTML = `<p class="arc-small" style="font-size:15px">✅ 🪙 ${n.toLocaleString()}코인을 보냈어요! 친구가 홈에 오면 선물 상자가 열려요 🎁</p>`; }
+      catch(e){ go.disabled = false; go.textContent = "🎁 보내기"; info.textContent = "⚠️ " + (e.message && /[가-힣]/.test(e.message) ? e.message : "보내지 못했어요. 인터넷을 확인해 주세요"); }
+    };
+  },
+  /* 받은 선물 상자 */
+  key(sid){ return `${KEY}.fgseen.${(Store.cls || {}).cid}.${sid}`; },
+  check(){
+    const me = ARC.me; if (me === null || me === undefined || isT(me) || ARC.busy) return;
+    if (!$("#mdFGift") || !$("#mdFGift").hidden || ($("#mdGift") && !$("#mdGift").hidden)) return;
+    const sid = sidOf(me), G = Array.isArray(walletOf(sid).fgifts) ? walletOf(sid).fgifts : []; if (!G.length) return;
+    const raw = localStorage.getItem(this.key(sid)), seen = raw === null ? Date.now() - 3*864e5 : +raw || 0;
+    const L = G.filter(g => (g.at || 0) > seen); if (!L.length) return;
+    const sum = L.reduce((s, g) => s + (g.coins || 0), 0);
+    $("#fgBody").innerHTML = `<div class="gf-rays"></div><div class="gf-in"><div class="gf-top">🎁 친구가 코인을 선물했어요!</div>
+      <div class="fg-list">${L.slice(-8).reverse().map(g => `<div class="fg-r">${avI(g.from)}<div><b>${esc(who(noOfSid(g.from)))}</b> <span class="c">🪙 +${(g.coins || 0).toLocaleString()}</span>${g.msg ? `<div class="m">“${esc(g.msg)}”</div>` : ""}</div></div>`).join("")}</div>
+      <div class="gf-list"><span class="c">🪙 모두 +${sum.toLocaleString()} 코인</span></div>
+      <div class="arc-row"><button class="arc-btn p big" id="fgOk">고마워요! 😊</button></div></div><div class="gf-conf">${NG.conf(50)}</div>`;
+    ARC.modal("#mdFGift", true); try { SFX.rec(); } catch(e) {}
+    $("#fgOk").onclick = () => { localStorage.setItem(this.key(sid), String(Math.max(...L.map(g => g.at || 0)))); ARC.modal("#mdFGift", false); };
+  },
+  css(){ if ($("#fgCss")) return; const c = document.createElement("style"); c.id = "fgCss"; c.textContent = `.fg-f{display:flex;flex-direction:column;gap:8px;margin:4px 0}.fg-amt{display:flex;align-items:center;gap:6px;font:16px "Jua",sans-serif}.fg-amt input{width:90px;font:16px "Jua",sans-serif;padding:5px 8px;border-radius:10px;border:2px solid rgba(0,0,0,.15)}
+.fg-msg{font:15px "Gowun Dodum",sans-serif;padding:7px 10px;border-radius:10px;border:2px solid rgba(0,0,0,.15)}
+.fg-list{display:flex;flex-direction:column;gap:6px;margin:10px auto;max-width:340px;text-align:left}.fg-r{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.14)}.fg-r .avf{width:40px;height:40px;flex:none}.fg-r .c{color:#ffe066;font-family:"Jua",sans-serif}.fg-r .m{font-size:13px;opacity:.9}`; document.head.appendChild(c); }
+};
+(function(){
+  const m = document.createElement("div"); m.className = "arc-modal"; m.id = "mdFGift"; m.hidden = true;
+  m.innerHTML = `<div class="arc-card gf-card" id="fgBody"></div>`; document.body.appendChild(m);
+  FGIFT.css();
+  const ck = GIFTBOX.check.bind(GIFTBOX);
+  GIFTBOX.check = function(){ ck(); setTimeout(() => FGIFT.check(), 400); };   // 선생님 상 화면을 먼저, 그다음 친구 선물
+})();
 
 /* =====================================================================
    🔌 로비에 끼우기

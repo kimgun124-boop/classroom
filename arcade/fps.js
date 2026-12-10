@@ -1088,7 +1088,7 @@ NG.defs.fp = () => {
     ZN = ZOM() ? [] : ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0; itemsInit();
     sc = [0, 0]; tLeft = ZOM() ? 90*60*60 : FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
     if (oldHost) say("⚠️ 방장 기기와 버전이 달라요! 방장과 모두 🔄 새로고침한 뒤 다시 방을 만들어요", "#ffa94d", 1);
-    say(ZOM() ? `🧟 좀비 막기! 🎁 보급 상자를 지키며 ${goal}번의 파도를 막아요` : mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal} 탈락을 먼저`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
+    say(ZOM() ? `🧟 좀비 막기! 🎁 보급 상자를 지키며 ${goal}번의 파도를 막아요` : mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal}킬을 먼저 하는 팀이 승리`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
     if (ZOM()){ const win = sc[0] > sc[1]; say(win ? `🏆 ${goal}번의 파도를 모두 막았어요!!` : `😢 보급 상자가 무너졌어요… ${ZW.w}번째 파도`, win ? "#ffe066" : "#ffa8a8", 1); return; }
@@ -1108,7 +1108,8 @@ NG.defs.fp = () => {
     NG.over(score, recHTML + `<div>${ZOM() ? (win ? `🏆 ${goal}번의 파도를 모두 막았어요!` : `😢 상자가 무너졌어요 · 막아 낸 파도 <b>${zw}</b> / ${goal}`) : win ? "🏆 우리 팀 승리!" : draw_ ? "🤝 무승부" : "😢 아쉽게 졌어요"}${ZOM() ? "" : ` · 🔴 ${sc[0]} : ${sc[1]} 🔵`} · ${MAPS[mapI].e} ${MAPS[mapI].n} · ${ZOM() ? "🧟 좀비 막기" : mode === "dom" ? "🏳️ 점령지전" : "⚔️ 데스매치"}${party ? " · 🌐 온라인" : ` · ${ZOM() ? "🧟" : "🤖"} ${LV[lv].n}`}</div><div>${ZOM() ? `🧟 막은 좀비 <b>${kills}</b>` : `🎨 탈락시킨 수 <b>${kills}</b>`} · 🎯 헤드샷 <b>${heads}</b>${ZOM() ? "" : ` · 🏳️ 점령 <b>${caps}</b>`} · 😵 탈락 <b>${deaths}</b></div>${grow}${board}`);
     if (party){ const box = $("#ngOver"), ag = box && box.querySelector('[data-ng="again"]'), hm = box && box.querySelector('[data-ng="home"]');
       if (ag){ if (party === "host") ag.onclick = e => { e.stopPropagation(); PARTY.again(); }; else { ag.textContent = "⏳ 방장이 다시 시작하길 기다려요"; ag.onclick = e => e.stopPropagation(); } }
-      if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; } }
+      if (hm) hm.onclick = e => { e.stopPropagation(); PARTY.leave(); NG.close(); }; }
+    FPM.againPanel(party); }
 
   /* ======================= 🌐 온라인 ======================= */
   function snap(){ const ak = {}; for (const k in lastQ) ak[k] = lastQ[k];
@@ -1348,13 +1349,32 @@ const FPM = {
   pvLook(look){ const P = this.pv; if (!P) return; const k = FPG.lk(look); if (P.k === k) return; P.k = k; const ry = P.ch ? P.ch.g.rotation.y : .5;
     if (P.ch){ P.S.remove(P.ch.g); P.ch.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     P.ch = FPC.build(FPS3.T, look, 0, 3); P.ch.g.rotation.y = ry; P.ch.armL.rotation.x = -1.2; P.S.add(P.ch.g); },
+  /* 🔁 다시 하기 전에: 다음 판 맵 · 방식(점령지전/데스매치/좀비) · 목표(몇 점 · 몇 킬 · 몇 파도)를 판 끝 화면에서 바로 정해요 (2026.12.10)
+     혼자 하기와 온라인 방장만 바꿀 수 있어요 · 친구 기기는 방장이 정한 대로 같은 맵·규칙으로 시작해요 */
+  goalsOf(gm){ return gm === "zom" ? [5, 10, 15, 20, 30] : gm === "dom" ? [100, 150, 200, 300, 500] : [5, 10, 20, 30, 50, 100]; },
+  goalTxt(gm, g){ return gm === "zom" ? `${g} 파도` : gm === "dom" ? `${g}점` : `${g}킬`; },
+  againPanel(party){ const box = $("#ngOver"), nb = box && box.querySelector(".ng-box"), row = nb && nb.querySelector(".arc-row"); if (!row) return;
+    this.load(); this.css(); let el = nb.querySelector(".fpa"); if (!el){ el = document.createElement("div"); el.className = "fpa"; row.parentNode.insertBefore(el, row); }
+    if (!$("#fpaCss")){ const c = document.createElement("style"); c.id = "fpaCss"; c.textContent = `.fpa{margin:8px 0 4px;padding:8px 10px;border-radius:14px;background:rgba(255,212,59,.1);border:2px solid rgba(255,212,59,.45);text-align:left;font:14px "Jua",sans-serif}
+.fpa h4{margin:0 0 6px;font:16px "Jua",sans-serif}.fpa .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.fpa .r>span{min-width:62px}.fpa .arc-seg{margin:0}.fpa .arc-seg button{padding:4px 9px;font-size:13px}.fpa select{font:14px "Jua",sans-serif;padding:4px 8px;border-radius:10px;border:2px solid rgba(0,0,0,.2);min-width:150px}`; document.head.appendChild(c); }
+    if (party === "guest"){ el.innerHTML = `<h4>🔁 다음 판</h4><div>👑 방장이 다음 판의 맵 · 방식 · 목표를 정하고 시작해요</div>`; return; }
+    const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`, zom = this.gm === "zom";
+    if (!this.goalsOf(this.gm).includes(this.goal)) this.goal = this.gm === "dom" ? 150 : zom ? 10 : 20;
+    el.innerHTML = `<h4>🔁 다음 판 정하기 <small style="opacity:.75">${party ? "친구들도 같은 맵·규칙으로 시작해요" : "고르고 다시 하기를 눌러요"}</small></h4>
+      <div class="r"><span>🗺️ 맵</span><select id="fpaP">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="r"><span>🎮 방식</span>${seg("fpaM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
+      <div class="r"><span>🏁 ${this.gm === "tdm" ? "몇 킬까지" : zom ? "몇 파도" : "몇 점까지"}</span>${seg("fpaG", this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]), this.goal)}${zom ? "" : `<small style="opacity:.75">⏱ ${this.mins(this.gm, this.goal)}분</small>`}</div>`;
+    const stop = e => e.stopPropagation(); el.onclick = stop; el.onpointerdown = stop;
+    $("#fpaP").onchange = e => { this.map = +e.target.value; this.save(); };
+    $("#fpaM").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.gm = b.dataset.v; this.goal = this.gm === "dom" ? 150 : this.gm === "zom" ? 10 : 20; this.save(); this.againPanel(party); };
+    $("#fpaG").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.goal = +b.dataset.v; this.save(); this.againPanel(party); }; },
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`;
     const tabs = `<div class="fpm-tabs"><button data-t="go" class="${this.tab === "go" ? "on" : ""}">🎯 출동</button><button data-t="bag" class="${this.tab === "bag" ? "on" : ""}">🎒 내 장비</button><button data-t="shop" class="${this.tab === "shop" ? "on" : ""}">🛒 상점</button><button data-t="rank" class="${this.tab === "rank" ? "on" : ""}">🏆 순위</button></div>`
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
-      const zom = this.gm === "zom", goals = (zom ? [5, 10, 15, 20, 30] : this.gm === "dom" ? [100, 150, 200, 300, 500] : [10, 20, 30, 50, 100]).map(g => [g, `${g}${zom ? " 파도" : this.gm === "dom" ? "점" : " 탈락"}`]);
+      const zom = this.gm === "zom", goals = this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]);
       body.innerHTML = tabs + (zom ? `<p class="arc-small">🧟 <b>좀비 막기</b>: 친구들과 모두 한 팀! 파랑 기지 쪽에서 초록 물감 좀비 떼가 몰려와요. 우리 기지의 🎁 <b>보급 상자</b>를 지키며 파도를 모두 막으면 승리! 좀비는 맞으면 뒤로 밀려나니 <b>여럿이 함께 쏘면</b> 다가오지 못해요. 🏃 날쌘 좀비 · 🛡️ 뚱보 좀비 · 5번째 파도마다 👑 대장 좀비!</p>` : "") + `<p class="arc-small"${zom ? ' style="display:none"' : ""}>🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
         <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
@@ -1429,6 +1449,9 @@ const FPM = {
 (function(){
   const play = ARC.play;
   ARC.play = function(gid){ if (gid !== "fp") return play.call(this, gid); if (!LOBBY.canPlay(gid)) return; getAC(); this.game = gid; this.lastRank = gid; FPM.menu(); FPM.fresh(); };
+  /* 🔁 혼자 하기 '다시 하기': 판 끝 화면에서 고른 맵·방식·목표로 (온라인은 PARTY.again → PARTY.start가 FPM 설정을 써요) */
+  const ag0 = NG.again;
+  NG.again = function(){ if (this.gid === "fp" && !(this.opt || {}).party){ FPM.save(); return this.play("fp", this.sids, Object.assign({}, this.opt, {mode: FPM.goal, gm: FPM.gm, map: FPM.pickMap(), go: 1})); } return ag0.apply(this, arguments); };
   PARTY.CFG.fp = {max: 12, bots: 0, min: 2, relay: 1};   // 👥 최대 12명 (6대6)   // 🌉 학교 와이파이에서 기기끼리 못 이으면 Firebase 다리로
   const start = PARTY.start;
   PARTY.start = function(again){

@@ -425,6 +425,33 @@ const Store = {
     const inc = this.fs.increment, upd = {coins: inc(n)}; if (n > 0) upd.total = inc(n);
     return this.kidWrite(sid, upd, Math.max(0, n));
   },
+  /* 🎁 친구에게 코인 선물 (2026.12.10)
+     - 하루에 보낼 수 있는 양은 선생님이 정해요 (cls.coin.gift: 0 = 끔 · -1 = 무제한 · 기본 100)
+     - 보낸 코인은 받은 친구의 '모은 코인(코인왕 순위)'에는 더하지 않아요 → 한 친구에게 몰아주기로 순위를 바꿀 수 없게
+     - 보내는 친구 지갑을 읽고-확인하고-빼기 + 받는 친구 더하기를 '한 묶음(transaction)'으로 → 한쪽만 바뀌는 일이 없어요 */
+  giftRule(){ const c = (this.cls || {}).coin || {}; return c.gift === undefined ? 100 : Math.round(+c.gift || 0); },
+  giftSent(sid, w){ w = w || this.kids[sid] || {}; return w.gsDay === today() ? (w.gsN || 0) : 0; },
+  giftLeft(sid){ const L = this.giftRule(); return L < 0 ? Infinity : Math.max(0, L - this.giftSent(sid)); },
+  async sendCoins(from, to, n, msg){
+    n = Math.round(+n || 0); if (!(n > 0)) throw new Error("보낼 코인 수를 골라요");
+    if (from === to) throw new Error("나에게는 보낼 수 없어요");
+    const L = this.giftRule(); if (L === 0) throw new Error("지금은 코인 선물이 꺼져 있어요");
+    const td = today(), g = {at: CLOCK.now(), from, coins: n, msg: String(msg || "").slice(0, 20), r: Math.random().toString(36).slice(2, 7)};
+    const check = w => { if ((w.coins || 0) < n) throw new Error("코인이 모자라요");
+      const s = w.gsDay === td ? (w.gsN || 0) : 0; if (L > 0 && s + n > L) throw new Error(L - s > 0 ? `오늘은 ${(L - s).toLocaleString()}코인까지만 더 보낼 수 있어요` : "오늘 보낼 수 있는 선물을 다 보냈어요");
+      return s + n; };
+    const base = sid => Object.assign({coins: 0, total: 0, owned: {}}, JSON.parse(JSON.stringify(this.kids[sid] || {})));
+    if (this.mode === "local"){ const a = base(from), b = base(to), s = check(a);
+      a.coins -= n; a.gsDay = td; a.gsN = s; b.coins = (b.coins || 0) + n; b.fgifts = (Array.isArray(b.fgifts) ? b.fgifts : []).concat(g).slice(-60);
+      this.kids[from] = a; this.kids[to] = b; this.emit(); this.saveLocal(); return g; }
+    check(base(from));                                  // 화면에 보이는 지갑으로 먼저 확인 (바로 알려 주려고)
+    const fs = this.fs, rf = this.kidRef(from), rt = this.kidRef(to);
+    await waitOnline();
+    await fs.runTransaction(this.db, async t => { const d = await t.get(rf); const s = check(Object.assign({coins: 0}, d.exists() ? d.data() : {}));
+      t.set(rf, {coins: fs.increment(-n), gsDay: td, gsN: s}, {merge: true});
+      t.set(rt, {coins: fs.increment(n), fgifts: fs.arrayUnion(g)}, {merge: true}); });
+    return g;
+  },
   /* 이 기기 기록 → Firebase 로 옮기기 */
   async toCloud(cfg){
     const cls = Object.assign({}, this.cls), recs = this.recs; this.localKids = this.kids;
@@ -897,8 +924,12 @@ const ARC = {
       body.innerHTML = `<div class="ad-sec"><h4>⚙️ 코인 규칙</h4>
           <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">📅 하루 게임 코인</span><div class="arc-seg" id="tcCap" style="margin:0">${[[0, "♾️ 무제한"], [400, "400개"], [800, "800개"], [1500, "1,500개"]].map(([v, t]) => `<button data-v="${v}" class="${R.cap === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">🎉 코인 이벤트</span><div class="arc-seg" id="tcBoost" style="margin:0">${[1, 2, 3].map(v => `<button data-v="${v}" class="${R.boost === v ? "on" : ""}">${v === 1 ? "보통 ×1" : `${v}배 이벤트 ×${v}`}</button>`).join("")}</div></div>
+          <div class="arc-row" style="justify-content:flex-start"><span style="align-self:center;min-width:130px">🎁 친구 선물 (하루)</span><div class="arc-seg" id="tcGift" style="margin:0">${[[0, "🚫 끄기"], [50, "50개"], [100, "100개"], [300, "300개"], [-1, "♾️ 무제한"]].map(([v, t]) => `<button data-v="${v}" class="${Store.giftRule() === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <p class="arc-small">🔥 <b>열정 보너스</b>: 오늘 많이 할수록 한 판 코인이 늘어요 — 5판째부터 ×1.2 · 10판 ×1.5 · 20판 ×2 · 40판 ×2.5 (이벤트 배율과 곱해져요). 선생님이 주는 코인·상은 한도와 상관없어요.</p></div>
         <p class="arc-small">코인과 산 아이템은 랭킹과 따로 저장돼서, 랭킹을 지우거나 앱을 고쳐도 그대로 남아요. 수업 시간에 잘한 친구는 <b>🎁 칭찬 상 주기</b> 탭에서 코인과 선생님 전용 칭호·아바타 상을 한꺼번에 줄 수 있어요.</p>
+        ${(() => { const L = []; cls.roster.forEach(s => (walletOf(sidOf(s.no)).fgifts || []).forEach(g => L.push(Object.assign({to: s.no}, g)))); L.sort((a, b) => (b.at || 0) - (a.at || 0));
+          const fno = sid => { const m = /^n(-?\d+)$/.exec(sid || ""); return m ? +m[1] : null; };
+          return L.length ? `<div class="ad-sec"><h4>🎁 최근 친구 코인 선물 <small style="font:13px 'Gowun Dodum',sans-serif;color:#b9b0dd">아이들끼리 주고받은 기록 (최근 20개)</small></h4><div style="font:14px 'Gowun Dodum',sans-serif;line-height:1.7;max-height:220px;overflow:auto">${L.slice(0, 20).map(g => `<div>${new Date(g.at || 0).toLocaleString("ko-KR", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})} · <b>${esc(who(fno(g.from)))}</b> → <b>${esc(who(g.to))}</b> 🪙 ${(g.coins || 0).toLocaleString()}${g.msg ? ` <i style="opacity:.8">“${esc(g.msg)}”</i>` : ""}</div>`).join("")}</div></div>` : ""; })()}
         <div class="ad-sec cg-sec"><h4>🪙 코인 주기 <small style="font:13px 'Gowun Dodum',sans-serif;color:#b9b0dd">숫자를 정하고 친구 옆 ➕를 누르면 바로 들어가요</small></h4>
           <div class="cg-bar" id="cgBar">
             <label class="cg-amt">🪙<input id="cgN" type="number" inputmode="numeric" min="1" max="100000" step="1" value="${this.cgN || 10}"><span>개</span></label>
@@ -909,6 +940,7 @@ const ARC = {
             <span class="cc">🪙 <b class="cv">${(w.coins || 0).toLocaleString()}</b><i class="cg-fx"></i><small>모은 코인 ${(w.total || 0).toLocaleString()} · 아이템 ${Object.keys(w.owned || {}).length}개</small></span>
             <span class="bb"><button class="arc-btn sm cg-minus" data-g="-1" title="빼기">➖</button><button class="arc-btn sm p cg-plus" data-g="1">➕ <b class="cgL">${(this.cgN || 10).toLocaleString()}</b></button></span></div>`; }).join("")}</div></div>`;
       $("#tcCap").onclick = e => { const b = e.target.closest("[data-v]"); if (b) Store.patch({coin: {cap: +b.dataset.v}}).then(() => { toast(+b.dataset.v ? `📅 하루 ${(+b.dataset.v).toLocaleString()}개까지` : "♾️ 하루 코인 무제한"); this.teacher("coin"); }); };
+      $("#tcGift").onclick = e => { const b = e.target.closest("[data-v]"); if (b){ const v = +b.dataset.v; Store.patch({coin: {gift: v}}).then(() => { toast(v === 0 ? "🎁 친구 선물을 껐어요" : v < 0 ? "🎁 친구 선물 무제한" : `🎁 친구 선물 하루 ${v}개까지`); this.teacher("coin"); }); } };
       $("#tcBoost").onclick = e => { const b = e.target.closest("[data-v]"); if (b) Store.patch({coin: {boost: +b.dataset.v}}).then(() => { toast(+b.dataset.v > 1 ? `🎉 코인 ${b.dataset.v}배 이벤트 시작!` : "코인 이벤트를 끝냈어요"); this.teacher("coin"); }); };
       /* 🪙 화면을 다시 그리지 않고(스크롤 그대로) 그 줄 숫자만 바꿔요 */
       const amt = () => Math.max(0, Math.min(100000, Math.floor(+$("#cgN").value || 0)));
