@@ -1089,7 +1089,11 @@ NG.defs.fp = () => {
   .fp-aim{right:calc(24px + var(--S) + 14px + env(safe-area-inset-right));bottom:calc(var(--B) + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px}
   .fp-crb{right:calc(24px + var(--S)*2 + 28px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
   .fp-sw{right:calc(24px + var(--S)*2 + var(--s) + 40px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px}
-  .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}.fp-touch .fp-tb{display:none}
+  .fp-rld,.fp-tb{width:50px;height:50px;font-size:20px}
+  /* 📋 점수판 단추 (2026.12.10 효석쌤 요청): 휴대폰·태블릿에서도 누가 몇 킬·몇 데스인지 — 한 번 누르면 열고, 다시 누르거나 점수판을 누르면 닫혀요 */
+  .fp-tb{left:calc(14px + env(safe-area-inset-left));top:38%;width:62px;height:62px;font-size:26px;background:rgba(124,92,255,.55);border-color:rgba(255,255,255,.85)}
+  .fp-tb.on{background:rgba(255,212,59,.7)}#fpRoot.fp-touch .fp-tab{pointer-events:auto;z-index:5;max-height:72vh;overflow:auto}
+  @media (max-height:420px){#fpRoot.fp-touch .fp-tb{top:44%;width:54px;height:54px;font-size:22px}#fpRoot.fp-touch .fp-tab table{font-size:14px}#fpRoot.fp-touch .fp-tab h4{font-size:15px}}
   /* 🔄 장전 단추 (2026.12.10): 발사 단추 왼쪽 위 — 엄지를 살짝 옮기면 닿아요 · 총알이 적으면 노랗게 반짝 */
   .fp-rld{right:calc(24px + var(--F) - var(--S)*.1 + env(safe-area-inset-right));bottom:calc(var(--B) + var(--S) + 22px + var(--F) - var(--S)*.62 + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px;background:rgba(40,120,200,.55);border-color:rgba(255,255,255,.8)}
   .fp-rld.need{background:rgba(250,176,5,.8);animation:fpRld .6s ease-in-out infinite alternate}.fp-rld.busy{background:rgba(255,255,255,.25);opacity:.7}
@@ -1135,7 +1139,7 @@ NG.defs.fp = () => {
       <div class="fp-joy"><i></i></div>
       <div class="fp-rot"><span class="ic">📱</span><div>휴대폰을 <b>가로로</b> 돌리면<br>화면이 훨씬 크게 보여요!</div><div><button data-rot="full">↔️ 가로 꽉 찬 화면</button> <button class="s" data-rot="no">세로로 할래요</button></div></div>
       <div class="fp-btn fp-fire" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-fire2" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-aim" data-b="aim">🎯<b>조준</b></div><div class="fp-btn fp-jmp" data-b="jump">⤴<b>점프</b></div>
-      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄<b>장전</b></div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋</div>
+      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄<b>장전</b></div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋<b>점수</b></div>
     </div><div class="fp-load">🧱 군사 기지를 짓는 중…</div></div>`; }
   /* 시작 창을 거치지 않고 열렸을 때 */
   function menu(){ const m = document.createElement("div"); m.className = "fp-menu";
@@ -1293,15 +1297,17 @@ NG.defs.fp = () => {
     if (el.rld){ const need = me.alive && !(me.rl > 0) && me.ammo <= Math.max(1, Math.floor(W.mag*.25)), busy = me.rl > 0; if (el.rld._n !== need){ el.rld._n = need; el.rld.classList.toggle("need", need); } if (el.rld._b !== busy){ el.rld._b = busy; el.rld.classList.toggle("busy", busy); } }
     if (el.tip) sty(el.tip, "opacity", frame < 60*9 && !locked ? "1" : "0");
     sty(el.tab, "display", showTab ? "block" : "none");
-    if (showTab && frame % 20 === 0) el.tab.innerHTML = (ZOM() ? [0] : [0, 1]).map(t => `<h4 style="color:${TEAM[t].c}">${TEAM[t].e} ${TEAM[t].n}${ZOM() ? ` · 🌊 ${ZW.w}번째 파도` : ` · ${sc[t]}점`}</h4><table>${A.filter(a => a.team === t).sort((x, y) => y.k - x.k).map(a => `<tr class="${a.me ? "me" : ""}"><td>${a.ani} ${esc(a.name)}</td><td>🎨 ${a.k}</td><td>😵 ${a.d}</td><td>${a.alive ? "" : "💤"}</td></tr>`).join("")}</table>`).join(""); }
+    if (showTab && (frame % 20 === 0 || tabNow) && !(tabNow = false)) el.tab.innerHTML = (ZOM() ? [0] : [0, 1]).map(t => `<h4 style="color:${TEAM[t].c}">${TEAM[t].e} ${TEAM[t].n}${ZOM() ? ` · 🌊 ${ZW.w}번째 파도` : ` · ${sc[t]}점`}</h4><table>${A.filter(a => a.team === t).sort((x, y) => y.k - x.k).map(a => `<tr class="${a.me ? "me" : ""}"><td>${a.ani} ${esc(a.name)}</td><td>🎨 ${a.k}</td><td>😵 ${a.d}</td><td>${a.alive ? "" : "💤"}</td></tr>`).join("")}</table>`).join(""); }
 
   /* ======================= 🖐️ 입력 ======================= */
   function setTouch(on){ touchUI = on; root && root.classList.toggle("fp-touch", on); }
+  let tabNow = false;
+  function tabMark(){ tabNow = true; const t = root && root.querySelector(".fp-tb"); if (t) t.classList.toggle("on", showTab); }   // 📋 단추 색 = 점수판 열림 · 열자마자 바로 채워요
   function btn(b, d){ if (state !== "play" || !me) return;
-    if (b === "fire") fireHold = d; else if (b === "tab") showTab = d; else if (!d) return; else if (b === "aim") scoped = !scoped && me.alive; else if (b === "jump") keys.__jump = true; else if (b === "rld") reload(me); else if (b === "sw") setW(me.w === "sn" ? me.pri : "sn"); else if (b === "cr") crTog = !crTog; }
+    if (b === "fire") fireHold = d; else if (b === "tab"){ if (d){ showTab = !showTab; tabMark(); } } else if (!d) return; else if (b === "aim") scoped = !scoped && me.alive; else if (b === "jump") keys.__jump = true; else if (b === "rld") reload(me); else if (b === "sw") setW(me.w === "sn" ? me.pri : "sn"); else if (b === "cr") crTog = !crTog; }
   const self = {
     dom: true, full: true, maxSteps: 3,
-    init(){ $("#ngDom").innerHTML = html(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; root = $("#fpRoot");
+    init(){ $("#ngDom").innerHTML = html(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; root = $("#fpRoot"); showTab = false;
       ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld"].forEach(k => el[k] = root.querySelector(".fp-" + k));
       mm = root.querySelector(".fp-mm"); mmBG = null;
       try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) lv = o.lv; if (o.goal) goal = o.goal; if (o.mode) mode = o.mode; } catch(e) {}
@@ -1309,10 +1315,11 @@ NG.defs.fp = () => {
       if (party) PARTY.attach(self, null);
       setTouch(matchMedia("(pointer:coarse)").matches);
       root.querySelectorAll(".fp-btn").forEach(b => { const k = b.dataset.b;
-        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); b.classList.add("on"); if (k === "fire") b._p = {x: e.clientX, y: e.clientY}; });
+        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); if (k !== "tab") b.classList.add("on"); if (k === "fire") b._p = {x: e.clientX, y: e.clientY}; });
         if (k === "fire") b.addEventListener("pointermove", e => { if (!b._p) return; e.stopPropagation(); const zk = scoped && me ? (me.w === "sn" ? .3 : .6) : 1, kk = .0062*sens*zk;   // 🎨 발사 단추를 누른 채 끌면 그쪽으로 조준해요
           look.dx += (e.clientX - b._p.x)*kk; look.dy += (e.clientY - b._p.y)*kk; b._p.x = e.clientX; b._p.y = e.clientY; });
-        const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+        const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr" && k !== "tab") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+      if (el.tab) el.tab.addEventListener("pointerdown", e => { if (!touchUI) return; e.stopPropagation(); e.preventDefault(); showTab = false; tabMark(); });   // 📋 점수판을 누르면 닫혀요
       /* 📱 세로 화면 안내: 가로 꽉 찬 화면(안드로이드는 바로 돌려 줘요) · 세로로 할래요(이번만 숨김) */
       const rot = root.querySelector(".fp-rot"); if (rot){ try { if (sessionStorage.getItem("fp.rotNo")) rot.classList.add("off"); } catch(e) {}
         rot.querySelectorAll("[data-rot]").forEach(b => b.addEventListener("pointerdown", async e => { e.stopPropagation(); e.preventDefault();
