@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="arc-build" content="875d360410">
+<meta name="arc-build" content="bf1e1f79cf">
 <script>/*! 🎲 우리반 보드게임 · made by 효석쌤 · © 2026 효석쌤 (GitHub: kimgun124-boop). All rights reserved.
    이 프로그램(코드·그림·게임 규칙·화면 구성)의 저작권은 효석쌤에게 있습니다. 허락 없이 복제·수정·배포하거나 다른 주소에 올려 쓸 수 없습니다. */
 (function(){
@@ -25,7 +25,7 @@
 <script>
 /* 🔄 늘 최신 보드게임: 새 버전이 올라오면 저절로 새로 불러와요 (게임 중에는 안 해요) */
 (function(){
-  var B = "875d360410", K = "arcade.reloaded";
+  var B = "bf1e1f79cf", K = "arcade.reloaded";
   window.ARC_BUILD = B;   // 게임이 새 버전인지 확인할 때 써요
   function saving(){ try { return typeof Store !== "undefined" && Store.saving && Store.saving(); } catch(e){ return false; } }
   function idle(){ var a = document.activeElement; return !(window.ARC && ARC.busy) && !(window.PARTY && PARTY.role) && !saving() && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value); }
@@ -27237,10 +27237,11 @@ const FPC = {
 };
 
 /* 🔗 온라인 약속 번호: 맵·팀 정보 보내는 방법이 바뀌면 올려요 (방장·친구 번호가 다르면 같은 판을 못 해요) */
-const FP_NET = 7;   // 2026.12.11b 좀비 막기: 캐기·벽 쌓기·가시 덫·보급 상자·새 좀비   // 2026.12.11 폭탄·새 총·꾸미기·여러 층 시가지 맵   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
+const FP_NET = 8;   // 2026.12.11e 높은 건물 맵 6곳(맵 수가 바뀌어요)
+// 예전:   // 2026.12.11b 좀비 막기: 캐기·벽 쌓기·가시 덫·보급 상자·새 좀비   // 2026.12.11 폭탄·새 총·꾸미기·여러 층 시가지 맵   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
-  const SX = 84, SY = 12, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
+  const SX = 84, SY = 16, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
   const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23, WALL: 24, TNT: 25};   // 🧱 WALL = 아이들이 쌓은 벽 · 🛢️ TNT = 쏘면 터지는 빨간 드럼통 (좀비 막기)
   const SEE = b => b === B.LEAF || b === B.PINE;   // 나뭇잎은 뒤가 비쳐요
   const V = new Uint8Array(SX*SY*SZ);
@@ -27498,6 +27499,98 @@ NG.defs.fp = () => {
     fill(40, 43, 1, 1, 23, 24, B.PLANK); fill(41, 42, 2, 2, 23, 23, B.PLANK); quad(39, 40, 1, 1, 33, 34, B.SAND); // 🛝 놀이터
     car(quad, 34, 13, B.CONT); car(quad, 22, 13, B.RUST); quad(28, 29, 1, 1, 14, 14, B.LEAF); quad(37, 37, 1, 2, 6, 7, B.CRATE); quad(35, 36, 1, 1, 10, 10, B.BARREL);
     [[22, 21], [26, 23], [18, 34]].forEach(([x, z]) => tree(x, z)); }
+  /* ======================= 🏙️ 높은 건물 맵 6곳 (2026.12.11 효석쌤 요청: 3층 넘는 건물 · 숨을 곳 · 건물 안 점령지) =======================
+     층마다 3칸 · 4층 건물은 옥상까지 다섯 높이 · 🤖는 1층·계단 언덕·사다리로 다니고, 위층·옥상은 아이들이 숨어서 노리는 자리예요 */
+  /* 🏢 가운데 건물: 빨강·파랑 똑같이(가운데 줄 기준 거울) · 양쪽 계단 · o.zs 위(A)·아래(C) 한 쌍 · o.atr 가운데 뚫린 홀 · o.shelf 선반(1=낮은 1칸 · 2=2칸 진열대) · o.part 방 칸막이 */
+  function cHall(x0, z0, z1, F, wall, slab, o = {}){ const x1 = mx(x0), top = 3*F, zm = Math.floor((z0 + z1)/2), A_ = B.AIR;
+    const f = o.zs ? (a, b, c, d, e, g, t) => { fill(a, b, c, d, e, g, t); fill(a, b, c, d, mz(e), mz(g), t); } : fill, fb = (a, b, c, d, e, g, t) => { f(a, b, c, d, e, g, t); f(mx(b), mx(a), c, d, e, g, t); };
+    f(x0, x1, 1, top, z0, z1, wall); f(x0 + 1, x1 - 1, 1, top - 1, z0 + 1, z1 - 1, A_); f(x0 + 1, x1 - 1, 0, 0, z0 + 1, z1 - 1, slab);   // 1층 바닥도 마루
+    for (let i = 1; i < F; i++) f(x0 + 1, x1 - 1, 3*i, 3*i, z0 + 1, z1 - 1, slab);
+    f(x0, x1, top + 1, top + 1, z0, z0, wall); f(x0, x1, top + 1, top + 1, z1, z1, wall); f(x0, x0, top + 1, top + 1, z0, z1, wall); f(x1, x1, top + 1, top + 1, z0, z1, wall);   // 옥상 난간
+    for (let i = 0; i < F; i++){ const y = 2 + 3*i;   // 🪟 창문
+      for (let x = x0 + 2; x + 1 <= CX - 2; x += 3){ fb(x, x + 1, y, y, z0, z0, A_); fb(x, x + 1, y, y, z1, z1, A_); }
+      for (let z = z0 + 2; z <= z1 - 3; z += 3) fb(x0, x0, y, y, z, z + 1, A_); }
+    fb(x0, x0, 1, 2, zm, zm + 1, A_); f(CX - 1, CX, 1, 2, z0, z0, A_); f(CX - 1, CX, 1, 2, z1, z1, A_);   // 🚪 문 넷
+    if (o.part) for (let i = 0; i < F; i++){ const yb = 1 + 3*i; o.part.forEach(px => { fb(px, px, yb, yb + 1, z0 + 3, z1 - 3, wall); fb(px, px, yb, yb + 1, zm, zm + 1, A_); fb(px, px, yb, yb + 1, z0 + 4, z0 + 4, A_); }); }   // 🚪 방 칸막이 (문 둘)
+    if (o.shelf) for (let i = 0; i < F; i++){ const yb = 1 + 3*i, h = o.shelf === 2 ? 1 : 0, m = o.sm || B.CRATE;
+      for (let x = x0 + 5; x + 1 <= CX - 3; x += 4){ fb(x, x + 1, yb, yb + h, z0 + 3, z0 + 3, m); fb(x, x + 1, yb, yb + h, z1 - 3, z1 - 3, m); } }
+    if (o.atr) for (let i = 1; i < F; i++){ const y = 3*i;   // 🕳️ 가운데 뚫린 홀 + 난간
+      f(x0 + 5, x1 - 5, y, y, zm - 1, zm + 2, A_); f(x0 + 4, x1 - 4, y + 1, y + 1, zm - 2, zm - 2, B.METAL); f(x0 + 4, x1 - 4, y + 1, y + 1, zm + 3, zm + 3, B.METAL); fb(x0 + 4, x0 + 4, y + 1, y + 1, zm - 2, zm + 3, B.METAL); }
+    for (let i = 0; i < F; i++){ const yb = 1 + 3*i, za = i % 2 === 0 ? z0 + 1 : z1 - 2;   // 🪜 계단 (양쪽 똑같이 · 층마다 위아래로 꺾여요 · 맨 위는 옥상으로)
+      fb(x0 + 3, x0 + 3, yb, yb, za, za + 1, slab); fb(x0 + 2, x0 + 2, yb, yb + 1, za, za + 1, slab); fb(x0 + 1, x0 + 1, yb, yb + 2, za, za + 1, slab); fb(x0 + 2, x0 + 4, yb + 2, yb + 2, za, za + 1, A_); } }
+  /* 🔺 계단 언덕(전망대): 한 칸씩 올라가는 단 · 🤖도 걸어 올라가요 */
+  function zig(x0, z0, z1, lv, m, edge){ const x1 = mx(x0); for (let k = 0; k < lv; k++) fill(x0 + 2*k, x1 - 2*k, 1, k + 1, z0 + 2*k, z1 - 2*k, k === lv - 1 && edge ? edge : m); }
+  /* 🅿️ 주차 타워: 기둥 · 층마다 낮은 벽 · 계단 · 층마다 차 (f = both · quad) */
+  function garage(f, x0, x1, z0, z1, F, m, slab){ const top = 3*F;
+    for (let i = 1; i <= F; i++){ const y = 3*i; f(x0, x1, y, y, z0, z1, slab); if (i < F || true){ f(x0, x1, y + 1, y + 1, z0, z0, m); f(x0, x1, y + 1, y + 1, z1, z1, m); f(x0, x0, y + 1, y + 1, z0, z1, m); f(x1, x1, y + 1, y + 1, z0, z1, m); } }
+    for (let x = x0; x <= x1; x += 4) for (const z of [z0, z1]) f(x, x, 1, top, z, z, m); for (let z = z0; z <= z1; z += 4) for (const x of [x0, x1]) f(x, x, 1, top, z, z, m);
+    for (let i = 0; i < F; i++){ const yb = 1 + 3*i, za = i % 2 ? z1 - 2 : z0 + 1;   // 🪜 바깥쪽 계단
+      f(x0 + 3, x0 + 3, yb, yb, za, za + 1, slab); f(x0 + 2, x0 + 2, yb, yb + 1, za, za + 1, slab); f(x0 + 1, x0 + 1, yb, yb + 2, za, za + 1, slab); f(x0 + 2, x0 + 4, yb + 2, yb + 2, za, za + 1, B.AIR);
+      if (i < F - 1 || true){ const cx = x0 + 6 + (i % 2)*2; if (cx + 3 < x1) car(f, cx, Math.floor((z0 + z1)/2) - 1, i % 2 ? B.RUST : B.CONT); if (i > 0) f(cx, cx + 3, yb, yb, Math.floor((z0 + z1)/2) - 1, Math.floor((z0 + z1)/2), B.AIR); } }
+    for (let i = 1; i < F; i++){ const cx = x0 + 6 + (i % 2)*2, zz = Math.floor((z0 + z1)/2) - 1; if (cx + 3 < x1){ f(cx, cx + 3, 3*i + 1, 3*i + 1, zz, zz + 1, i % 2 ? B.RUST : B.CONT); f(cx + 1, cx + 2, 3*i + 2, 3*i + 2, zz, zz + 1, B.METAL); } } }
+  const Z3 = (ya, yb, yc, ia, ib, ic, r = 3.4) => [{n: "A", x: CX, y: ya, z: 8.5, r, in: ia}, {n: "B", x: CX, y: yb, z: CZ, r, in: ib}, {n: "C", x: CX, y: yc, z: SZ - 8.5, r, in: ic}];
+  /* ---------- 🏬 백화점 (가운데 3층 백화점 · 홀 · 진열대 사이에 숨기 · B는 백화점 1층 홀 안) ---------- */
+  function buildMall(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.CONC); fill(0, SX - 1, 0, 0, 15, 17, B.ROAD); fill(0, SX - 1, 0, 0, SZ - 18, SZ - 16, B.ROAD); lane(16, 13, 16, B.ROAD);
+    border(B.BRICK, B.CONC); base(B.CONC, B.BRICK, B.LEAF);
+    cHall(31, 19, 38, 3, B.SANDST, B.PLANK, {atr: 1, shelf: 2});                                                 // 🏬 3층 백화점 (가운데 뚫린 홀 · 층마다 진열대)
+    fill(39, 44, 1, 1, 26, 31, B.LEAF); fill(40, 43, 1, 1, 27, 30, B.AIR); both(36, 36, 1, 1, 22, 23, B.CRATE); both(36, 36, 1, 1, 34, 35, B.CRATE);   // 🌿 홀 화단 (가운데는 점령하러 들어갈 수 있게)
+    cHall(35, 2, 13, 2, B.CONC, B.PLANK, {zs: 1, shelf: 1, sm: B.PLANK});                                       // 🛒 A·C 마트 (안에서 점령)
+    house3(quad, 18, 25, 2, 10, B.BRICK, B.PLANK, 4, {balc: 1});                                               // 🏢 4층 오피스텔 넷
+    skyBridge(26, mx(26), 4, 6, 9, B.PLANK); skyBridge(26, mx(26), mz(6), mz(4), 9, B.PLANK);                    // 🌉 4층 공중 다리 (마트 위)
+    quad(27, 29, 1, 1, 20, 20, B.LEAF); car(quad, 18, 13, B.RUST); car(quad, 25, 13, B.CONT); car(both, 21, 27, B.METAL); quad(29, 29, 1, 2, 23, 23, B.CONC); both(24, 25, 1, 1, 29, 29, B.SAND);
+    [[19, 20], [19, 37]].forEach(([x, z]) => tree(x, z)); }
+  /* ---------- 🏨 호텔 거리 (4층 호텔 · 발코니 · 옥상 다리 · B는 계단 전망대 꼭대기) ---------- */
+  function buildHotel(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SAND); fill(0, SX - 1, 0, 0, 26, 31, B.ROAD); lane(16, 13, 15, B.ROAD); both(29, 30, 0, 0, 1, SZ - 2, B.PLANK);
+    border(B.SANDST, B.PLANK); base(B.PLANK, B.SANDST, B.BARREL);
+    house3(quad, 18, 27, 2, 11, B.SANDST, B.PLANK, 4, {balc: 1});                                                // 🏨 4층 호텔 넷
+    house3(quad, 19, 26, 17, 23, B.BRICK, B.PLANK, 3);                                                         // 🏠 3층 여관 넷
+    cHall(36, 3, 12, 2, B.BRICK, B.PLANK, {zs: 1, shelf: 1, sm: B.PLANK});                                      // 🛎️ A·C 호텔 로비 (안에서 점령)
+    skyBridge(28, mx(28), 6, 8, 12, B.PLANK); skyBridge(28, mx(28), mz(8), mz(6), 12, B.PLANK);                  // 🌉 옥상 다리 (호텔 옥상끼리)
+    zig(32, 21, 36, 4, B.SANDST, B.PLANK);                                                                     // 🔺 B 전망대 (꼭대기에서 점령)
+    both(34, 34, 2, 3, 23, 23, B.LOG); both(34, 34, 2, 3, 34, 34, B.LOG); fill(39, 44, 6, 6, 27, 30, B.AIR);   // 전망대 기둥
+    quad(29, 30, 1, 1, 14, 14, B.LEAF); car(quad, 30, 18, B.RUST); quad(28, 28, 1, 2, 24, 24, B.BARREL); both(20, 21, 1, 1, 27, 27, B.SAND); both(24, 24, 1, 2, 30, 30, B.CRATE);
+    [[29, 9]].forEach(([x, z]) => { tree(x, z); tree(x, mz(z)); }); }
+  /* ---------- 🅿️ 주차 타워 (4층 주차장 · 층마다 차 뒤에 숨기 · A·C는 가운데 주차장 1층 안) ---------- */
+  function buildParking(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.ROAD); fill(0, SX - 1, 0, 0, 26, 31, B.CONC); lane(16, 4, 13, B.CONC);
+    border(B.CONC, B.HAZ); base(B.CONC, B.CONC, B.BARREL);
+    garage(quad, 18, 29, 2, 13, 4, B.CONC, B.CONC);                                                            // 🅿️ 4층 주차 타워 넷
+    cHall(35, 3, 13, 2, B.CONC, B.CONC, {zs: 1}); car(fill, 37, 7, B.RUST); car(fill, 43, 7, B.CONT); car(fill, 37, mz(8), B.CONT); car(fill, 43, mz(8), B.RUST);   // 🚗 A·C 지하 주차장 느낌 (안에서 점령)
+    fill(37, 39, 4, 4, 5, 5, B.CRATE); fill(44, 46, 4, 4, mz(5), mz(5), B.CRATE);
+    fill(37, 46, 1, 2, 22, 23, B.CONT); fill(37, 46, 1, 2, mz(23), mz(22), B.RUST); fill(38, 45, 3, 3, 22, 23, B.METAL); fill(38, 45, 3, 3, mz(23), mz(22), B.METAL);   // 🚌 B 옆 버스 두 대
+    both(36, 36, 1, 2, 27, 28, B.CONT); car(both, 31, 25, B.RUST); quad(32, 33, 1, 1, 17, 17, B.HAZ); lad("q", 39, 21, 3, 0, 1);
+    tower(quad, 30, 18, B.METAL, B.METAL); quad(24, 25, 1, 1, 19, 19, B.SAND); quad(19, 19, 1, 2, 22, 22, B.BARREL); }
+  /* ---------- 🏫 3층 학교 (교실 · 복도 · 책상 · B는 체육관 안 · 2층 관람석) ---------- */
+  function buildSchoolHall(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DIRT); fill(0, SX - 1, 0, 0, 0, 15, B.GRASS); fill(0, SX - 1, 0, 0, SZ - 16, SZ - 1, B.GRASS); lane(16, 13, 16, B.CONC);
+    border(B.BRICK, B.CONC); base(B.CONC, B.BRICK, B.LEAF);
+    cHall(26, 2, 13, 3, B.BRICK, B.PLANK, {zs: 1, part: [32, 37], shelf: 1, sm: B.PLANK});                     // 🏫 3층 본관 (교실 칸막이 · 책상)
+    /* 🏀 가운데 체육관: 높은 천장 · 둘레 2층 관람석(계단으로) · 바닥에서 점령 */
+    const x0 = 31, x1 = mx(31), z0 = 20, z1 = 37; fill(x0, x1, 1, 7, z0, z1, B.BRICK); fill(x0 + 1, x1 - 1, 1, 6, z0 + 1, z1 - 1, B.AIR); fill(x0, x1, 8, 8, z0, z0, B.BRICK); fill(x0, x1, 8, 8, z1, z1, B.BRICK);
+    fill(x0 + 1, x1 - 1, 3, 3, z0 + 1, z0 + 2, B.PLANK); fill(x0 + 1, x1 - 1, 3, 3, z1 - 2, z1 - 1, B.PLANK); fill(x0 + 3, x1 - 3, 4, 4, z0 + 3, z0 + 3, B.METAL); fill(x0 + 3, x1 - 3, 4, 4, z1 - 3, z1 - 3, B.METAL);   // 관람석 + 난간
+    both(x0 + 1, x0 + 2, 3, 3, z0 + 3, z1 - 3, B.PLANK); both(x0 + 3, x0 + 3, 4, 4, z0 + 3, z1 - 3, B.METAL); both(x0 + 3, x0 + 3, 4, 4, 27, 30, B.AIR);
+    both(x0 + 3, x0 + 3, 1, 1, 26, 27, B.PLANK); both(x0 + 2, x0 + 2, 1, 2, 26, 27, B.PLANK); both(x0 + 1, x0 + 1, 1, 2, 26, 27, B.PLANK);   // 관람석 계단
+    both(x0, x0, 1, 2, 30, 31, B.AIR); fill(CX - 1, CX, 1, 2, z0, z0, B.AIR); fill(CX - 1, CX, 1, 2, z1, z1, B.AIR); both(x0, x0, 5, 5, 23, 34, B.AIR); fill(x0 + 2, x1 - 2, 5, 5, z0, z0, B.AIR); fill(x0 + 2, x1 - 2, 5, 5, z1, z1, B.AIR);   // 문·높은 창
+    both(37, 37, 2, 4, 28, 29, B.METAL); both(38, 38, 4, 4, 28, 29, B.HAZ); fill(x0 + 1, x1 - 1, 7, 7, z0 + 1, z1 - 1, B.PLANK);   // 🏀 골대 · 지붕
+    quad(36, 37, 1, 1, 23, 23, B.CRATE); quad(38, 38, 1, 2, 24, 24, B.CRATE);                                   // 뜀틀·매트
+    house3(quad, 17, 23, 18, 24, B.CONC, B.PLANK, 3);                                                          // 🏢 3층 별관 넷
+    tree(19, 14); tree(25, 16); quad(28, 29, 1, 1, 16, 16, B.SAND); car(both, 24, 27, B.CONT); both(21, 21, 1, 2, 30, 31, B.CRATE); }
+  /* ---------- 🌃 밤의 고층가 (4층 빌딩 숲 · 옥상끼리 잇는 다리 · 어두운 골목) ---------- */
+  function buildNight(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.ROAD); fill(0, SX - 1, 0, 0, 26, 31, B.CONC); lane(16, 13, 16, B.CONC); both(30, 31, 0, 0, 1, SZ - 2, B.CONC);
+    border(B.METAL, B.HAZ); base(B.CONC, B.METAL, B.BARREL);
+    house3(quad, 17, 25, 2, 10, B.METAL, B.CONC, 4);                                                           // 🌃 4층 빌딩 넷
+    house3(quad, 20, 27, 17, 23, B.BRICK, B.PLANK, 3, {pil: 1});                                               // 🏢 1층이 기둥인 3층 빌딩 넷
+    cHall(34, 2, 11, 4, B.CONC, B.PLANK, {zs: 1, shelf: 2, sm: B.CONT});                                       // 🏙️ A·C 가운데 4층 빌딩 (1층 로비에서 점령)
+    skyBridge(26, 33, 5, 7, 12, B.PLANK); skyBridge(mx(33), mx(26), 5, 7, 12, B.PLANK); skyBridge(26, 33, mz(7), mz(5), 12, B.PLANK); skyBridge(mx(33), mx(26), mz(7), mz(5), 12, B.PLANK);   // 🌉 옥상 다리
+    mesa(37, 46, 24, 33, B.CONC, B.HAZ); [[38, 25], [38, 32]].forEach(([x, z]) => both(x, x, 3, 6, z, z, B.METAL)); fill(38, 45, 7, 7, 25, 25, B.METAL); fill(38, 45, 7, 7, 32, 32, B.METAL); both(38, 38, 7, 7, 25, 32, B.METAL);   // 🗼 B 광장 (네 기둥 철탑 아래에서 점령)
+    car(quad, 29, 14, B.RUST); car(both, 22, 27, B.CONT); quad(32, 33, 1, 1, 17, 17, B.BARREL); quad(28, 28, 1, 2, 12, 12, B.CRATE); both(34, 34, 1, 1, 22, 23, B.SAND); both(34, 34, 1, 1, 34, 35, B.SAND); }
+  /* ---------- 🏘️ 골목 마을 (빽빽한 3층 집 · 좁은 골목 · 숨을 곳 가득 · A·C는 가운데 시장 안) ---------- */
+  function buildAlley(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.DIRT); fill(0, SX - 1, 0, 0, 27, 30, B.PLANK); lane(16, 6, 10, B.DIRT);
+    border(B.BRICK, B.PLANK); base(B.PLANK, B.BRICK, B.CRATE);
+    house3(quad, 17, 21, 2, 7, B.BRICK, B.PLANK, 3); house3(quad, 24, 30, 2, 8, B.SANDST, B.PLANK, 4, {balc: 1}); house3(quad, 17, 22, 10, 16, B.MOSS, B.PLANK, 3);
+    house3(quad, 25, 30, 11, 17, B.PLANK, B.PLANK, 3); house3(quad, 17, 23, 19, 24, B.CONC, B.PLANK, 2); house3(quad, 26, 32, 20, 24, B.BRICK, B.PLANK, 3, {pil: 1});
+    cHall(34, 3, 14, 3, B.SANDST, B.PLANK, {zs: 1, atr: 1});                                                    // 🏪 A·C 3층 시장 (가운데 뚫린 홀 · 1층에서 점령)
+    fill(35, 48, 1, 1, 25, 25, B.BRICK); fill(35, 48, 1, 1, 32, 32, B.BRICK); both(37, 37, 1, 2, 28, 29, B.LOG); both(36, 38, 3, 3, 27, 30, B.LEAF); fill(41, 42, 1, 1, 25, 25, B.AIR); fill(41, 42, 1, 1, 32, 32, B.AIR);   // 🌳 B 마을 마당 (낮은 담 · 양쪽 큰 나무)
+    lad("q", 23, 4, 10, -1, 0); lad("q", 23, 13, 10, -1, 0);                                                     // 🪜 집 사이 사다리 (지붕 위로)
+    quad(31, 31, 1, 1, 9, 10, B.BARREL); quad(23, 23, 1, 1, 17, 18, B.CRATE); quad(33, 33, 1, 2, 18, 18, B.CRATE); both(20, 20, 1, 1, 27, 28, B.CRATE); both(25, 26, 1, 1, 30, 30, B.SAND); }
   function buildMap(){ LAD.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); V0 = V.slice(); EDM.clear(); WHP.clear(); BHP.clear(); bkVer++; }
   /* 🗺️ 맵 다섯 곳 — 하늘·안개 색, 점령지 높이가 달라요 */
   const ZABC = yb => [{n: "A", x: CX, y: 1, z: 8.5, r: 3.6}, {n: "B", x: CX, y: yb, z: CZ, r: 3.6}, {n: "C", x: CX, y: 1, z: SZ - 8.5, r: 3.6}];
@@ -27519,7 +27612,13 @@ NG.defs.fp = () => {
     {k: "hills", e: "⛰️", n: "산골 마을", build: () => buildHills(), zones: [{n: "A", x: CX, y: 5, z: 8.5, r: 3.6}, {n: "B", x: CX, y: 6, z: CZ, r: 3.6}, {n: "C", x: CX, y: 5, z: SZ - 8.5, r: 3.6}], sky: [0x4a86c0, 0xb0d8e8, 0xf4ecd0], fog: 0xd4e4dc, gr: 0x3a5a2a, sun: 0xfff0d0},
     {k: "downtown", e: "🌆", n: "도심 빌딩가", build: () => buildDowntown(), zones: ZABC(2), sky: [0x3d5a80, 0x98b6d0, 0xf6c89f], fog: 0xc8d2dc, gr: 0x4a4a4a, sun: 0xffe2c0},
     {k: "ruins", e: "🏚️", n: "폐허 도시", build: () => buildRuins(), zones: ZABC(3), sky: [0x4a4a5a, 0x9a8a7a, 0xd8a070], fog: 0xb0a090, gr: 0x3a3028, sun: 0xffd0a0},
-    {k: "apart", e: "🏢", n: "아파트 단지", build: () => buildApart(), zones: ZABC(1), sky: [0x4f8fd0, 0xb0d4f0, 0xfff0d8], fog: 0xd8e4ee, gr: 0x4a6a32, sun: 0xfff2dc}];
+    {k: "apart", e: "🏢", n: "아파트 단지", build: () => buildApart(), zones: ZABC(1), sky: [0x4f8fd0, 0xb0d4f0, 0xfff0d8], fog: 0xd8e4ee, gr: 0x4a6a32, sun: 0xfff2dc},
+    {k: "mall", e: "🏬", n: "백화점", build: () => buildMall(), zones: Z3(1, 1, 1, 1, 1, 1), sky: [0x4a7fc0, 0xb8d0e8, 0xffe8cc], fog: 0xd8dde4, gr: 0x5a5a5a, sun: 0xfff0dc},
+    {k: "hotel", e: "🏨", n: "호텔 거리", build: () => buildHotel(), zones: Z3(1, 5, 1, 1, 0, 1), sky: [0x3a74c0, 0xa8d0f0, 0xffe2b0], fog: 0xf0dcb8, gr: 0x8a6a3a, sun: 0xfff0c8},
+    {k: "parking", e: "🅿️", n: "주차 타워", build: () => buildParking(), zones: Z3(1, 1, 1, 1, 0, 1), sky: [0x56708e, 0xaebccc, 0xe8d4b8], fog: 0xc4c8cc, gr: 0x404040, sun: 0xffe6c8},
+    {k: "schoolhall", e: "🏫", n: "3층 학교", build: () => buildSchoolHall(), zones: Z3(1, 1, 1, 1, 1, 1), sky: [0x3b82d0, 0xa6d0f2, 0xfff0d0], fog: 0xd8e6ef, gr: 0x4a6a32, sun: 0xfff6dc},
+    {k: "night", e: "🌃", n: "밤의 고층가", build: () => buildNight(), zones: Z3(1, 3, 1, 1, 0, 1), sky: [0x0a1030, 0x1c2a5a, 0x5a4a7a], fog: 0x2a3050, gr: 0x30304a, sun: 0xc8d4ff},
+    {k: "alley", e: "🏘️", n: "골목 마을", build: () => buildAlley(), zones: Z3(1, 1, 1, 1, 0, 1), sky: [0x4a86c0, 0xb8d8e8, 0xffe8c8], fog: 0xdcd8c8, gr: 0x5a4a32, sun: 0xfff0d0}];
   let mapI = 0; let ZONES0 = MAPS[0].zones;
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
@@ -28136,13 +28235,13 @@ NG.defs.fp = () => {
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.setIndex(I);
       const m = new T.Mesh(g, this.wm); m.matrixAutoUpdate = false; this.S.add(m); this.CH.set(key, m); },
     /* 🏳️ 점령지 표시: 바닥 고리 · 빛기둥 · 깃대 · 깃발 · 글자 */
-    zoneMarks(T){ this.ZM = ZONES0.map(z => { const g = new T.Group(); g.position.set(z.x, z.y + .03, z.z);
+    zoneMarks(T){ this.ZM = ZONES0.map(z => { const g = new T.Group(); g.position.set(z.x, z.y + .03, z.z); if (z.in) g.scale.set(1, .52, 1);   // 🏢 건물 안 점령지: 천장에 닿지 않게 낮게
         const ring = new T.Mesh(new T.RingGeometry(z.r - .18, z.r, 48), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .7, side: T.DoubleSide, depthWrite: false})); ring.rotation.x = -Math.PI/2; g.add(ring);
         const fillM = new T.Mesh(new T.CircleGeometry(z.r - .18, 48), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .12, side: T.DoubleSide, depthWrite: false})); fillM.rotation.x = -Math.PI/2; fillM.position.y = .01; g.add(fillM);
         const pole = new T.Mesh(new T.CylinderGeometry(.05, .05, 4.2, 6), new T.MeshLambertMaterial({color: 0x8a8f96})); pole.position.set(0, 2.1, 0); g.add(pole);
         const flag = new T.Mesh(new T.PlaneGeometry(1.4, .9, 6, 1), new T.MeshLambertMaterial({color: 0xe9ecef, side: T.DoubleSide})); flag.position.set(.72, 3.7, 0); g.add(flag);
         const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = "rgba(10,14,20,.72)"; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = "#fff"; x.stroke(); x.fillStyle = "#fff"; x.font = "bold 76px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(z.n, 64, 68);
-        const lab = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(c), depthTest: false, transparent: true})); lab.scale.set(1.1, 1.1, 1); lab.position.set(0, 5, 0); lab.renderOrder = 5; g.add(lab);
+        const lab = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(c), depthTest: false, transparent: true})); lab.scale.set(1.1, 1.1, 1); if (z.in) lab.scale.y /= .52; lab.position.set(0, 5, 0); lab.renderOrder = 5; g.add(lab);
         const beam = new T.Mesh(new T.CylinderGeometry(z.r - .2, z.r - .2, 2.4, 32, 1, true), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .07, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending})); beam.position.y = 1.2; g.add(beam);
         this.S.add(g); return {g, ring, fillM, flag, beam, lab}; }); },
     /* 기지 깃발 */
@@ -28809,7 +28908,8 @@ const FPM = {
     return M.map(no => this.tmp[no]); },
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"],
          ["factory", "🏭 공장 지대"], ["port", "⚓ 항구 컨테이너"], ["castle", "🏰 성채"], ["volcano", "🌋 화산 섬"], ["school", "🏫 학교 운동장"],
-         ["space", "🛸 우주 기지"], ["canyon", "🏜️ 붉은 협곡"], ["river", "🌉 강 마을"], ["park", "🎡 놀이공원"], ["hills", "⛰️ 산골 마을"], ["downtown", "🌆 도심 빌딩가"], ["ruins", "🏚️ 폐허 도시"], ["apart", "🏢 아파트 단지"]],
+         ["space", "🛸 우주 기지"], ["canyon", "🏜️ 붉은 협곡"], ["river", "🌉 강 마을"], ["park", "🎡 놀이공원"], ["hills", "⛰️ 산골 마을"], ["downtown", "🌆 도심 빌딩가"], ["ruins", "🏚️ 폐허 도시"], ["apart", "🏢 아파트 단지"],
+         ["mall", "🏬 백화점"], ["hotel", "🏨 호텔 거리"], ["parking", "🅿️ 주차 타워"], ["schoolhall", "🏫 3층 학교"], ["night", "🌃 밤의 고층가"], ["alley", "🏘️ 골목 마을"]],
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 100) this.goal = 150; if (this.gm === "tdm" && this.goal > 100) this.goal = 20; if (this.gm === "zom" && (this.goal > 30 || this.goal < 3)) this.goal = 10; },
   mins(gm, g){ return Math.round(Math.min(15, Math.max(5, gm === "tdm" ? g/20*5 : g/150*5))); },   // ⏱ 제한 시간(분): 5분 ~ 15분
@@ -31540,6 +31640,12 @@ Object.assign(VOICE, {
    - k: "new"(새로 생겼어요) · "up"(더 좋아졌어요) · "fix"(고쳤어요)
    ===================================================================== */
 const NEWS = [
+  {id: "2026-12-11e", d: "12월 11일", e: "🏙️", t: "페인트 대작전: 높은 건물 맵 6곳!", items: [
+    ["new", "🏬", "새 맵 6곳", "백화점, 호텔 거리, 주차 타워, 3층 학교, 밤의 고층가, 골목 마을이 생겼어요."],
+    ["new", "🏢", "4층 건물과 옥상", "계단으로 4층과 옥상까지 올라가요. 옥상끼리 잇는 다리도 있어요."],
+    ["new", "🏳️", "건물 안 점령지", "마트·로비·교실·체육관 안에서도 깃발을 차지해요. 문과 창문을 잘 지켜요!"],
+    ["new", "🫣", "숨을 곳 가득", "진열대, 책상, 주차된 차, 발코니, 관람석 뒤에 숨어서 노려요."]],
+    tip: "🗺️ 시작 창의 맵 고르기에서 새 맵을 골라 보세요!"},
   {id: "2026-12-11d", d: "12월 11일", e: "🧟", t: "좀비 막기: 캐고 쌓고 지켜라!", items: [
     ["new", "⛏️", "블록 캐서 벽 쌓기", "🧱 짓기(B)를 누르고 꾹 누르면 블록을 캐요. 모은 블록으로 벽을 쌓아 좀비 길을 막아요! 좀비는 벽을 부수려고 해요."],
     ["new", "🌵", "가시 덫 · 🛢️ 빨간 드럼통", "블록 3개로 가시 덫을 놓으면 좀비가 느려지고 다쳐요. 빨간 드럼통을 두 번 쏘면 펑! 좀비만 날아가요."],
