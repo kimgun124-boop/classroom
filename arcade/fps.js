@@ -722,12 +722,13 @@ NG.defs.fp = () => {
   const BL = O.bl && !Array.isArray(O.bl) ? O.bl : {tm: O.bl}, oldHost = party === "guest" && BL.v !== FP_NET;   // 방장 기기가 다른 버전이면 알려요
   const SQ = O.seed ? Math.floor(O.seed/MAPS.length) : 0, TS = Math.min(6, Math.max(1, (O.ts | 0) || (SQ % 7) || 4)), FILL = O.fill != null ? !!O.fill : !(Math.floor(SQ/7) % 2);
   let outbox = [], oseq = party === "guest" ? Date.now() - 1.7e12 : 0,   // 🔁 다시 들어온 친구: 번호를 '지금 시각'부터 → 방장이 예전 판에서 받은 번호보다 커서 쏜 것·맞힌 것이 무시되지 않아요
-      lastQ = {}, EVQ = [], TRQ = [], GRQ = [], sendT = 0, myLife = -1, inN = {};
+      lastQ = {}, EVQ = [], TRQ = [], GRQ = [], sendT = 0, myLife = -1, inN = {}, gpV = -1;
   let A = [], me = null, lv = 1, goal = 150, mode = "dom", tLeft = TIME, sc = [0, 0], state = "menu", feed = [], msgs = [], streak = 0, lastKillT = -999, frame = 0, kills = 0, deaths = 0, heads = 0, caps = 0, hitT = 0, dmgT = 0, dmgDir = 0, endT = 0;
   let ZN = [], capT = 0, msgV = 0;
   const SPAWN = [[3, 22], [3, 35], [6, 25], [6, 32], [9, 22], [9, 35], [2, 28], [11, 29], [8, 16], [8, 41]];
   function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];   // 자리가 꽉 차도 꼭 '우리 팀' 기지에서
     a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 120; a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
+    if (a.me && a.pri && GUN[a.pri] && a.w !== a.pri){ a.w = a.pri; G3.gun(); }   // 🔫 탈락했을 때 고른 총으로 출동
     a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.path = null; a.tg = null; a.goalZ = null; a.bombs = BOMBN; a.thT = 0; }
   const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg", "burst", "rev"], r = (n, k) => (i*7 + team*13 + k) % n;   // 🤖 컴퓨터도 여러 모습 (강한 갑옷은 안 입어요)
     return {ani: L[r(L.length, 3)].k, suit: s[r(6, 1)].k, gun: lv >= 2 ? g[r(6, 0)] : g[r(3, 2)], skin: "team", helm: ["basic", "beret", "cap", "none", "santa"][r(5, 4)], armor: ["vest", "light", "vest"][r(3, 5)], acc: FPG.ACC[r(FPG.ACC.length, 6)].k}; };
@@ -807,7 +808,7 @@ NG.defs.fp = () => {
     if (a.me){ kills++; if (hd) heads++; streak = frame - lastKillT < 260 ? streak + 1 : 1; lastKillT = frame;
       const SN = ["", "", "🔥 더블 탈락!", "🔥🔥 트리플 탈락!", "⚡ 쿼드라 탈락!!", "🌈 페인트 대폭발!!!"];
       say(b.zb ? (b.zt === 3 ? "👑 대장 좀비를 물리쳤어요!!" : hd ? "🎯 헤드샷! 좀비 막기!" : "🧟 좀비를 막았어요!") : hd ? "🎯 헤드샷!" : "🎨 탈락시켰어요!", "#ffe066", b.zt === 3 ? 1 : 0); if (streak >= 2) say(SN[Math.min(5, streak)], "#ff922b", 1); try { SFX.gold(); } catch(e) {} }
-    if (b.me){ deaths++; streak = 0; scoped = false; say(`😵 ${a.ani} ${a.name}에게 탈락! 6초 뒤 다시 출동`, "#ffa8a8"); } }
+    if (b.me){ deaths++; streak = 0; scoped = false; gpV = -1; try { if (document.pointerLockElement) document.exitPointerLock(); } catch(e) {} say(`😵 ${a.ani} ${a.name}에게 탈락! 6초 뒤 다시 출동`, "#ffa8a8"); } }
   function hurt(a){ dmgT = 26; dmgDir = Math.atan2(a.x - me.x, a.z - me.z); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
   function say(t, c = "#fff", big = 0){ msgs.push({t, c, big, k: 120}); if (msgs.length > 3) msgs.shift(); msgV++; }
   function sfxShot(w){ try { if (w === "laser"){ tone(1800, 900, .05, "sine", .04); return; } if (w === "flame"){ if (frame % 4 === 0) tone(140, 90, .08, "sawtooth", .03); return; } if (w === "rpg" || w === "gl"){ tone(220, 70, .2, "sawtooth", .07); tone(90, 50, .25, "square", .05); return; }
@@ -1022,6 +1023,12 @@ NG.defs.fp = () => {
     const k = touchUI ? .6 : 1, dx = look.dx*k, dy = look.dy*k; look.dx -= dx; look.dy -= dy; if (Math.abs(look.dx) < 1e-5) look.dx = 0; if (Math.abs(look.dy) < 1e-5) look.dy = 0;
     const tk = (keys.ArrowLeft ? -1 : 0) + (keys.ArrowRight ? 1 : 0); turnV = tk ? Math.max(-1, Math.min(1, turnV + tk*dt*4)) : turnV*Math.pow(.0005, dt);
     a.yaw -= dx + turnV*2.6*sens*dt*(scoped ? .5 : 1); a.pitch = Math.max(-1.45, Math.min(1.45, a.pitch - dy)); }
+  /* 🔫 탈락해 있는 동안 다음에 들고 나갈 총 고르기 (2026.12.11) — 가진 총만 · 고르면 내 장비에도 저장돼요 */
+  function myGuns(){ const sid = me && me.sid; return FPG.GUN.filter(g => g.k !== "sn" && GUN[g.k]).filter(g => { try { return sid != null ? FPG.owns(sid, "gun", g.k) : !g.c; } catch(e) { return !g.c; } }); }
+  function pickGun(k){ if (!me || me.alive || !GUN[k] || k === "sn" || me.pri === k) return; const it = FPG.item("gun", k); if (!it) return;
+    me.look = Object.assign({}, me.look, {gun: k}); me.pri = k; me.lk = FPG.lk(me.look); gpV = -1;
+    try { tone(700, 1000, .06, "triangle", .05); } catch(e) {} say(`${it.e} ${it.n}(으)로 다시 출동해요!`, "#ffe066"); msgV++;
+    if (me.sid != null) FPG.wear(me.sid, "gun", k).catch(() => {}); }
   function setW(w){ if (!me || me.w === w || !me.alive) return; me.wa = me.wa || {}; me.wa[me.w] = me.ammo; me.w = w; me.ammo = me.wa[w] != null ? me.wa[w] : GUN[w].mag; me.rl = 0; me.fcd = 20; scoped = false; tone(600, 900, .05, "triangle", .05); G3.gun(); }
 
   /* ======================= 🧊 3D ======================= */
@@ -1371,6 +1378,14 @@ NG.defs.fp = () => {
   .fp-dmg{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 52%,rgba(255,40,40,.55))}
   .fp-dmgA{position:absolute;left:50%;top:50%;width:0;height:0}.fp-dmgA i{position:absolute;left:-34px;top:-180px;width:68px;height:20px;border-radius:50%;background:rgba(255,60,60,.85);opacity:0}
   .fp-dead{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:10px 22px;font-size:24px;display:none}
+  /* 🔫 탈락 중 총 고르기 */
+  .fp-gpick{position:absolute;left:50%;top:31%;transform:translateX(-50%);width:min(720px,72vw);padding:10px 12px;display:none;pointer-events:auto;z-index:9}
+  .fp-gpick h4{margin:0 0 8px;font-size:16px;font-weight:900;color:#ffe066;text-align:center}.fp-gpick h4 b{color:#ffa8a8}
+  .fp-gpick .gl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:min(212px,42vh);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .fp-gpick button{flex:0 0 auto;min-width:70px;padding:6px 7px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;line-height:1.25}
+  .fp-gpick button i{display:block;font-style:normal;font-size:24px}
+  .fp-gpick button.on{border-color:#ffe066;background:rgba(255,224,102,.25);box-shadow:0 0 12px rgba(255,224,102,.5)}
+  @media (max-height:520px){.fp-gpick{top:24%;width:min(640px,64vw)}.fp-gpick .gl{max-height:34vh}.fp-gpick button i{font-size:19px}}
   .fp-tab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;display:none;min-width:420px}
   .fp-tab table{border-collapse:collapse;width:100%;font-size:16px}.fp-tab td{padding:3px 8px}.fp-tab tr.me td{color:#ffd43b}.fp-tab h4{margin:6px 0 4px;font-size:18px}
   .fp-btn{position:absolute;pointer-events:auto;border:2px solid rgba(255,255,255,.6);background:rgba(12,16,22,.45);color:#fff;border-radius:50%;font:22px "Jua",sans-serif;display:none;align-items:center;justify-content:center;touch-action:none}
@@ -1434,7 +1449,7 @@ NG.defs.fp = () => {
     return CSS + `<div id="fpRoot"><div class="fp-hud"><div class="fp-vig"></div>
       <div class="fp-scope"></div><div class="fp-dmg"></div><div class="fp-dmgA"><i></i></div>
       <div class="fp-x"><i></i><i></i><i></i><i></i><i></i></div><div class="fp-hit"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
-      <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-tab fp-pn"></div>
+      <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-gpick fp-pn"></div><div class="fp-tab fp-pn"></div>
       <div class="fp-hp fp-pn"></div><div class="fp-hpb"><i></i><b></b></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · G 💣 폭탄 · 1·2 무기 · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
       <div class="fp-rot"><span class="ic">📱</span><div>휴대폰을 <b>가로로</b> 돌리면<br>화면이 훨씬 크게 보여요!</div><div><button data-rot="full">↔️ 가로 꽉 찬 화면</button> <button class="s" data-rot="no">세로로 할래요</button></div></div>
@@ -1492,7 +1507,7 @@ NG.defs.fp = () => {
     if (s.it) for (let j = 0; j < ITM.length; j++) ITM[j].on = s.it[j] === "1" ? 1 : 0;
     if (s.lk) s.lk.forEach((lk, j) => { const a = A[j]; if (a && !a.me) setLook(a, lk); });
     s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd, zt] = v; if (a.zb && zt >= 0) zSetType(a, zt); a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
-      if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.bombs = BOMBN; }
+      if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); if (a.pri && GUN[a.pri] && a.w !== a.pri){ a.w = a.pri; G3.gun(); } a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.bombs = BOMBN; }
         a.alive = !!al; if (!al) a.respT = Math.max(1, a.respT || FP_RESP); return; }
       if (!a.alive && al){ a.x = x; a.y = y; a.z = z; a.yaw = yw; }
       a.nx = x; a.ny = y; a.nz = z; a.nyaw = yw; a.pitch = pt; a.alive = !!al; if (GUN[w]) a.w = w; a.mv = mv; a.cr = !!cr; });
@@ -1597,7 +1612,13 @@ NG.defs.fp = () => {
     sty(el.dmg, "opacity", String(dmgT > 0 ? dmgT/26 : 0)); if (dmgT > 0){ sty(el.dmgA, "transform", `rotate(${Math.round((dmgDir - me.yaw)*-180/Math.PI)}deg)`); sty(el.dmgA.firstChild, "opacity", String(dmgT/26)); } else sty(el.dmgA.firstChild, "opacity", "0");
     const sc_ = scoped && W.scope && me.alive; sty(el.scope, "display", sc_ ? "block" : "none"); sty(el.x, "display", sc_ || !me.alive ? "none" : "block");
     sty(el.x, "transform", `scale(${(1 + (me.mv > .5 ? .5 : 0) + recoil*20 - (me.cr ? .2 : 0) + (W.pel ? .8 : 0)).toFixed(2)})`);
-    sty(el.dead, "display", me.alive ? "none" : "block"); if (!me.alive) setH("dead", el.dead, `😵 탈락! ${Math.ceil((me.respT || 0)/60)}초 뒤 다시 출동`);
+    const gpShow = !!el.gpick && !me.alive && state === "play" && !me.zb && me.respT < 1e8;   // 🔫 총 고르기 창이 보이면 남은 시간은 창 위쪽에 써요
+    sty(el.dead, "display", me.alive || gpShow ? "none" : "block"); if (!me.alive && !gpShow) setH("dead", el.dead, `😵 탈락! ${Math.ceil((me.respT || 0)/60)}초 뒤 다시 출동`);
+    if (el.gpick){ const show = gpShow; sty(el.gpick, "display", show ? "block" : "none");
+      if (show){ const h = el.gpick.querySelector("b.cd"), tx = `😵 ${Math.ceil((me.respT || 0)/60)}초 뒤 다시 출동`; if (h && h.textContent !== tx) h.textContent = tx; }
+      if (show && gpV !== me.pri){ gpV = me.pri; const sc0 = el.gpick.querySelector(".gl"), sl = sc0 ? sc0.scrollTop : 0;
+        el.gpick.innerHTML = `<h4><b class="cd"></b> · 🔫 들고 나갈 총을 골라요</h4><div class="gl">${myGuns().map(g => `<button data-g="${g.k}" class="${g.k === me.pri ? "on" : ""}"><i>${g.e}</i>${g.n}</button>`).join("")}</div>`;
+        const gl = el.gpick.querySelector(".gl"); if (gl) gl.scrollTop = sl; } }
     if (el.aim) el.aim.classList.toggle("on", scoped); if (el.crb) el.crb.classList.toggle("on", !!me.cr);
     if (el.rld){ const need = me.alive && !(me.rl > 0) && me.ammo <= Math.max(1, Math.floor(W.mag*.25)), busy = me.rl > 0; if (el.rld._n !== need){ el.rld._n = need; el.rld.classList.toggle("need", need); } if (el.rld._b !== busy){ el.rld._b = busy; el.rld.classList.toggle("busy", busy); } }
     if (el.tip) sty(el.tip, "opacity", frame < 60*9 && !locked ? "1" : "0");
@@ -1613,7 +1634,7 @@ NG.defs.fp = () => {
   const self = {
     dom: true, full: true, maxSteps: 3,
     init(){ $("#ngDom").innerHTML = html(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; root = $("#fpRoot"); showTab = false;
-      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld", "gr"].forEach(k => el[k] = root.querySelector(".fp-" + k));
+      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld", "gr", "gpick"].forEach(k => el[k] = root.querySelector(".fp-" + k));
       mm = root.querySelector(".fp-mm"); mmBG = null;
       try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) lv = o.lv; if (o.goal) goal = o.goal; if (o.mode) mode = o.mode; } catch(e) {}
       if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 100) goal = 20; if (mode === "dom" && goal < 100) goal = 150; if (mode === "zom" && (goal > 30 || goal < 3)) goal = 10;
@@ -1624,6 +1645,8 @@ NG.defs.fp = () => {
         if (k === "fire") b.addEventListener("pointermove", e => { if (!b._p) return; e.stopPropagation(); const zk = scoped && me ? (me.w === "sn" ? .3 : .6) : 1, kk = .0062*sens*zk;   // 🎨 발사 단추를 누른 채 끌면 그쪽으로 조준해요
           look.dx += (e.clientX - b._p.x)*kk; look.dy += (e.clientY - b._p.y)*kk; b._p.x = e.clientX; b._p.y = e.clientY; });
         const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr" && k !== "tab") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+      if (el.gpick){ const gp = e => { e.stopPropagation(); }; el.gpick.addEventListener("pointerdown", gp); el.gpick.addEventListener("mousedown", gp); el.gpick.addEventListener("touchstart", gp, {passive: true});
+        el.gpick.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-g]"); if (b) pickGun(b.dataset.g); }); }
       if (el.tab) el.tab.addEventListener("pointerdown", e => { if (!touchUI) return; e.stopPropagation(); e.preventDefault(); showTab = false; tabMark(); });   // 📋 점수판을 누르면 닫혀요
       /* 📱 세로 화면 안내: 가로 꽉 찬 화면(안드로이드는 바로 돌려 줘요) · 세로로 할래요(이번만 숨김) */
       const rot = root.querySelector(".fp-rot"); if (rot){ try { if (sessionStorage.getItem("fp.rotNo")) rot.classList.add("off"); } catch(e) {}
