@@ -395,11 +395,11 @@ const FPC = {
 };
 
 /* 🔗 온라인 약속 번호: 맵·팀 정보 보내는 방법이 바뀌면 올려요 (방장·친구 번호가 다르면 같은 판을 못 해요) */
-const FP_NET = 6;   // 2026.12.11 폭탄·새 총·꾸미기·여러 층 시가지 맵   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
+const FP_NET = 7;   // 2026.12.11b 좀비 막기: 캐기·벽 쌓기·가시 덫·보급 상자·새 좀비   // 2026.12.11 폭탄·새 총·꾸미기·여러 층 시가지 맵   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
   const SX = 84, SY = 12, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
-  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23};
+  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23, WALL: 24, TNT: 25};   // 🧱 WALL = 아이들이 쌓은 벽 · 🛢️ TNT = 쏘면 터지는 빨간 드럼통 (좀비 막기)
   const SEE = b => b === B.LEAF || b === B.PINE;   // 나뭇잎은 뒤가 비쳐요
   const V = new Uint8Array(SX*SY*SZ);
   const idx = (x, y, z) => (y*SZ + z)*SX + x;
@@ -656,7 +656,7 @@ NG.defs.fp = () => {
     fill(40, 43, 1, 1, 23, 24, B.PLANK); fill(41, 42, 2, 2, 23, 23, B.PLANK); quad(39, 40, 1, 1, 33, 34, B.SAND); // 🛝 놀이터
     car(quad, 34, 13, B.CONT); car(quad, 22, 13, B.RUST); quad(28, 29, 1, 1, 14, 14, B.LEAF); quad(37, 37, 1, 2, 6, 7, B.CRATE); quad(35, 36, 1, 1, 10, 10, B.BARREL);
     [[22, 21], [26, 23], [18, 34]].forEach(([x, z]) => tree(x, z)); }
-  function buildMap(){ LAD.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); }
+  function buildMap(){ LAD.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); V0 = V.slice(); EDM.clear(); WHP.clear(); BHP.clear(); bkVer++; }
   /* 🗺️ 맵 다섯 곳 — 하늘·안개 색, 점령지 높이가 달라요 */
   const ZABC = yb => [{n: "A", x: CX, y: 1, z: 8.5, r: 3.6}, {n: "B", x: CX, y: yb, z: CZ, r: 3.6}, {n: "C", x: CX, y: 1, z: SZ - 8.5, r: 3.6}];
   const MAPS = [
@@ -682,17 +682,41 @@ NG.defs.fp = () => {
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
   const LADE = new Map();   // 🪜 🤖 길찾기용 사다리 연결 (아래 칸 ↔ 꼭대기 칸)
-  function buildWalk(){ HM = new Int8Array(SX*SZ).fill(-1);
-    for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) for (let y = 1; y < SY - 2; y++) if (solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)){ HM[z*SX + x] = y; break; }
+  let HMW = null;   // 🧟 '쌓은 벽이 없다면' 높이 지도: 벽으로 꽉 막히면 좀비가 이 길로 와서 벽을 부숴요
+  function buildWalk(){ HM = new Int8Array(SX*SZ).fill(-1); HMW = new Int8Array(SX*SZ).fill(-1);
+    for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) colWalk(x, z);
     LADE.clear(); const link = (a, b) => { if (!LADE.has(a)) LADE.set(a, []); LADE.get(a).push(b); };
     for (const L of LAD){ const lo = L.z*SX + L.x, hi = (L.z + L.dz)*SX + L.x + L.dx; if (HM[lo] === L.y0 && HM[hi] === L.top){ link(lo, hi); link(hi, lo); } } }
   const hAt = (x, z) => x >= 0 && z >= 0 && x < SX && z < SZ ? HM[z*SX + x] : -1;
+  /* ======================= ⛏️ 캐기 · 🧱 쌓기 (2026.12.11 좀비 막기) =======================
+     맵 블록을 캐서 🧱 블록을 모으고, 모은 블록으로 벽을 쌓아요. 바뀐 칸만 EDM(칸 번호 → 블록)에 적어 두고
+     온라인에서는 방장 기기가 정한 EDM을 글자 한 줄로 친구들에게 보내요(바뀔 때 + 가끔 한 번씩 → 늦게 들어와도 똑같아요). */
+  let V0 = null, bkVer = 0;
+  const EDM = new Map(), WHP = new Map(), BHP = new Map(), WALLHP = 140;
+  const cellXYZ = i => { const x = i % SX, r = (i - x)/SX; return [x, Math.floor(r/SZ), r % SZ]; };
+  /* 서는 높이 지도를 한 줄(칸 하나)만 다시 계산해요 */
+  function colWalk(x, z){ if (!HM) return; let h = -1, hw = -1; const sw = y => { const t = get(x, y, z); return t !== B.AIR && t !== B.WALL; };
+    for (let y = 1; y < SY - 2; y++) if (solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)){ h = y; break; }
+    for (let y = 1; y < SY - 2; y++) if (sw(y - 1) && !sw(y) && !sw(y + 1)){ hw = y; break; } HM[z*SX + x] = h; HMW[z*SX + x] = hw; }
+  function setB(x, y, z, t){ if (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0 || y >= SY) return false; const i = idx(x, y, z); if (V[i] === t) return false;
+    V[i] = t; if (V0 && t === V0[i]) EDM.delete(i); else EDM.set(i, t); if (t === B.WALL) WHP.set(i, WALLHP); else WHP.delete(i); BHP.delete(i);
+    bkVer++; colWalk(x, z); mmBG = null; G3.dirty(x, z); return true; }
+  const bkStr = () => { let o = []; EDM.forEach((t, i) => o.push(i.toString(36) + "." + t.toString(36))); return o.join(","); };
+  /* 👥 친구 기기: 방장이 보낸 목록대로 맞춰요 (없는 칸은 원래 맵으로) */
+  function bkApply(str){ if (!V0) return; const N = new Map(); if (str) str.split(",").forEach(e => { const [a, b] = e.split("."); const i = parseInt(a, 36), t = parseInt(b, 36); if (i >= 0 && i < V.length && t >= 0 && t < 32) N.set(i, t); });
+    const K = new Set([...EDM.keys(), ...N.keys()]); for (const i of K){ const want = N.has(i) ? N.get(i) : V0[i]; if (V[i] !== want){ const [x, y, z] = cellXYZ(i); setB(x, y, z, want); } } }
+  function resetEdits(){ if (!V0 || !EDM.size) return; for (const i of [...EDM.keys()]){ const [x, y, z] = cellXYZ(i); setB(x, y, z, V0[i]); } }
+  /* ⛏️ 단단한 정도 (캐는 데 걸리는 장면 수) · 바닥(맨 아래 줄)과 맵 가장자리 벽은 못 캐요 */
+  const SOFT = new Set([B.GRASS, B.DIRT, B.SAND, B.LEAF, B.PINE, B.SNOW, B.DUNE, B.CRATE, B.PLANK]), HARD = new Set([B.CONC, B.METAL, B.CONT, B.RUST, B.RED, B.BLUE, B.HAZ, B.ROAD]);
+  const minable = (x, y, z) => ZOM() && y >= 1 && y < SY && x > 0 && z > 0 && x < SX - 1 && z < SZ - 1 && get(x, y, z) !== B.AIR && get(x, y, z) !== B.TNT;
+  const hardOf = t => t === B.WALL ? 18 : SOFT.has(t) ? 22 : HARD.has(t) ? 66 : 40;
+  const MATMAX = 99;
   const canStep = (h1, h2) => h1 >= 0 && h2 >= 0 && h2 - h1 <= 1 && h1 - h2 <= 3;
-  function path(sx, sz, tx, tz){ sx = Math.floor(sx); sz = Math.floor(sz); tx = Math.floor(tx); tz = Math.floor(tz);
+  function path(sx, sz, tx, tz, H){ H = H || HM; const hAt = (x, z) => x >= 0 && z >= 0 && x < SX && z < SZ ? H[z*SX + x] : -1; sx = Math.floor(sx); sz = Math.floor(sz); tx = Math.floor(tx); tz = Math.floor(tz);
     if (hAt(sx, sz) < 0) return null; if (hAt(tx, tz) < 0){ let best = null; for (let r = 1; r < 5 && !best; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (!best && hAt(tx + dx, tz + dz) >= 0) best = [tx + dx, tz + dz]; if (!best) return null; [tx, tz] = best; }
     const prev = new Int16Array(SX*SZ).fill(-1), q = [sz*SX + sx]; prev[q[0]] = q[0]; let h = 0; const goal = tz*SX + tx;
     const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-    while (h < q.length){ const c = q[h++]; if (c === goal) break; const cx = c % SX, cz = (c - cx)/SX, ch = HM[c];
+    while (h < q.length){ const c = q[h++]; if (c === goal) break; const cx = c % SX, cz = (c - cx)/SX, ch = H[c];
       for (const [dx, dz] of D){ const nx = cx + dx, nz = cz + dz, nh = hAt(nx, nz); if (!canStep(ch, nh)) continue; if (dx && dz && (!canStep(ch, hAt(cx + dx, cz)) || !canStep(ch, hAt(cx, cz + dz)) || nh !== ch)) continue;
         const n = nz*SX + nx; if (prev[n] >= 0) continue; prev[n] = c; q.push(n); }
       const lk = LADE.get(c); if (lk) for (const n of lk) if (prev[n] < 0){ prev[n] = c; q.push(n); } }
@@ -783,7 +807,7 @@ NG.defs.fp = () => {
       if (p < 3){ G3.tracer(a, ex, ey, ez, n > 1); if (p === 0) tr = [ex, ey, ez]; }
       if (party === "guest" && a.me){ if (h && h.b.alive && !(h.b.inv > 0)){ q(["h", h.b.ix, dmg, h.hd ? 1 : 0, r2(dx), r2(dz)]); hitT = h.hd ? 14 : 9; hitSnd(h.hd); G3.splat(ex, ey, ez, TEAM[a.team].c3, 6); } else if (wall) G3.decal(ex, ey, ez, wall.n, TEAM[a.team].c3); }
       else if (h){ damage(h.b, dmg, a, h.hd, [dx, dz]); G3.splat(ex, ey, ez, TEAM[a.team].c3, 6); }
-      else if (wall) G3.decal(ex, ey, ez, wall.n, TEAM[a.team].c3); }
+      else if (wall){ G3.decal(ex, ey, ez, wall.n, TEAM[a.team].c3); if (ZOM() && p === 0) blockShot(wall.x, wall.y, wall.z, a); } }
     if (tr){ if (party === "host") TRQ.push([a.ix, r2(tr[0]), r2(tr[1]), r2(tr[2]), n > 1 ? 1 : 0]); if (party === "guest" && a.me) q(["f", r2(tr[0]), r2(tr[1]), r2(tr[2]), n > 1 ? 1 : 0]); }
     if (a.me){ recoil += W.kick*stOf(a).kick; flash = 4; sfxShot(a.w); if (a.ammo === 0) setTimeout(() => reload(a), 120); }
     else if (me && Math.hypot(a.x - me.x, a.z - me.z) < 26) farShot();
@@ -802,12 +826,12 @@ NG.defs.fp = () => {
     if (a.me){ hitT = hd ? 14 : 9; hitSnd(hd); }
     if (b.me){ dmgT = 26; dmgDir = Math.atan2(-dir[0], -dir[1]); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
     if (!b.me && !b.tg) b.tg = a;
-    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = b.zb ? 1e9 : FP_RESP; b.d++; a.k++; if (a.hum && b.hum && a !== b){ a.hk = (a.hk || 0) + 1; b.hd = (b.hd || 0) + 1; } if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); } }
+    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = b.zb ? 1e9 : FP_RESP; b.d++; a.k++; if (a.hum && b.hum && a !== b){ a.hk = (a.hk || 0) + 1; b.hd = (b.hd || 0) + 1; } if (mode === "tdm") sc[a.team]++; if (party === "host") EVQ.push(["k", a.ix, b.ix, hd ? 1 : 0]); killed(a, b, hd); if (b.zb && ZOM()) zDeath(b, a); } }
   function killed(a, b, hd){
     G3.pop(b); G3.kfx(b, a.look && a.look.kfx, a.team); feed.unshift({a, b, hd, w: boomW || a.w, t: 300}); feed.length = Math.min(feed.length, 5); msgV++;
     if (a.me){ kills++; if (hd) heads++; streak = frame - lastKillT < 260 ? streak + 1 : 1; lastKillT = frame;
       const SN = ["", "", "🔥 더블 탈락!", "🔥🔥 트리플 탈락!", "⚡ 쿼드라 탈락!!", "🌈 페인트 대폭발!!!"];
-      say(b.zb ? (b.zt === 3 ? "👑 대장 좀비를 물리쳤어요!!" : hd ? "🎯 헤드샷! 좀비 막기!" : "🧟 좀비를 막았어요!") : hd ? "🎯 헤드샷!" : "🎨 탈락시켰어요!", "#ffe066", b.zt === 3 ? 1 : 0); if (streak >= 2) say(SN[Math.min(5, streak)], "#ff922b", 1); try { SFX.gold(); } catch(e) {} }
+      say(b.zb ? (b.zt === 8 ? "🐲 좀비 왕을 물리쳤어요!!!" : b.zt === 3 ? "👑 대장 좀비를 물리쳤어요!!" : b.zt === 9 ? "💰 황금 좀비를 잡았어요!" : hd ? "🎯 헤드샷! 좀비 막기!" : "🧟 좀비를 막았어요!") : hd ? "🎯 헤드샷!" : "🎨 탈락시켰어요!", "#ffe066", ZBOSS(b.zt) || b.zt === 9 ? 1 : 0); if (streak >= 2) say(SN[Math.min(5, streak)], "#ff922b", 1); try { SFX.gold(); } catch(e) {} }
     if (b.me){ deaths++; streak = 0; scoped = false; gpV = -1; try { if (document.pointerLockElement) document.exitPointerLock(); } catch(e) {} say(`😵 ${a.ani} ${a.name}에게 탈락! 6초 뒤 다시 출동`, "#ffa8a8"); } }
   function hurt(a){ dmgT = 26; dmgDir = Math.atan2(a.x - me.x, a.z - me.z); try { tone(200, 120, .1, "sawtooth", .06); } catch(e) {} }
   function say(t, c = "#fff", big = 0){ msgs.push({t, c, big, k: 120}); if (msgs.length > 3) msgs.shift(); msgV++; }
@@ -863,6 +887,7 @@ NG.defs.fp = () => {
     if (me){ const d = Math.hypot(x - me.x, y - me.y, z - me.z); if (d < 45) try { const v = Math.max(.15, 1 - d/45); tone(140, 40, .42, "sawtooth", .11*v); tone(70, 30, .5, "square", .07*v); } catch(e) {} }
     if (K.kids){ const R = rngOf(p.sd); for (let i = 0; i < K.kids; i++){ const an = i/K.kids*Math.PI*2 + R(), s3 = 4 + R()*3; spawnProj(a, 8, x, y + .2, z, Math.cos(an)*s3, 5 + R()*3, Math.sin(an)*s3, 0, p.real); } }
     if (!p.real) return;
+    if (ZOM()){ const R_ = Math.ceil(K.r); for (let X = Math.floor(x) - R_; X <= Math.floor(x) + R_; X++) for (let Y = Math.max(1, Math.floor(y) - R_); Y <= Math.floor(y) + R_; Y++) for (let Z = Math.floor(z) - R_; Z <= Math.floor(z) + R_; Z++) if (get(X, Y, Z) === B.TNT && Math.hypot(X + .5 - x, Y + .5 - y, Z + .5 - z) < K.r) tntGo(X, Y, Z, a, 6); }   // 💣 폭탄으로 🛢️ 드럼통도 펑
     boomW = "bomb"; let hitAny = 0;
     for (const b of A){ if (!b.alive || b.team === a.team || b === a) continue; const cy = b.y + (b.cr ? .6 : .9)*(b.zs || 1), dx = b.x - x, dy = cy - y, dz = b.z - z, d = Math.hypot(dx, dy, dz);
       if (d > K.r + .3*(b.zs || 1)) continue; if (d > .4 && ray(x, y, z, dx/d, dy/d, dz/d, d - .3)) continue;   // 🧱 벽 뒤는 안전해요
@@ -915,59 +940,196 @@ NG.defs.fp = () => {
      - 🧟 물감 좀비 · 🏃 날쌘 좀비(2파도부터) · 🛡️ 뚱보 좀비(3파도부터) · 👑 대장 좀비(5번째 파도마다)
      - 같이 하는 사람이 많을수록 좀비 체력이 조금씩 늘어요 · 파도 사이 쉬는 시간에 모두 다시 일어나 물감을 채워요
      - 온라인: 방장 기기가 좀비를 움직이고, 친구 기기는 받아서 그려요 (좀비 자리는 처음부터 정해 둔 ZPOOL칸) */
-  const ZOM = () => mode === "zom", ZPOOL = 30, ZMAXA = 16, CORE = 1500, CORE_P = [7.5, 28.5];
-  const ZT = [{n: "물감 좀비", e: "🧟", hp: 70, spd: 3.2, dmg: 12, s: 1, kb: 1, ani: ["frog", "pig", "dog", "cat", "monkey", "bear", "sheep", "mouse"]},
-              {n: "날쌘 좀비", e: "🏃", hp: 42, spd: 5.0, dmg: 8, s: .88, kb: 1.2, ani: ["fox", "rabbit", "deer", "chick"]},
-              {n: "뚱보 좀비", e: "🛡️", hp: 260, spd: 2.3, dmg: 22, s: 1.28, kb: .45, ani: ["rhino", "elephant", "cow"]},
-              {n: "대장 좀비", e: "👑", hp: 1300, spd: 2.9, dmg: 30, s: 1.75, kb: .15, ani: ["trex"]}];
-  let ZW = {w: 0, ph: 0, t: 0, core: CORE, left: 0, st: 0, n: 0, hitT: 0};
+  const ZOM = () => mode === "zom", ZPOOL = 34, ZMAXA = 18, CORE = 1500, CORE_P = [7.5, 28.5];
+  /* 🧟 좀비 종류 (2026.12.11 더 많이) — col: 몸 빛깔 · from: 몇 번째 파도부터 · wt: 나올 확률 무게 */
+  const ZT = [{n: "물감 좀비", e: "🧟", hp: 70, spd: 3.2, dmg: 12, s: 1, kb: 1, col: 0x7ed36f, ani: ["frog", "pig", "dog", "cat", "monkey", "bear", "sheep", "mouse"]},
+              {n: "날쌘 좀비", e: "🏃", hp: 42, spd: 5.0, dmg: 8, s: .88, kb: 1.2, col: 0x7ed36f, from: 2, wt: .5, ani: ["fox", "rabbit", "deer", "chick"]},
+              {n: "뚱보 좀비", e: "🛡️", hp: 260, spd: 2.3, dmg: 22, s: 1.28, kb: .45, col: 0x7ed36f, from: 3, wt: .3, ani: ["rhino", "elephant", "cow"]},
+              {n: "대장 좀비", e: "👑", hp: 1300, spd: 2.9, dmg: 30, s: 1.75, kb: .15, col: 0x7ed36f, ani: ["trex"]},
+              {n: "폭탄 좀비", e: "💥", hp: 55, spd: 3.7, dmg: 0, s: .95, kb: 1, col: 0xff7b3d, from: 4, wt: .22, ani: ["hedgehog", "raccoon"]},           // 가까이 오면 펑! 벽을 부숴요 · 멀리서 쏘면 좀비들끼리 펑
+              {n: "침 좀비", e: "🤢", hp: 64, spd: 3.0, dmg: 10, s: .95, kb: 1, col: 0xc0eb75, from: 6, wt: .2, ani: ["croc", "shark"]},                // 멀리서 물감 침을 뱉어요
+              {n: "점프 좀비", e: "🦘", hp: 70, spd: 3.9, dmg: 11, s: .9, kb: 1.1, col: 0x63e6be, from: 8, wt: .18, ani: ["zebra", "giraffe"]},          // 2칸 벽도 훌쩍 넘어요 → 3칸으로!
+              {n: "굴착 좀비", e: "⛏️", hp: 130, spd: 2.8, dmg: 14, s: 1.05, kb: .7, col: 0xb08968, from: 10, wt: .18, ani: ["wolf", "panda", "koala"]},  // 벽을 아주 빨리 부숴요
+              {n: "좀비 왕", e: "🐲", hp: 4200, spd: 2.4, dmg: 40, s: 2.25, kb: .06, col: 0xb197fc, ani: ["dragon"]},                                   // 10번째 파도마다 · 졸개 부르기 · 땅 쿵
+              {n: "황금 좀비", e: "💰", hp: 180, spd: 4.8, dmg: 6, s: .92, kb: .9, col: 0xffd43b, ani: ["unicorn"]}];                                     // 잡으면 🧱 블록이 잔뜩
+  const ZBOSS = t => t === 3 || t === 8, ZJMP = Object.assign({}, ST1, {jmp: 1.25});
+  /* 🌊 파도 깜짝 이벤트 (3번째 파도부터 가끔) */
+  const ZEV = [null, {e: "🌫️", n: "안개 파도", d: "안개가 껴서 멀리 안 보여요!"}, {e: "⚡", n: "질주 파도", d: "좀비들이 더 빨라요!"}, {e: "💰", n: "황금 좀비 파도", d: "황금 좀비를 잡으면 🧱 블록이 잔뜩!"},
+               {e: "🪂", n: "보급 파도", d: "하늘에서 보급 상자가 떨어져요!"}, {e: "🌕", n: "보름달 파도", d: "좀비가 더 튼튼해요 · 대신 잡을 때마다 🧱 +1"}];
+  let ZW = {w: 0, ph: 0, t: 0, core: CORE, left: 0, st: 0, n: 0, hitT: 0, ev: 0, gold: 0};
   const zAlive = () => A.reduce((n, a) => n + (a.zb && a.alive ? 1 : 0), 0);
-  const zLook = (t, i) => ({ani: ZT[t].ani[i % ZT[t].ani.length], suit: t === 3 ? "night" : "forest", gun: "rf", skin: "team", helm: "none", armor: t === 2 ? "heavy" : "vest", acc: "none"});
-  function zSetType(a, t){ if (a.zt === t) return; a.zt = t; const Z = ZT[t]; a.zs = Z.s; a.ani = Z.e; a.name = Z.n; a.look = zLook(t, a.i); a.lk = FPG.lk(a.look); G3.unchar(a); }
+  const zLook = (t, i) => ({ani: ZT[t].ani[i % ZT[t].ani.length], suit: ZBOSS(t) ? "night" : t === 9 ? "gold" : "forest", gun: "rf", skin: "team", helm: "none", armor: t === 2 || t === 8 ? "heavy" : "vest", acc: "none"});
+  function zSetType(a, t){ if (a.zt === t) return; a.zt = t; const Z = ZT[t]; a.zs = Z.s; a.ani = Z.e; a.name = Z.n; a.look = zLook(t, a.i); a.lk = FPG.lk(a.look); a.st = t === 6 ? ZJMP : ST1; G3.unchar(a); }
   function mkZombie(i, ix){ const a = {team: 1, i, ix, hum: false, bot: true, zb: true, me: false, sid: null, life: 0, look: zLook(0, i), st: ST1, lk: "", ani: "🧟", name: "물감 좀비", pri: "rf", w: "rf", k: 0, d: 0, fcd: 0, onG: false, mv: 0, step: 0, zt: -1, zs: 1,
-      x: mx(6) + .5, y: 1, z: CZ, vx: 0, vy: 0, vz: 0, hp: 0, alive: false, respT: 1e9, inv: 0, yaw: -Math.PI/2, pitch: 0, cr: false, kbx: 0, kbz: 0, atk: 0, rp: 0, ammo: 0, rl: 0};
+      x: mx(6) + .5, y: 1, z: CZ, vx: 0, vy: 0, vz: 0, hp: 0, alive: false, respT: 1e9, inv: 0, yaw: -Math.PI/2, pitch: 0, cr: false, kbx: 0, kbz: 0, atk: 0, rp: 0, ammo: 0, rl: 0, wallC: -1};
     zSetType(a, 0); return a; }
-  /* 파도 하나에 나오는 좀비 수 · 체력 배율 (사람이 많을수록 조금 더 튼튼) */
+  /* 파도 하나에 나오는 좀비 수 · 체력 배율 (사람이 많을수록 조금 더 튼튼 · 30번째 파도 뒤로는 천천히 세져요) */
   const zTeamN = () => A.filter(a => a.team === 0).length;
-  const zCount = w => Math.min(80, Math.round((6 + w*2.6)*(.75 + .12*zTeamN())));
-  const zHpK = w => (1 + .13*(w - 1))*(.65 + .12*zTeamN());
-  function zSpawn(){ const a = A.find(b => b.zb && !b.alive); if (!a) return false; const w = ZW.w, k = ZW.n++;
-    const r = Math.random(), t = w % 5 === 0 && k === 0 ? 3 : w >= 3 && r < Math.min(.3, .12 + .015*w) ? 2 : w >= 2 && r < .45 ? 1 : 0; zSetType(a, t);
-    const P = SPAWN.map(([x, z]) => [mx(x) + .5, z + .5]).concat([[mx(17) + .5, 4.5], [mx(17) + .5, SZ - 4.5]]), p = P[Math.floor(Math.random()*P.length)];
-    a.x = p[0] + Math.random()*.6 - .3; a.z = p[1] + Math.random()*.6 - .3; a.y = 1; a.vx = a.vy = a.vz = 0; a.kbx = a.kbz = 0; a.life++; a.alive = true; a.inv = 0; a.respT = 1e9;
-    a.hp = a.mhp = Math.round(ZT[t].hp*zHpK(w)*(t === 3 ? .8 + .2*Math.ceil(w/5) : 1)); a.path = null; a.tg = null; a.atk = 30; a.rp = k % 30; a.yaw = -Math.PI/2;
-    if (t === 3) zMsg("b", w); return true; }
-  let zMsg = function(k, w){ if (k === "w"){ say(`🌊 ${w}번째 파도! 좀비가 몰려와요`, "#8ce99a", 1); if (w % 5 === 0) say("👑 대장 좀비가 함께 와요! 모두 함께 쏴요", "#ffa94d"); try { tone(220, 110, .5, "sawtooth", .06); tone(330, 165, .5, "sawtooth", .04, .15); } catch(e) {} }
-    else if (k === "c"){ say(`✅ ${w}번째 파도를 막았어요!${w < goal ? " 잠깐 쉬어요 · 모두 다시 출동!" : ""}`, "#ffe066", 1); try { SFX.gold(); } catch(e) {} }
-    else if (k === "b") say("👑 대장 좀비 등장!", "#ff922b", 1); };
-  if (party === "host") { const zm0 = zMsg; zMsg = (k, w) => { EVQ.push(["W", k, w]); zm0(k, w); }; }
-  function zWaveStart(){ ZW.w++; ZW.ph = 1; ZW.left = zCount(ZW.w) + (ZW.w % 5 === 0 ? 1 : 0); ZW.n = 0; ZW.st = 20; zMsg("w", ZW.w); }
+  const zCount = w => Math.min(90, Math.round((6 + Math.min(w, 30)*2.6 + Math.max(0, w - 30)*.8)*(.75 + .12*zTeamN())));
+  const zHpK = w => (1 + .13*Math.min(w - 1, 29) + .05*Math.max(0, w - 30))*(.65 + .12*zTeamN());
+  function zPick(w, k){
+    if (k === 0 && w % 5 === 0) return w % 10 === 0 ? 8 : 3;
+    if (ZW.gold && k === 3){ ZW.gold = 0; return 9; }
+    let tot = 1; const L = [[0, 1]];
+    for (let j = 1; j < ZT.length; j++){ const Z = ZT[j]; if (!Z.from || w < Z.from) continue; const wt = Z.wt*Math.min(1.6, .6 + .06*(w - Z.from)); L.push([j, wt]); tot += wt; }
+    let r = Math.random()*tot; for (const [j, wt] of L){ if ((r -= wt) <= 0) return j; } return 0; }
+  function zSpawn(t, at){ const a = A.find(b => b.zb && !b.alive); if (!a) return false; const w = ZW.w, k = at ? -1 : ZW.n++;
+    if (t == null) t = zPick(w, k); zSetType(a, t);
+    let p; if (at) p = at; else { const P = SPAWN.map(([x, z]) => [mx(x) + .5, z + .5]).concat([[mx(17) + .5, 4.5], [mx(17) + .5, SZ - 4.5]]); p = P[Math.floor(Math.random()*P.length)]; }
+    a.x = p[0] + Math.random()*.6 - .3; a.z = p[1] + Math.random()*.6 - .3; a.y = at ? at[2] : 1; a.vx = a.vy = a.vz = 0; a.kbx = a.kbz = 0; a.life++; a.alive = true; a.inv = 0; a.respT = 1e9; a.wallC = -1; a.sumT = 300; a.stompT = 200;
+    a.hp = a.mhp = Math.round(ZT[t].hp*zHpK(w)*(ZBOSS(t) ? .8 + .2*Math.ceil(w/5) : 1)*(ZW.ev === 5 ? 1.3 : 1)); a.path = null; a.tg = null; a.atk = 30; a.rp = (k < 0 ? 0 : k) % 30; a.yaw = -Math.PI/2;
+    if (ZBOSS(t)) zMsg("b", w, t); else if (t === 9) zMsg("g0", w); return true; }
+  let zMsg = function(k, w, x){
+    if (k === "w"){ say(`🌊 ${w}번째 파도! 좀비가 몰려와요`, "#8ce99a", 1); const E = ZEV[x | 0]; if (E) say(`${E.e} ${E.n}! ${E.d}`, "#ffd8a8", 1);
+      if (w % 10 === 0) say("🐲 좀비 왕이 와요!! 모두 함께 쏴요", "#d0bfff"); else if (w % 5 === 0) say("👑 대장 좀비가 함께 와요! 모두 함께 쏴요", "#ffa94d");
+      try { tone(220, 110, .5, "sawtooth", .06); tone(330, 165, .5, "sawtooth", .04, .15); } catch(e) {} }
+    else if (k === "c"){ say(`✅ ${w}번째 파도를 막았어요!${w < goal ? " 쉬는 동안 ⛏️ 캐고 🧱 벽을 쌓아요!" : ""}`, "#ffe066", 1); try { SFX.gold(); } catch(e) {} }
+    else if (k === "b") say(x === 8 ? "🐲 좀비 왕 등장!!" : "👑 대장 좀비 등장!", x === 8 ? "#d0bfff" : "#ff922b", 1);
+    else if (k === "g0") say("💰 황금 좀비가 나타났어요! 놓치지 마요", "#ffd43b", 1);
+    else if (k === "g") say("💰 황금 좀비를 잡았어요! 모두 🧱 블록 +6 · 잡은 친구는 +15", "#ffd43b", 1);
+    else if (k === "s") say("🐲 좀비 왕이 졸개를 불렀어요!", "#d0bfff");
+    else if (k === "d") say("🪂 보급 상자가 떨어져요! 먼저 가서 열어요 (🧱 +10 · 체력 · 물감)", "#74c0fc"); };
+  if (party === "host") { const zm0 = zMsg; zMsg = (k, w, x) => { EVQ.push(["W", k, w, x | 0]); zm0(k, w, x); }; }
+  function zWaveStart(){ ZW.w++; ZW.ph = 1; const w = ZW.w; ZW.ev = w >= 3 && w % 5 && Math.random() < .55 ? 1 + Math.floor(Math.random()*5) : 0; ZW.gold = ZW.ev === 3 ? 1 : 0;
+    ZW.left = zCount(w) + (w % 5 === 0 ? 1 : 0) + ZW.gold; ZW.n = 0; ZW.st = 20; zMsg("w", w, ZW.ev); if (ZW.ev === 4){ dropAdd(); dropAdd(); } }
   function zWaveEnd(){ zMsg("c", ZW.w); if (ZW.w >= goal){ sc = [1, 0]; endGame(); return; }
-    ZW.ph = 0; ZW.t = 9*60; for (const a of A) if (a.team === 0){ if (!a.alive) a.respT = Math.min(a.respT, 30); a.wa = {}; if (a.alive){ a.hp = 100; a.ammo = GUN[a.w].mag; a.rl = 0; } } }
-  /* 🧟 좀비 한 마리: 가까운 사람(18칸 안)을 쫓고, 없으면 🎁 보급 상자로 · 벽이 막으면 펄쩍 */
+    ZW.ph = 0; ZW.ev = 0; ZW.t = (ZW.w % 5 === 4 ? 16 : 12)*60; dropAdd();   // ⏳ 쉬는 시간: 벽 쌓을 시간을 넉넉히 (보스 파도 앞은 더 길게)
+    for (const a of A) if (a.team === 0){ if (!a.alive) a.respT = Math.min(a.respT, 30); a.wa = {}; if (a.alive){ a.hp = 100; a.ammo = GUN[a.w].mag; a.rl = 0; a.bombs = BOMBN; } } }
+  /* 🧱 좀비가 가려는 쪽을 막고 있는 '쌓은 벽' 칸 (없으면 -1) */
+  function zFront(a, wx, wz){ const y0 = Math.floor(a.y + .01), sx = Math.sign(wx), sz = Math.sign(wz), C = [];
+    if (sx) C.push([Math.floor(a.x + sx*.62), Math.floor(a.z)]); if (sz) C.push([Math.floor(a.x), Math.floor(a.z + sz*.62)]); if (sx && sz) C.push([Math.floor(a.x + sx*.62), Math.floor(a.z + sz*.62)]);
+    for (const [x, z] of C) for (const y of [y0, y0 + 1]) if (get(x, y, z) === B.WALL) return idx(x, y, z); return -1; }
+  function zWallHit(i, d){ if (!WHP.has(i)) return; const hp = WHP.get(i) - d, [x, y, z] = cellXYZ(i);
+    if (party === "host") EVQ.push(["b", i, hp <= 0 ? 1 : 0]); wallFx(i, hp <= 0);
+    if (hp <= 0) setB(x, y, z, B.AIR); else WHP.set(i, hp); }
+  function wallFx(i, broke){ const [x, y, z] = cellXYZ(i); G3.splat(x + .5, y + .5, z + .5, 0xb0793f, broke ? 14 : 4);
+    if (me && Math.hypot(x - me.x, z - me.z) < 22) try { broke ? tone(180, 60, .18, "square", .05) : tone(260, 200, .04, "square", .03); } catch(e) {} }
+  /* 💥 좀비 막기 폭발 (폭탄 좀비 · 🛢️ 드럼통 · 🐲 땅 쿵): o = {hum 사람 피해, zom 좀비 피해, wall 벽 피해, core 상자 피해, src 터뜨린 좀비, by 좀비를 잡은 걸로 칠 사람, c 색} */
+  function boomFx(x, y, z, r, c){ G3.boom(x, y, z, r, c, false); if (me){ const d = Math.hypot(x - me.x, y - me.y, z - me.z); if (d < 45) try { const v = Math.max(.15, 1 - d/45); tone(140, 40, .42, "sawtooth", .11*v); tone(70, 30, .5, "square", .07*v); } catch(e) {} if (d < 14) G3.shk = Math.max(G3.shk || 0, (1 - d/14)*.9); } }
+  function zBoom(x, y, z, r, o){ boomFx(x, y, z, r, o.c || 0xff922b); if (party === "host") EVQ.push(["X", r2(x), r2(y), r2(z), r, o.c || 0xff922b]);
+    boomW = "bomb";
+    for (const b of A){ if (!b.alive || b === o.src) continue; const dm = b.zb ? o.zom : o.hum; if (!dm) continue;
+      const cy = b.y + .9*(b.zs || 1), dx = b.x - x, dy = cy - y, dz = b.z - z, d = Math.hypot(dx, dy, dz); if (d > r + .3*(b.zs || 1)) continue;
+      if (d > .4 && ray(x, y, z, dx/d, dy/d, dz/d, d - .3)) continue;   // 🧱 벽 뒤는 안전해요
+      const by = b.zb ? (o.by || me) : (o.src || me); if (by === b) continue; damage(b, dm*(1 - .6*Math.min(1, d/r)), by, false, d > .01 ? [dx/d, dz/d] : [0, 0]); }
+    boomW = null;
+    const R_ = Math.ceil(r); for (let X = Math.floor(x) - R_; X <= Math.floor(x) + R_; X++) for (let Y = Math.max(1, Math.floor(y) - R_); Y <= Math.floor(y) + R_; Y++) for (let Z = Math.floor(z) - R_; Z <= Math.floor(z) + R_; Z++){
+      const t = get(X, Y, Z); if (t !== B.WALL && t !== B.TNT) continue; const d = Math.hypot(X + .5 - x, Y + .5 - y, Z + .5 - z); if (d > r) continue;
+      if (t === B.WALL && o.wall && d < r*.85) zWallHit(idx(X, Y, Z), o.wall*(1 - .5*d/r)); else if (t === B.TNT) tntGo(X, Y, Z, o.by || me, 10); }
+    if (o.core && Math.hypot(CORE_P[0] - x, CORE_P[1] - z) < r + 1){ ZW.core = Math.max(0, ZW.core - o.core); ZW.hitT = 20; if (ZW.core <= 0 && state === "play"){ sc = [0, 1]; endGame(); } } }
+  /* 🛢️ 빨간 드럼통: 두 번 맞으면 펑! (좀비만 다쳐요 · 옆 드럼통도 줄줄이) */
+  const TNTQ = [];
+  function blockShot(x, y, z, a){ if (!ZOM() || party === "guest" || get(x, y, z) !== B.TNT) return; const i = idx(x, y, z), n = (BHP.get(i) || 0) + 1; if (n >= 2) tntGo(x, y, z, a, 0); else { BHP.set(i, n); G3.splat(x + .5, y + .7, z + .5, 0xff6b3d, 5); } }
+  function tntGo(x, y, z, a, delay){ if (TNTQ.some(q_ => q_.x === x && q_.y === y && q_.z === z)) return; TNTQ.push({x, y, z, a: a || me, t: frame + delay}); }
+  function tntStep(){ for (let j = TNTQ.length - 1; j >= 0; j--){ const q_ = TNTQ[j]; if (frame < q_.t) continue; TNTQ.splice(j, 1); if (get(q_.x, q_.y, q_.z) !== B.TNT) continue;
+      setB(q_.x, q_.y, q_.z, B.AIR); zBoom(q_.x + .5, q_.y + .5, q_.z + .5, 4.3, {zom: 170, hum: 0, wall: 0, by: q_.a, c: 0xff6b3d}); } }
+  /* 🌵 가시 덫: 밟은 좀비는 느려지고 조금씩 다쳐요 · 오래 밟히면 닳아 없어져요 */
+  let TRP = [], trVer = 0; const TRAPHP = 900;
+  const trapAt = (x, z) => TRP.find(t => t.x === x && t.z === z);
+  function trapDmg(b, d, o){ if (!b.alive) return; b.hp -= d; b.hitT = 6;
+    if (b.hp <= 0){ b.alive = false; b.hp = 0; b.respT = 1e9; b.d++; o.k++; if (party === "host") EVQ.push(["k", o.ix, b.ix, 0]); killed(o, b, false); zDeath(b, o); } }
+  /* 🪂 보급 상자: 쉬는 시간마다 하나 · 🪂 보급 파도엔 둘 더 */
+  let DROPS = [];
+  function dropAdd(){ if (party === "guest" || DROPS.length >= 4) return; for (let k = 0; k < 40; k++){ const X = 18 + Math.floor(Math.random()*26), Z = 4 + Math.floor(Math.random()*(SZ - 8)), h = hAt(X, Z);
+      if (h < 1 || h > 4 || trapAt(X, Z) || !path(3.5, 22.5, X + .5, Z + .5)) continue; DROPS.push({x: X + .5, z: Z + .5, ty: h, y: h + 24, t: 0}); zMsg("d", ZW.w); return; } }
+  function dropStep(){ for (let j = DROPS.length - 1; j >= 0; j--){ const d = DROPS[j]; d.t++; if (d.y > d.ty) d.y = Math.max(d.ty, d.y - .09);
+      if (d.t > 75*60){ DROPS.splice(j, 1); continue; } if (d.y > d.ty + .2) continue;
+      for (const a of A){ if (a.team !== 0 || !a.alive || !a.hum || Math.hypot(a.x - d.x, a.z - d.z) > 1.1 || Math.abs(a.y - d.ty) > 1.6) continue;
+        DROPS.splice(j, 1); dropFx(a); if (party === "host") EVQ.push(["D", a.ix]); break; } } }
+  function dropFx(a){ if (party !== "guest"){ a.mat = Math.min(MATMAX, (a.mat | 0) + 10); a.hp = Math.min(100, a.hp + 40); } if (party !== "guest" || a.me){ a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.bombs = BOMBN; }
+    if (a.me){ say("🪂 보급 상자! 🧱 +10 · ❤️ +40 · 물감·폭탄 가득", "#74c0fc", 1); try { SFX.gold(); } catch(e) {} } }
+  /* 🧟 좀비가 쓰러질 때: 💥 폭탄 좀비는 펑(좀비들만) · 💰 황금 좀비는 블록 선물 · 🌕 보름달엔 블록 +1 */
+  function zDeath(b, a){ if (party === "guest") return;
+    if (b.zt === 4) zBoom(b.x, b.y + .8, b.z, 3.3, {zom: 75, hum: 0, wall: 0, by: a && !a.zb ? a : me, c: 0xff7b3d});
+    if (b.zt === 9){ for (const c of A) if (c.team === 0 && c.hum) c.mat = Math.min(MATMAX, (c.mat | 0) + 6); if (a && !a.zb) a.mat = Math.min(MATMAX, (a.mat | 0) + 9); zMsg("g", ZW.w); }
+    if (ZW.ev === 5 && a && a.hum) a.mat = Math.min(MATMAX, (a.mat | 0) + 1); }
+  /* 🧟 좀비 한 마리: 가까운 사람(18칸 안)을 쫓고, 없으면 🎁 보급 상자로 · 쌓은 벽이 막으면 부숴요 · 다른 벽은 펄쩍 */
   function zStep(a){ const Z = ZT[a.zt];
     if (--a.rp <= 0){ a.rp = 30 + Math.floor(Math.random()*12); let best = null, bd = 18;
       for (const b of A){ if (b.team !== 0 || !b.alive) continue; const d = Math.hypot(b.x - a.x, b.z - a.z) + Math.abs(b.y - a.y)*2; if (d < bd){ bd = d; best = b; } }
-      a.tg = best; const tx = best ? best.x : CORE_P[0], tz = best ? best.z : CORE_P[1]; a.path = path(a.x, a.z, tx, tz); if (a.path && a.path.length > 1) a.path.shift(); }
+      a.tg = best; const tx = best ? best.x : CORE_P[0], tz = best ? best.z : CORE_P[1]; a.path = path(a.x, a.z, tx, tz) || path(a.x, a.z, tx, tz, HMW); if (a.path && a.path.length > 1) a.path.shift(); }
     const tx = a.tg && a.tg.alive ? a.tg.x : CORE_P[0], tz = a.tg && a.tg.alive ? a.tg.z : CORE_P[1], dd = Math.hypot(tx - a.x, tz - a.z);
     let wx = 0, wz = 0, gx = tx, gz = tz;
     if (dd > 2.6 && a.path && a.path.length){ const [px, pz] = a.path[0]; if (Math.hypot(px - a.x, pz - a.z) < .45) a.path.shift(); else { gx = px; gz = pz; } }
-    const gd = Math.hypot(gx - a.x, gz - a.z), sp = Z.spd*(1 + Math.min(.3, .02*(ZW.w - 1)))*(a.tg ? 1 : .9);
-    if (gd > .05 && dd > (a.tg ? .9 : 1.5)){ wx = (gx - a.x)/gd*sp; wz = (gz - a.z)/gd*sp; }
+    const tr = trapAt(Math.floor(a.x), Math.floor(a.z)), onTrap = tr && Math.abs(tr.y - a.y) < .7 && a.zt !== 8;
+    const gd = Math.hypot(gx - a.x, gz - a.z), sp = Z.spd*(1 + Math.min(.3, .02*(ZW.w - 1)))*(a.tg ? 1 : .9)*(ZW.ev === 2 ? 1.3 : 1)*(onTrap ? .45 : 1);
+    if (a.zt === 5 && (frame + a.ix) % 20 === 0) a.spOK = !!(a.tg && a.tg.alive && dd < 9.5 && see(a, a.tg));
+    const spit = a.zt === 5 && a.spOK && a.tg && a.tg.alive && dd < 9.5;
+    if (gd > .05 && dd > (a.tg ? (a.zt === 5 && spit ? 6 : .9) : 1.5)){ wx = (gx - a.x)/gd*sp; wz = (gz - a.z)/gd*sp; }
     for (const b of A){ if (b === a || !b.zb || !b.alive) continue; const ox = a.x - b.x, oz = a.z - b.z, o = ox*ox + oz*oz; if (o < .5 && o > 1e-4){ const f = (.5 - o)*3; wx += ox*f; wz += oz*f; } }   // 겹치지 않게
     const ty = Math.atan2(tx - a.x, tz - a.z); let dy = ty - a.yaw; while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2; a.yaw += dy*.2;
     a.mv = Math.min(1.4, Math.hypot(wx, wz)/WALKV); wx += a.kbx; wz += a.kbz; a.kbx *= .82; a.kbz *= .82;
-    physics(a, wx, wz, a.hitWall && a.onG); a.hitWall = 0;
-    /* 🖐️ 물감 묻히기 · 🎁 상자 치기 */
+    physics(a, wx, wz, a.jq); a.jq = false; const hw = a.hitWall; a.hitWall = 0;
+    if (hw){ const blk = zFront(a, wx, wz); if (blk >= 0){ a.wallC = blk; a.jq = a.zt === 6 && a.onG; } else a.jq = a.onG && Math.random() < .2; }   // 🧱 쌓은 벽에 막히면 뛰지 않고 부숴요 (🦘 점프 좀비는 넘어요)
+    else if (Math.hypot(wx, wz) > .5 && frame % 30 === a.ix % 30) a.wallC = -1;
+    /* 🌵 가시 덫 */
+    if (onTrap){ tr.hp -= ZBOSS(a.zt) ? 4 : 1; if ((frame + a.ix) % 20 === 0) trapDmg(a, 9, A[tr.o] && A[tr.o].team === 0 ? A[tr.o] : me); if (tr.hp <= 0){ TRP = TRP.filter(t => t !== tr); trVer++; } if (!a.alive) return; }
+    /* 🐲 좀비 왕: 졸개 부르기 · 땅 쿵 */
+    if (a.zt === 8){ if (--a.sumT <= 0){ a.sumT = 420; let n = 0; for (let j = 0; j < 3; j++) if (zAlive() < ZMAXA + 4 && zSpawn(0, [a.x + Math.random()*3 - 1.5, a.z + Math.random()*3 - 1.5, a.y])) n++; if (n) zMsg("s", ZW.w); }
+      if (--a.stompT <= 0){ a.stompT = 300; zBoom(a.x, a.y + .4, a.z, 3.6, {hum: 26, zom: 0, wall: 110, src: a, c: 0xb197fc}); } }
+    /* 🖐️ 물감 묻히기 · 🎁 상자 치기 · 🧱 벽 부수기 · 💥 펑 · 🤢 침 */
     if (a.atk > 0) a.atk--;
+    else if (a.zt === 4){ if ((a.tg && a.tg.alive && dd < 1.6 && Math.abs(a.tg.y - a.y) < 1.6) || a.wallC >= 0 || Math.hypot(CORE_P[0] - a.x, CORE_P[1] - a.z) < 2.2){
+        a.alive = false; a.hp = 0; a.respT = 1e9; G3.pop(a);
+        zBoom(a.x, a.y + .8, a.z, 3.2, {hum: 34*[.75, 1, 1.25][lv], zom: 0, wall: 240, core: 110, src: a, c: 0xff7b3d}); return; } }
+    else if (a.zt === 5 && spit && dd > 2.2){ a.atk = 100; a.shotT = frame; const b = a.tg, hitP = Math.random() < [.45, .6, .75][lv]*(b.cr ? .6 : 1), ox = (Math.random() - .5)*(hitP ? .3 : 2.4);
+      const ex = b.x + ox, ey = b.y + 1.1 + (hitP ? 0 : Math.random()), ez = b.z + (Math.random() - .5)*(hitP ? .3 : 2.4); G3.tracer(a, ex, ey, ez, 0); if (party === "host") TRQ.push([a.ix, r2(ex), r2(ey), r2(ez), 0]);
+      if (hitP) damage(b, Z.dmg*[.75, 1, 1.25][lv], a, false, [(b.x - a.x)/(dd || 1), (b.z - a.z)/(dd || 1)]); }
     else if (a.tg && a.tg.alive && dd < 1.25*a.zs && Math.abs(a.tg.y - a.y) < 1.6){ a.atk = 48; damage(a.tg, Z.dmg*[.75, 1, 1.25][lv], a, false, [(a.tg.x - a.x)/(dd || 1), (a.tg.z - a.z)/(dd || 1)]); a.hitT = 6; }
-    else if (Math.hypot(CORE_P[0] - a.x, CORE_P[1] - a.z) < 1.9){ a.atk = 48; ZW.core = Math.max(0, ZW.core - Z.dmg*.75); ZW.hitT = 20; if (ZW.core <= 0 && state === "play"){ sc = [0, 1]; endGame(); } }
-    if (a.y < -3 || (ZW.ph === 1 && frame % 600 === a.ix % 600 && a.lastP && Math.hypot(a.x - a.lastP[0], a.z - a.lastP[1]) < .6)){ a.path = null; a.rp = 0; if (a.y < -3){ a.x = mx(6) + .5; a.z = CZ; a.y = 1; } }   // 꼭 끼면 길을 다시 찾아요
+    else if (a.wallC >= 0 && WHP.has(a.wallC)){ a.atk = 48; a.hitT = 6; zWallHit(a.wallC, Math.max(10, Z.dmg)*(a.zt === 7 ? 4 : 1.2)); if (!WHP.has(a.wallC)) a.wallC = -1; }
+    else if (Math.hypot(CORE_P[0] - a.x, CORE_P[1] - a.z) < 1.9){ a.atk = 48; ZW.core = Math.max(0, ZW.core - Math.max(6, Z.dmg)*.75); ZW.hitT = 20; if (ZW.core <= 0 && state === "play"){ sc = [0, 1]; endGame(); } }
+    if (a.wallC >= 0 && !WHP.has(a.wallC)) a.wallC = -1;
+    if (a.y < -3 || (ZW.ph === 1 && frame % 600 === a.ix % 600 && a.lastP && Math.hypot(a.x - a.lastP[0], a.z - a.lastP[1]) < .6 && a.wallC < 0)){ a.path = null; a.rp = 0; if (a.y < -3){ a.x = mx(6) + .5; a.z = CZ; a.y = 1; } }   // 꼭 끼면 길을 다시 찾아요
     if (frame % 600 === a.ix % 600) a.lastP = [a.x, a.z]; }
-  function zomStep(){ if (ZW.hitT > 0) ZW.hitT--;
+  /* 🧱 처음부터 있는 장애물: 🛢️ 빨간 드럼통 · 🌵 가시 덫 · 기지 문 앞 낮은 바리케이드 (방장·혼자 기기만 놓고, 친구 기기는 받아요) */
+  function zObstacles(){ if (party === "guest") return; TRP = []; trVer++; DROPS = []; TNTQ.length = 0;
+    const free = (X, Z) => { const h = hAt(X, Z); return h >= 1 && h <= 3 && get(X, h, Z) === B.AIR && !LADM.has(Z*SX + X) && !ITM.some(it => Math.floor(it.x) === X && Math.floor(it.z) === Z) ? h : -1; };
+    let n = 0; for (let k = 0; k < 400 && n < 12; k++){ const X = 20 + Math.floor(Math.random()*44), Z = 3 + Math.floor(Math.random()*(SZ - 6)), h = free(X, Z); if (h < 0 || get(X + 1, h, Z) || get(X - 1, h, Z) || get(X, h, Z + 1) || get(X, h, Z - 1)) continue; setB(X, h, Z, B.TNT); n++; }
+    const fx = 18; [[8, 10], [27, 30], [47, 50]].forEach(([z0, z1]) => { for (let Z = z0; Z <= z1; Z++){ const h = hAt(fx, Z); if (h < 1 || h > 2 || Z === Math.floor((z0 + z1)/2)) continue; setB(fx, h, Z, B.WALL); } });   // 기지 문 앞: 1칸 높이(좀비가 넘어요 → 더 쌓아요!) · 가운데 한 칸은 비워 둬요
+    [[21, 9], [21, 28], [21, 48], [26, 18], [26, 39]].forEach(([x, z]) => { for (let r = 0; r < 3; r++){ const X = x + r, h = free(X, z); if (h >= 0 && !trapAt(X, z)){ TRP.push({x: X, z, y: h, hp: TRAPHP, o: -1}); break; } } }); }
+  function zExtra(){ tntStep(); dropStep(); }
+  function zomStep(){ if (ZW.hitT > 0) ZW.hitT--; zExtra();
     if (ZW.ph === 0){ if (--ZW.t <= 0) zWaveStart(); else if (ZW.t <= 180 && ZW.t % 60 === 0) try { tone(660, 660, .08, "square", .04); } catch(e) {} return; }
-    if (ZW.left > 0 && --ZW.st <= 0){ ZW.st = Math.max(14, 44 - ZW.w*2); if (zAlive() < ZMAXA && zSpawn()) ZW.left--; }
+    if (ZW.left > 0 && --ZW.st <= 0){ ZW.st = Math.max(12, 44 - ZW.w*2); if (zAlive() < ZMAXA && zSpawn()) ZW.left--; }
     if (ZW.left <= 0 && !zAlive()) zWaveEnd(); }
+
+  /* ======================= ⛏️ 내 손: 캐기 · 쌓기 (좀비 막기) =======================
+     B(📱 🧱 단추)로 바꿔요: 🔫 총 → 🧱 벽 쌓기 → 🌵 가시 덫 → 🔫 · 짓기 손일 때 발사 = ⛏️ 캐기(꾹), 조준(E·오른쪽 클릭) = 놓기 */
+  let bm = 0, mineK = -1, mineP = 0, BTG = null, swing = 0;
+  function bTarget(a){ const ox = a.x, oy = eyeOf(a), oz = a.z, cp = Math.cos(a.pitch), dx = Math.sin(a.yaw)*cp, dy = Math.sin(a.pitch), dz = Math.cos(a.yaw)*cp, h = ray(ox, oy, oz, dx, dy, dz, 5.5);
+    if (!h || h.y < 0 || h.y >= SY) return null; const px = h.x + h.n[0], py = h.y + h.n[1], pz = h.z + h.n[2];
+    return {x: h.x, y: h.y, z: h.z, n: h.n, px, py, pz, mine: minable(h.x, h.y, h.z), ok: placeOK(a, bm, px, py, pz) === ""}; }
+  /* 놓을 수 있으면 "" · 아니면 이유 */
+  function placeOK(a, k, x, y, z){ if (!ZOM() || !k) return "x"; if (y < 1 || y > 8 || x < 1 || z < 1 || x > SX - 2 || z > SZ - 2) return "🚫 거기는 못 놓아요"; if (get(x, y, z) !== B.AIR) return "🚫 자리가 차 있어요";
+    if (Math.hypot(x + .5 - a.x, y + .5 - eyeOf(a), z + .5 - a.z) > 7) return "🚫 너무 멀어요";
+    if ((a.mat | 0) < (k === 2 ? 3 : 1)) return k === 2 ? "🧱 블록이 3개 있어야 덫을 놓아요 · ⛏️ 먼저 캐요!" : "🧱 블록이 없어요 · ⛏️ 먼저 캐요!";
+    if (Math.abs(x + .5 - CORE_P[0]) < 1.4 && Math.abs(z + .5 - CORE_P[1]) < 1.4) return "🚫 보급 상자 자리예요";
+    if (k === 2){ if (!solid(x, y - 1, z) || get(x, y - 1, z) === B.TNT) return "🌵 덫은 바닥 위에 놓아요"; if (trapAt(x, z)) return "🌵 이미 덫이 있어요"; return ""; }
+    for (const b of A){ if (!b.alive) continue; const r_ = R*(b.zs || 1) + .5; if (Math.abs(b.x - (x + .5)) < r_ && Math.abs(b.z - (z + .5)) < r_ && b.y < y + 1 && b.y + ht(b)*(b.zs || 1) > y) return "🚫 누가 서 있어요"; }
+    return ""; }
+  function hostMine(a, x, y, z){ if (!minable(x, y, z) || Math.hypot(x + .5 - a.x, y + .5 - eyeOf(a), z + .5 - a.z) > 7.5) return false; const t = get(x, y, z);
+    setB(x, y, z, B.AIR); a.mat = Math.min(MATMAX, (a.mat | 0) + 1); if (t !== B.WALL) G3.splat(x + .5, y + .5, z + .5, 0xb0793f, 6); return true; }
+  function hostPlace(a, x, y, z, k){ if (placeOK(a, k, x, y, z)) return false;
+    if (k === 2){ TRP.push({x, z, y, hp: TRAPHP, o: a.ix}); trVer++; a.mat -= 3; } else { setB(x, y, z, B.WALL); a.mat--; } return true; }
+  function bmSet(v){ if (!ZOM() && v) return; bm = v; mineP = 0; mineK = -1; scoped = false; fireHold = false; bmUI();
+    if (bm) say(bm === 1 ? (touchUI ? "🧱 벽 쌓기! ⛏️ 캐기 단추를 꾹 · 🧱 쌓기 단추로 쌓아요" : "🧱 벽 쌓기! 꾹 클릭해서 ⛏️ 캐고 · E·오른쪽 클릭으로 쌓아요") : "🌵 가시 덫! 바닥에 놓으면 좀비가 느려지고 다쳐요 (🧱 3개)", "#ffe066"); }
+  function bmUI(){ if (!root) return; const f = root.querySelectorAll(".fp-fire,.fp-fire2"), aim = root.querySelector(".fp-aim"), bb = root.querySelector(".fp-bld");
+    f.forEach(e => { e.innerHTML = bm ? "⛏️<b>캐기</b>" : "🎨<b>발사</b>"; e.classList.toggle("mine", !!bm); }); if (aim){ aim.innerHTML = bm === 1 ? "🧱<b>쌓기</b>" : bm === 2 ? "🌵<b>덫</b>" : "🎯<b>조준</b>"; aim.classList.toggle("bld", !!bm); }
+    if (bb){ bb.innerHTML = bm === 0 ? "🧱<b>짓기</b>" : bm === 1 ? "🌵<b>덫으로</b>" : "🔫<b>총으로</b>"; bb.classList.toggle("on", !!bm); } }
+  function placeAct(){ if (!bm || !me || !me.alive) return; const t = BTG || bTarget(me); if (!t){ say("🧱 블록 쪽을 바라보고 놓아요", "#ffd8a8"); return; }
+    let {px, py, pz} = t; if (bm === 2 && t.n[1] !== 1){ px = t.x; py = t.y + 1; pz = t.z; }   // 덫: 블록 옆면을 보고 있어도 그 위에
+    const why = placeOK(me, bm, px, py, pz); if (why){ say(why, "#ffa8a8"); try { tone(200, 150, .06, "square", .03); } catch(e) {} return; }
+    if (party === "guest"){ q(["p", px, py, pz, bm]); if (bm === 2){ TRP.push({x: px, z: pz, y: py, hp: TRAPHP, o: me.ix}); trVer++; me.mat -= 3; } else { setB(px, py, pz, B.WALL); me.mat--; } }
+    else hostPlace(me, px, py, pz, bm);
+    try { tone(380, 520, .07, "triangle", .06); } catch(e) {} swing = 8; }
+  function mineStep(a){ const t = BTG = bTarget(a);
+    if (fireHold && t && t.mine){ const k = idx(t.x, t.y, t.z); if (k !== mineK){ mineK = k; mineP = 0; } mineP += 1/hardOf(get(t.x, t.y, t.z)); if (swing <= 0) swing = 14;
+      if (frame % 9 === 0) try { tone(300 + Math.random()*80, 160, .04, "square", .03); } catch(e) {}
+      if (mineP >= 1){ mineP = 0; mineK = -1;
+        if (party === "guest"){ q(["m", t.x, t.y, t.z]); if (get(t.x, t.y, t.z) !== B.WALL) G3.splat(t.x + .5, t.y + .5, t.z + .5, 0xb0793f, 6); setB(t.x, t.y, t.z, B.AIR); a.mat = Math.min(MATMAX, (a.mat | 0) + 1); } else hostMine(a, t.x, t.y, t.z);
+        try { tone(520, 880, .08, "triangle", .06); } catch(e) {} } }
+    else { mineP = Math.max(0, mineP - .04); if (!fireHold) mineK = -1; }
+    if (swing > 0) swing--; }
 
   /* ======================= 🤖 컴퓨터 ======================= */
   function botGoal(a){
@@ -1013,6 +1175,7 @@ NG.defs.fp = () => {
     const m = Math.min(1, Math.hypot(fx_, fz_)), run = (keys.ShiftLeft || keys.ShiftRight || (joy && Math.hypot(joy.x, joy.y) > .95)) && !scoped && !a.cr, v = (run ? RUNV : WALKV)*(scoped ? .55 : 1)*(a.cr ? .45 : 1)*GUN[a.w].spd*gearSpd(a)*stOf(a).spd*buffSpd(a);
     let wx = 0, wz = 0; if (m > .05){ const n = Math.hypot(fx_, fz_), ux = fx_/n*m, uz = fz_/n*m, s = Math.sin(a.yaw), c = Math.cos(a.yaw); wx = (s*uz - c*ux)*v; wz = (c*uz + s*ux)*v; }
     a.mv = m*(run ? 1.3 : 1); physics(a, wx, wz, keys.Space || keys.__jump); keys.__jump = false; a.hitWall = 0;
+    if (bm && ZOM()){ mineStep(a); return; } BTG = null;
     const W1 = GUN[a.w], single = !W1.auto && (W1.semi || W1.scope || W1.pel || W1.burst || a.w === "rev");
     if (fireHold && (!single || a.fcd <= 0)){ if (fire(a) && single) fireHold = false; } }
   /* 🧈 (2026.12.09) 부드러운 좌우 돌기: 예전엔 게임 계산(1초 60번) 때만 시점을 돌려서 화면 그리기와 어긋날 때마다 멈칫했어요
@@ -1029,7 +1192,7 @@ NG.defs.fp = () => {
     me.look = Object.assign({}, me.look, {gun: k}); me.pri = k; me.lk = FPG.lk(me.look); gpV = -1;
     try { tone(700, 1000, .06, "triangle", .05); } catch(e) {} say(`${it.e} ${it.n}(으)로 다시 출동해요!`, "#ffe066"); msgV++;
     if (me.sid != null) FPG.wear(me.sid, "gun", k).catch(() => {}); }
-  function setW(w){ if (!me || me.w === w || !me.alive) return; me.wa = me.wa || {}; me.wa[me.w] = me.ammo; me.w = w; me.ammo = me.wa[w] != null ? me.wa[w] : GUN[w].mag; me.rl = 0; me.fcd = 20; scoped = false; tone(600, 900, .05, "triangle", .05); G3.gun(); }
+  function setW(w){ if (bm) bmSet(0); if (!me || me.w === w || !me.alive) return; me.wa = me.wa || {}; me.wa[me.w] = me.ammo; me.w = w; me.ammo = me.wa[w] != null ? me.wa[w] : GUN[w].mag; me.rl = 0; me.fcd = 20; scoped = false; tone(600, 900, .05, "triangle", .05); G3.gun(); }
 
   /* ======================= 🧊 3D ======================= */
   const G3 = {
@@ -1101,15 +1264,24 @@ NG.defs.fp = () => {
       tile(26, (px, py, r) => r < .3 ? sh("#5f8a3a", .75 + r) : sh("#8b8f86", .8 + r*.2 - ((px + py) % 9 === 0 ? .2 : 0)));          // 26 이끼 돌
       tile(27, (px, py, r) => sh("#a8763f", (py % 4 === 3 ? .7 : .95) + r*.12 - ((px + (Math.floor(py/4) % 2)*8) % 16 === 0 ? .2 : 0)));   // 27 나무 판
       tile(28, (px, py, r) => r < .22 ? sh("#1d3b26", .7) : sh("#2f5d3a", .8 + r*.3));                                                // 28 침엽수 잎
+      tile(29, (px, py, r) => (py === 2 || py === 13) ? ((px % 5 === 2) ? "#e9ecef" : sh("#5c6670", .95 + r*.1)) : (px === 0 || px === 15 || px === 7 || px === 8) ? sh("#5a3a1e", .8) : sh("#b0793f", (px % 7 < 1 ? .78 : .95) + r*.14));   // 29 🧱 우리가 쌓은 벽 (나무판 + 쇠띠 + 못)
+      tile(30, (px, py, r) => (py === 3 || py === 12) ? sh("#2b2b2b", 1) : (py > 5 && py < 10) ? ((px + py) % 4 < 2 ? "#ffd43b" : "#1f1f1f") : sh("#e03131", .82 + r*.18 + (px > 2 && px < 5 ? .15 : 0)));   // 30 🛢️ 폭발 드럼통 옆
+      tile(31, (px, py, r) => { const d = Math.hypot(px - 7.5, py - 7.5); return d > 7 ? sh("#8a1c1c", .9) : d > 5.5 ? sh("#2b2b2b", 1) : (Math.abs(px - 7.5) < 1.2 || Math.abs(py - 7.5) < 1.2) ? "#ffd43b" : sh("#c92a2a", .85 + r*.15); });   // 31 🛢️ 드럼통 위
       const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return t; },
-    tileOf(b, f){ if (b === B.SNOW) return f === 0 ? 20 : f === 1 ? 2 : 21; if (b === B.SANDST) return f === 2 ? 23 : 24; /* f: 0 위 · 1 아래 · 2 옆 */ if (b === B.GRASS) return f === 0 ? 0 : f === 1 ? 2 : 1; if (b === B.LOG) return f === 2 ? 10 : 17; if (b === B.BARREL) return f === 2 ? 13 : 18; if (b === B.CRATE) return f === 2 ? 5 : 19;
+    tileOf(b, f){ if (b === B.SNOW) return f === 0 ? 20 : f === 1 ? 2 : 21; if (b === B.SANDST) return f === 2 ? 23 : 24; /* f: 0 위 · 1 아래 · 2 옆 */ if (b === B.GRASS) return f === 0 ? 0 : f === 1 ? 2 : 1; if (b === B.LOG) return f === 2 ? 10 : 17; if (b === B.BARREL) return f === 2 ? 13 : 18; if (b === B.CRATE) return f === 2 ? 5 : 19; if (b === B.WALL) return 29; if (b === B.TNT) return f === 2 ? 30 : 31;
       return {2: 2, 3: 3, 4: 4, 6: 6, 7: 7, 8: 8, 9: 9, 11: 11, 12: 12, 14: 14, 15: 15, 16: 16, 18: 22, 20: 25, 21: 26, 22: 27, 23: 28}[b] ?? 3; },
     /* 보이는 면만 + 🌗 모서리 그늘(입체감) */
-    buildWorld(T){ const P = [], N = [], U = [], C = [], I = []; let v = 0;
+    /* ⛏️ (2026.12.11) 블록을 캐고 쌓을 수 있게 맵을 14×14칸 조각으로 나눠 그려요 → 바뀐 조각만 다시 만들어요 (한 덩어리였을 땐 블록 하나에도 맵 전체를 다시 만들어야 했어요) */
+    CS: 14, CH: null, DQ: null,
+    buildWorld(T){ this.wm = new T.MeshLambertMaterial({map: this.atlas, vertexColors: true}); this.CH = new Map(); this.DQ = new Set();
+      for (let cx = 0; cx*this.CS < SX; cx++) for (let cz = 0; cz*this.CS < SZ; cz++) this.chunk(cx, cz); },
+    dirty(x, z){ if (!this.DQ) return; const c = this.CS; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++){ const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= SX || Z >= SZ) continue; this.DQ.add(Math.floor(X/c) + "," + Math.floor(Z/c)); } },
+    flushW(){ if (!this.DQ || !this.DQ.size) return; let n = 0; for (const k of this.DQ){ this.DQ.delete(k); const [cx, cz] = k.split(",").map(Number); this.chunk(cx, cz); if (++n >= 4) break; } },
+    chunk(cx, cz){ const T = FPS3.T, P = [], N = [], U = [], C = [], I = []; let v = 0, c = this.CS, X0 = cx*c, X1 = Math.min(SX, X0 + c), Z0 = cz*c, Z1 = Math.min(SZ, Z0 + c);
       const F = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], .78], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], .78], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], 1], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], .5], [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], .66], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]], .66]];
       const op = (x, y, z) => { if (y < 0 || y >= SY || x < 0 || z < 0 || x >= SX || z >= SZ) return false; const b = V[idx(x, y, z)]; return b !== B.AIR && !SEE(b); };
       const AO = [.5, .66, .82, 1];
-      for (let y = 0; y < SY; y++) for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++){ const b = V[idx(x, y, z)]; if (!b) continue;
+      for (let y = 0; y < SY; y++) for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++){ const b = V[idx(x, y, z)]; if (!b) continue;
         F.forEach(([n, qd, br], fi) => { const ax = x + n[0], ay = y + n[1], az = z + n[2]; if (ay < 0) return; if (ax < 0 || az < 0 || ax >= SX || az >= SZ) return; if (ay < SY && V[idx(ax, ay, az)] && !SEE(V[idx(ax, ay, az)])) return;
           const ti = this.tileOf(b, fi === 2 ? 0 : fi === 3 ? 1 : 2), u0 = (ti % 8)/8, v0 = 1 - Math.floor(ti/8)/4, eu = 1/8 - .001, ev = 1/4 - .002;
           const ao = qd.map(c => { const t = []; if (!n[0]) t.push([c[0]*2 - 1, 0, 0]); if (!n[1]) t.push([0, c[1]*2 - 1, 0]); if (!n[2]) t.push([0, 0, c[2]*2 - 1]);
@@ -1118,8 +1290,9 @@ NG.defs.fp = () => {
           qd.forEach((c, k) => { P.push(x + c[0], y + c[1], z + c[2]); N.push(n[0], n[1], n[2]); const l = br*ao[k]; C.push(l, l, l); });
           if (fi === 2 || fi === 3) U.push(u0, v0 - ev, u0 + eu, v0 - ev, u0 + eu, v0, u0, v0); else U.push(u0 + eu, v0 - ev, u0 + eu, v0, u0, v0, u0, v0 - ev);
           if (ao[0] + ao[2] < ao[1] + ao[3]) I.push(v + 1, v + 2, v + 3, v + 1, v + 3, v); else I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; }); }
+      const key = cx + "," + cz, old = this.CH.get(key); if (old){ this.S.remove(old); old.geometry.dispose(); this.CH.delete(key); } if (!v) return;
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.setIndex(I);
-      this.world = new T.Mesh(g, new T.MeshLambertMaterial({map: this.atlas, vertexColors: true})); this.S.add(this.world); },
+      const m = new T.Mesh(g, this.wm); m.matrixAutoUpdate = false; this.S.add(m); this.CH.set(key, m); },
     /* 🏳️ 점령지 표시: 바닥 고리 · 빛기둥 · 깃대 · 깃발 · 글자 */
     zoneMarks(T){ this.ZM = ZONES0.map(z => { const g = new T.Group(); g.position.set(z.x, z.y + .03, z.z);
         const ring = new T.Mesh(new T.RingGeometry(z.r - .18, z.r, 48), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .7, side: T.DoubleSide, depthWrite: false})); ring.rotation.x = -Math.PI/2; g.add(ring);
@@ -1181,7 +1354,7 @@ NG.defs.fp = () => {
       /* 발밑 그림자는 모두 한 묶음(InstancedMesh)으로 그려요 → 병사마다 그리기 1번씩 줄었어요 */
       o.mark = new T.Mesh(new T.ConeGeometry(.14, .22, 4), new T.MeshBasicMaterial({color: TEAM[a.team].c3})); o.mark.rotation.x = Math.PI; o.mark.position.y = 2.5; o.g.add(o.mark);   // 우리 팀 ▼
       /* 🏷️ 이름표: 누구인지 머리 위에 (우리 팀은 벽 너머로도 · 상대 팀은 보일 때만) · 좀비는 👑 대장만 */
-      if (!a.zb || a.zt === 3) { const c = document.createElement("canvas"); c.width = 320; c.height = 72; const x = c.getContext("2d"), nm = `${a.ani} ${a.name}`;
+      if (!a.zb || ZBOSS(a.zt) || a.zt === 9) { const c = document.createElement("canvas"); c.width = 320; c.height = 72; const x = c.getContext("2d"), nm = `${a.ani} ${a.name}`;
         x.font = "bold 34px 'Jua', sans-serif"; const w = Math.min(312, x.measureText(nm).width + 28);
         x.fillStyle = "rgba(12,16,24,.72)"; x.beginPath(); x.roundRect((320 - w)/2, 8, w, 54, 18); x.fill(); x.lineWidth = 4; x.strokeStyle = TEAM[a.team].c; x.stroke();
         x.fillStyle = a.hum ? "#ffffff" : "#ced4da"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(nm, 160, 36, 300);
@@ -1189,11 +1362,11 @@ NG.defs.fp = () => {
         o.tag = new T.Sprite(new T.SpriteMaterial({map: tx, transparent: true, depthTest: !ally, depthWrite: false, sizeAttenuation: false})); o.tag.scale.set(.36/(a.zs || 1), .081/(a.zs || 1), 1); o.tag.position.y = a.zb ? 2.4 : 2.95; o.tag.renderOrder = 6; o.g.add(o.tag); }   // 멀리 있어도 같은 크기로 읽혀요
       this.S.add(o.g); this.chars.set(a, o); return o; },
     /* 🧟 초록 물감 좀비: 털·옷을 초록빛으로 · 팔을 앞으로 · 몸집은 종류마다 */
-    zomb(o, a){ const T = FPS3.T, G = new T.Color(0x7ed36f);
+    zomb(o, a){ const T = FPS3.T, zc = ZT[a.zt] ? ZT[a.zt].col : 0x7ed36f, G = new T.Color(zc);
       o.g.traverse(m => { if (!m.isMesh || m === o.mark) return; const ca = m.geometry.attributes.color;
         if (ca && m.material.vertexColors){ for (let i = 0; i < ca.count; i++){ ca.setXYZ(i, ca.getX(i)*.5 + G.r*.42, ca.getY(i)*.5 + G.g*.5, ca.getZ(i)*.5 + G.b*.36); } ca.needsUpdate = true; }
         else if (m.material !== o.teamM && m.material.color){ m.material = m.material.clone(); m.material.color.lerp(G, .45); } });
-      o.teamM.color.setHex(0x69db7c); o.g.scale.setScalar(a.zs || 1); o.armL.rotation.z = 0; },
+      o.teamM.color.setHex(zc); o.g.scale.setScalar(a.zs || 1); o.armL.rotation.z = 0; },
     /* 🎁 보급 상자 (우리 기지 가운데) */
     core(T){ const g = new T.Group(); g.position.set(CORE_P[0], 1, CORE_P[1]);
       const wood = new T.MeshLambertMaterial({color: 0xc98a3c}), dark = new T.MeshLambertMaterial({color: 0x6b4423}), gold = new T.MeshLambertMaterial({color: 0xffd43b, emissive: 0x6b5200});
@@ -1204,6 +1377,29 @@ NG.defs.fp = () => {
       x.fillStyle = "#fff"; x.font = "bold 32px 'Jua', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁 보급 상자를 지켜요", 160, 37, 290);
       const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const lab = new T.Sprite(new T.SpriteMaterial({map: tx, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false})); lab.scale.set(.4, .09, 1); lab.position.y = 2.2; lab.renderOrder = 6; g.add(lab);
       this.S.add(g); this.CO = {g, ring, wood}; },
+    /* ⛏️🧱 짓기 그림: 바라보는 블록 테두리 · 놓을 자리 미리보기 · 1인칭 곡괭이 · 🌵 가시 덫 · 🪂 보급 상자 */
+    bld(T){ const S = this.S;
+      this.hl = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.02, 1.02, 1.02)), new T.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: .9, depthTest: true})); this.hl.visible = false; S.add(this.hl);
+      this.gh = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({color: 0x69db7c, transparent: true, opacity: .28, depthWrite: false})); this.gh.visible = false; S.add(this.gh);
+      const pk = new T.Group(), wd = new T.MeshLambertMaterial({color: 0x8b5a2b}), st = new T.MeshLambertMaterial({color: 0xadb5bd}), gl = new T.MeshLambertMaterial({color: 0x4dabf7, emissive: 0x0b3a66});
+      const bx = (w, h, d, m, x, y, z, rz = 0) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.z = rz; pk.add(b); return b; };
+      bx(.07, .62, .07, wd, 0, 0, 0); bx(.5, .09, .09, st, 0, .3, 0); bx(.12, .07, .07, gl, .27, .28, 0, -.5); bx(.12, .07, .07, gl, -.27, .28, 0, .5);
+      pk.scale.setScalar(.62); pk.position.set(.34, -.34, -.66); pk.rotation.set(-.2, .3, -.5); pk.visible = false; this.pick = pk; this.cam.add(pk);
+      const cub = new T.Mesh(new T.BoxGeometry(.2, .2, .2), new T.MeshLambertMaterial({map: this.atlas})); const uv = cub.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (5 + uv.getX(i))/8 - .001*(uv.getX(i) - .5), 1 - (3 + 1 - uv.getY(i))/4 + .002*(uv.getY(i) - .5)); uv.needsUpdate = true;
+      cub.position.set(-.28, -.26, -.55); cub.visible = false; this.cub = cub; this.cam.add(cub);
+      const pl = new T.InstancedMesh(new T.BoxGeometry(.92, .07, .92), new T.MeshLambertMaterial({color: 0x5c3d24}), 60), sk = new T.ConeGeometry(.07, .42, 5); sk.translate(0, .21, 0);
+      const sp = new T.InstancedMesh(sk, new T.MeshLambertMaterial({color: 0xdee2e6, emissive: 0x222222}), 540); [pl, sp].forEach(m => { m.count = 0; m.frustumCulled = false; S.add(m); }); this.trp = {pl, sp, v: -1};
+      this.drp = []; },
+    trapsDraw(){ const P = this.trp; if (!P || P.v === trVer) return; P.v = trVer; const d = this.dummy; let n = 0, k = 0;
+      for (const t of TRP){ if (n >= 60) break; d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.position.set(t.x + .5, t.y + .035, t.z + .5); d.updateMatrix(); P.pl.setMatrixAt(n++, d.matrix);
+        for (let i = 0; i < 9; i++){ d.position.set(t.x + .2 + (i % 3)*.3, t.y + .05, t.z + .2 + Math.floor(i/3)*.3); d.rotation.set((i % 2 - .5)*.3, 0, ((i >> 1) % 2 - .5)*.3); d.updateMatrix(); P.sp.setMatrixAt(k++, d.matrix); } }
+      P.pl.count = n; P.sp.count = k; P.pl.instanceMatrix.needsUpdate = P.sp.instanceMatrix.needsUpdate = true; },
+    dropsDraw(T){ while (this.drp.length < DROPS.length){ const g = new T.Group(), wood = new T.MeshLambertMaterial({color: 0x4dabf7}), band = new T.MeshLambertMaterial({color: 0xffffff});
+        const c = new T.Mesh(new T.BoxGeometry(.9, .8, .9), wood); c.position.y = .4; g.add(c); const b1 = new T.Mesh(new T.BoxGeometry(.94, .82, .18), band); b1.position.y = .4; g.add(b1); const b2 = new T.Mesh(new T.BoxGeometry(.18, .82, .94), band); b2.position.y = .4; g.add(b2);
+        const ch = new T.Mesh(new T.SphereGeometry(1.4, 12, 6, 0, Math.PI*2, 0, Math.PI/2), new T.MeshLambertMaterial({color: 0xff8787, side: T.DoubleSide})); ch.position.y = 2.6; g.add(ch); g.userData.ch = ch;
+        const bm2 = new T.Mesh(new T.CylinderGeometry(.06, .06, 30, 6), new T.MeshBasicMaterial({color: 0x74c0fc, transparent: true, opacity: .35, depthWrite: false})); bm2.position.y = 15; g.add(bm2);
+        this.S.add(g); this.drp.push(g); }
+      this.drp.forEach((g, j) => { const d = DROPS[j]; g.visible = !!d; if (!d) return; g.position.set(d.x, d.y, d.z); g.userData.ch.visible = d.y > d.ty + .3; g.rotation.y = frame*.01; }); },
     unchar(a){ const o = this.chars.get(a); if (!o || !this.S) return; this.S.remove(o.g); if (o.tag){ o.tag.material.map.dispose(); o.tag.material.dispose(); } o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (o.fm) o.fm.dispose(); this.chars.delete(a); },
     /* 내 블래스터 (1인칭) */
     gun(){ const T = FPS3.T; if (!T || !this.cam) return; if (this.view) this.cam.remove(this.view); const W = me ? me.w : "rf", sk = me && me.look ? me.look.skin : "team", tm = me ? me.team : 0, tc = TEAM[tm].c3;
@@ -1318,6 +1514,15 @@ NG.defs.fp = () => {
       if (this.BOLT){ const B2 = this.BOLT; B2.m.visible = B2.t > 0; if (B2.t > 0){ B2.t--; B2.m.material.opacity = B2.t % 3 ? .9 : .4; B2.m.scale.x = B2.m.scale.z = .7 + Math.random()*.6; } }
       this.fxStep();
       if (this.shk > .01){ cam.position.x += (Math.random() - .5)*this.shk*.5; cam.position.y += (Math.random() - .5)*this.shk*.4; cam.position.z += (Math.random() - .5)*this.shk*.5; this.shk *= .86; } else this.shk = 0;
+      if (ZOM()){ if (!this.hl) this.bld(T); this.trapsDraw(); this.dropsDraw(T);
+        const t = bm && me.alive ? BTG : null; this.hl.visible = !!t; this.gh.visible = !!(t && bm);
+        if (t){ this.hl.position.set(t.x + .5, t.y + .5, t.z + .5); this.hl.material.color.setHex(t.mine ? (mineP > 0 ? 0xff6b6b : 0xffffff) : 0x868e96); const sk = 1 + (mineP > 0 ? Math.sin(frame*.9)*.02*mineP : 0); this.hl.scale.setScalar(sk);
+          let px = t.px, py = t.py, pz = t.pz; if (bm === 2 && t.n[1] !== 1){ px = t.x; py = t.y + 1; pz = t.z; } const ok = placeOK(me, bm, px, py, pz) === "";
+          this.gh.position.set(px + .5, bm === 2 ? py + .12 : py + .5, pz + .5); this.gh.scale.set(1, bm === 2 ? .24 : 1, 1); this.gh.material.color.setHex(ok ? 0x69db7c : 0xff6b6b); this.gh.material.opacity = ok ? .3 : .16; }
+        if (this.pick){ this.pick.visible = !!bm && me.alive; this.cub.visible = bm === 1 && me.alive && (me.mat | 0) > 0; const sw = swing > 0 ? Math.sin(swing/14*Math.PI) : 0; this.pick.rotation.set(-.2 - sw*1.1, .3, -.5 + sw*.3); this.cub.rotation.y = frame*.02; }
+        const S_ = this.S.fog, far = ZW.ev === 1 && ZW.ph ? 24 : 118, near = ZW.ev === 1 && ZW.ph ? 4 : 34; S_.far += (far - S_.far)*.03; S_.near += (near - S_.near)*.03; }
+      if (this.view && bm) this.view.visible = false;
+      this.flushW();
       this.R.render(this.S, cam);
       /* ⚡ 자동 해상도: 버벅이면 낮추고, 넉넉하면 다시 올려요 */
       const now = performance.now(); this.ft.push(now); if (this.ft.length > 90) this.ft.shift();
@@ -1405,6 +1610,11 @@ NG.defs.fp = () => {
   /* 💣 폭탄 단추 (2026.12.11): 발사 단추 왼쪽 아래 · 폭탄이 없으면 흐리게 */
   .fp-gr{right:calc(24px + var(--F) + 20px + env(safe-area-inset-right));bottom:calc(var(--B) + var(--S) + 30px + env(safe-area-inset-bottom));width:var(--S);height:var(--S);font-size:26px;background:rgba(232,89,12,.55);border-color:rgba(255,255,255,.85)}
   .fp-gr.none{opacity:.35}
+  /* 🧱 짓기 단추 (2026.12.11 좀비 막기): 무기 단추 왼쪽 · 짓기 손일 땐 발사 = ⛏️ 캐기 · 조준 = 🧱 쌓기 */
+  .fp-bld{right:calc(24px + var(--S)*2 + var(--s)*2 + 52px + env(safe-area-inset-right));bottom:calc(var(--B) + (var(--S) - var(--s))/2 + env(safe-area-inset-bottom));width:var(--s);height:var(--s);font-size:22px;background:rgba(176,121,63,.7);border-color:rgba(255,255,255,.85)}
+  .fp-bld.on{background:rgba(255,212,59,.75)}.fp-fire.mine,.fp-fire2.mine{background:radial-gradient(circle at 50% 40%,rgba(255,192,120,.85),rgba(176,121,63,.75))}.fp-aim.bld{background:rgba(64,192,87,.7)}
+  .fp-mine{position:absolute;left:50%;top:calc(50% + 26px);width:70px;height:8px;margin-left:-35px;border-radius:5px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.6);display:none;overflow:hidden}.fp-mine i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd43b,#ff922b)}
+  #fpRoot:not(.fp-touch) .fp-bld{display:none!important}
   /* 📋 점수판 단추 (2026.12.10 효석쌤 요청): 휴대폰·태블릿에서도 누가 몇 킬·몇 데스인지 — 한 번 누르면 열고, 다시 누르거나 점수판을 누르면 닫혀요 */
   .fp-tb{left:calc(14px + env(safe-area-inset-left));top:38%;width:62px;height:62px;font-size:26px;background:rgba(124,92,255,.55);border-color:rgba(255,255,255,.85)}
   .fp-tb.on{background:rgba(255,212,59,.7)}#fpRoot.fp-touch .fp-tab{pointer-events:auto;z-index:5;max-height:72vh;overflow:auto}
@@ -1450,28 +1660,30 @@ NG.defs.fp = () => {
       <div class="fp-scope"></div><div class="fp-dmg"></div><div class="fp-dmgA"><i></i></div>
       <div class="fp-x"><i></i><i></i><i></i><i></i><i></i></div><div class="fp-hit"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
       <div class="fp-top fp-pn"></div><canvas class="fp-mm" width="168" height="116"></canvas><div class="fp-feed"></div><div class="fp-msg"></div><div class="fp-capb"></div><div class="fp-dead fp-pn"></div><div class="fp-gpick fp-pn"></div><div class="fp-tab fp-pn"></div>
-      <div class="fp-hp fp-pn"></div><div class="fp-hpb"><i></i><b></b></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · G 💣 폭탄 · 1·2 무기 · Tab 점수판</div>
+      <div class="fp-hp fp-pn"></div><div class="fp-hpb"><i></i><b></b></div><div class="fp-am fp-pn"></div><div class="fp-tip fp-pn">🖱️ 화면을 클릭하면 마우스로 조준 · ←→ 방향키로도 돌아요 · WASD 이동 · Space 점프 · C 앉기 · Shift 달리기 · R 재장전 · G 💣 폭탄 · 1·2 무기 · B 🧱 짓기(좀비 막기) · Tab 점수판</div>
       <div class="fp-joy"><i></i></div>
       <div class="fp-rot"><span class="ic">📱</span><div>휴대폰을 <b>가로로</b> 돌리면<br>화면이 훨씬 크게 보여요!</div><div><button data-rot="full">↔️ 가로 꽉 찬 화면</button> <button class="s" data-rot="no">세로로 할래요</button></div></div>
       <div class="fp-btn fp-fire" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-fire2" data-b="fire">🎨<b>발사</b></div><div class="fp-btn fp-aim" data-b="aim">🎯<b>조준</b></div><div class="fp-btn fp-jmp" data-b="jump">⤴<b>점프</b></div>
-      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄<b>장전</b></div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋<b>점수</b></div><div class="fp-btn fp-gr" data-b="gr">💣<b>폭탄</b></div>
+      <div class="fp-btn fp-crb" data-b="cr">🧎<b>앉기</b></div><div class="fp-btn fp-rld" data-b="rld">🔄<b>장전</b></div><div class="fp-btn fp-sw" data-b="sw">🔁<b>무기</b></div><div class="fp-btn fp-tb" data-b="tab">📋<b>점수</b></div><div class="fp-btn fp-gr" data-b="gr">💣<b>폭탄</b></div><div class="fp-btn fp-bld" data-b="bld" style="display:none">🧱<b>짓기</b></div><div class="fp-mine"><i></i></div>
     </div><div class="fp-load">🧱 군사 기지를 짓는 중…</div></div>`; }
   /* 시작 창을 거치지 않고 열렸을 때 */
   function menu(){ const m = document.createElement("div"); m.className = "fp-menu";
     m.innerHTML = `<div class="box"><h2>🎯 블록 페인트 대작전</h2><p>🏳️ <b>점령지전</b>: A·B·C 깃발 고리 안에 서 있으면 점령! 점령한 곳이 많을수록 점수가 빨리 올라요.</p><p>💻 WASD 이동 · 마우스 조준 · 클릭 발사 · Space 점프 · C 앉기 · R 재장전 · G 💣 폭탄 · 1·2 무기</p><button class="go">▶ 출동!</button></div>`;
     m.addEventListener("pointerdown", e => { e.stopPropagation(); if (e.target.closest(".go")){ m.remove(); start(); } }); root.appendChild(m); }
-  function start(){ if (!HM){ buildMap(); buildWalk(); } A = [];
+  function start(){ if (!HM){ buildMap(); buildWalk(); } A = []; resetEdits(); TRP = []; trVer++; DROPS = []; TNTQ.length = 0; bm = 0; BTG = null; bmUI();
     const H = NG.sids.slice(0, 12), TM = Array.isArray(BL.tm) ? BL.tm : Array.isArray(O.tm) ? O.tm : null, tOf = j => ZOM() ? 0 : TM && (TM[j] === 0 || TM[j] === 1) ? TM[j] : j % 2;   // 🔴🔵 방장이 나눈 팀 (🧟 좀비 막기는 모두 한 팀)
     const hc = [0, 1].map(t => H.filter((_, j) => tOf(j) === t).length), cnt = [0, 0], N = Math.max(TS, hc[0], hc[1]);   // 👥 팀 인원 (한 팀 사람이 더 많으면 그만큼 늘려요)
     H.forEach((sid, j) => { const t = tOf(j); A.push(mkActor(t, cnt[t]++, j, sid)); });
     if (ZOM()){ if (FILL || H.length < 2) while (cnt[0] < TS) A.push(mkActor(0, cnt[0]++, A.length)); for (let i = 0; i < ZPOOL; i++) A.push(mkZombie(i, A.length));   // 🤖 우리 편 + 🧟 좀비 자리
-      TEAM[1] = {n: "좀비 떼", e: "🧟", c: "#69db7c", c3: 0x69db7c}; TEAM[0] = {n: "생존자 팀", e: "🛡️", c: "#ff6b6b", c3: 0xff4d4f}; ZW = {w: 0, ph: 0, t: 6*60, core: CORE, left: 0, st: 0, n: 0, hitT: 0}; }
+      TEAM[1] = {n: "좀비 떼", e: "🧟", c: "#69db7c", c3: 0x69db7c}; TEAM[0] = {n: "생존자 팀", e: "🛡️", c: "#ff6b6b", c3: 0xff4d4f}; ZW = {w: 0, ph: 0, t: 15*60, core: CORE, left: 0, st: 0, n: 0, hitT: 0, ev: 0, gold: 0}; }
     else if (FILL || H.length < 2) [0, 1].forEach(t => { while (cnt[t] < N) A.push(mkActor(t, cnt[t]++, A.length)); });   // 🤖 빈자리는 컴퓨터로
     me = A[myIdx] || A[0]; me.me = true;
     ZN = ZOM() ? [] : ZONES0.map(z => Object.assign({}, z, {own: -1, cap: 0, cnt: [0, 0], flash: 0})); capT = 0; itemsInit();
+    for (const a of A) a.mat = ZOM() && a.team === 0 ? 12 : 0; if (ZOM()) zObstacles();
     PJ.forEach(p => G3.unproj(p)); PJ = []; GRQ = [];
     sc = [0, 0]; tLeft = ZOM() ? 90*60*60 : FPM.mins(mode, goal)*60*60; feed = []; msgs = []; kills = deaths = heads = caps = 0; streak = 0; state = "play"; frame = 0;
     if (oldHost) say("⚠️ 방장 기기와 버전이 달라요! 방장과 모두 🔄 새로고침한 뒤 다시 방을 만들어요", "#ffa94d", 1);
+    if (ZOM()) setTimeout(() => { if (state === "play") say("⛏️ B(📱 🧱 짓기)를 눌러 블록을 캐고 🧱 벽을 쌓아요! 좀비가 오기 전에 길을 막아요", "#ffd8a8", 1); }, 2600);
     say(ZOM() ? `🧟 좀비 막기! 🎁 보급 상자를 지키며 ${goal}번의 파도를 막아요` : mode === "dom" ? `🏳️ 점령지전! ${goal}점을 먼저 모으는 팀이 승리` : `⚔️ 팀 데스매치! ${goal}킬을 먼저 하는 팀이 승리`, "#ffe066", 1); say(`${MAPS[mapI].e} ${MAPS[mapI].n} · ${TEAM[me.team].e} 나는 ${TEAM[me.team].n}!`, TEAM[me.team].c);
     G3.gun(); G3.good = 0; if (G3.ok) setTimeout(() => { if (state === "play") G3.warm(); }, 0); try { SFX.gold(); } catch(e) {} }
   function endGame(){ if (state !== "play") return; state = "end"; endT = 0; scoped = false; try { document.exitPointerLock && document.exitPointerLock(); } catch(e) {}
@@ -1497,16 +1709,25 @@ NG.defs.fp = () => {
 
   /* ======================= 🌐 온라인 ======================= */
   function snap(){ const ak = {}; for (const k in lastQ) ak[k] = lastQ[k];
-    return {st: state, t: tLeft, sc, g: goal, m: mode, ak, tr: TRQ.splice(0, 40), gr: GRQ.length ? GRQ.splice(0, 16) : 0, it: ITM.map(i => i.on ? 1 : 0).join(""), Z: ZN.map(z => [Math.round(z.cap), z.own]), W: ZOM() ? [ZW.w, ZW.ph, ZW.t, Math.round(ZW.core), ZW.left, ZW.hitT] : 0, lk: frame % 60 < 4 ? A.map(a => a.lk) : 0,
-      A: A.map(a => [r2(a.x), r2(a.y), r2(a.z), Math.round(a.yaw*1000)/1000, Math.round(a.pitch*1000)/1000, Math.ceil(a.hp), a.alive ? 1 : 0, a.w, Math.round(a.mv*10)/10, a.inv > 0 ? 1 : 0, a.life, a.k, a.d, a.cr ? 1 : 0, a.hk || 0, a.hd || 0, a.zb ? a.zt : -1])}; }
+    return {st: state, t: tLeft, sc, g: goal, m: mode, ak, tr: TRQ.splice(0, 40), gr: GRQ.length ? GRQ.splice(0, 16) : 0, it: ITM.map(i => i.on ? 1 : 0).join(""), Z: ZN.map(z => [Math.round(z.cap), z.own]), W: ZOM() ? [ZW.w, ZW.ph, ZW.t, Math.round(ZW.core), ZW.left, ZW.hitT, ZW.ev] : 0, ...zSnap(), lk: frame % 60 < 4 ? A.map(a => a.lk) : 0,
+      A: A.map(a => [r2(a.x), r2(a.y), r2(a.z), Math.round(a.yaw*1000)/1000, Math.round(a.pitch*1000)/1000, Math.ceil(a.hp), a.alive ? 1 : 0, a.w, Math.round(a.mv*10)/10, a.inv > 0 ? 1 : 0, a.life, a.k, a.d, a.cr ? 1 : 0, a.hk || 0, a.hd || 0, a.zb ? a.zt : -1, a.mat | 0])}; }
+  /* ⛏️🧱 좀비 막기: 바뀐 블록 · 가시 덫 · 보급 상자 (바뀔 때 + 1.5초마다 한 번 → 늦게 들어온 친구도 똑같이) */
+  let bkSent = -1, trSent = -1;
+  function zSnap(){ if (!ZOM()) return {}; const o = {}, all = frame % 90 < 4;
+    if (bkVer !== bkSent || all){ bkSent = bkVer; o.bk = bkStr(); }
+    if (trVer !== trSent || all){ trSent = trVer; o.tp = TRP.map(t => `${t.x}.${t.z}.${t.y}`).join(","); }
+    o.dp = DROPS.map(d => [d.x, d.z, r2(d.y)]); return o; }
   function applySnap(s){ if (!A.length) return;
     sc = s.sc; tLeft = s.t; goal = s.g || goal; mode = s.m || mode; if (s.st === "end" && state === "play") endGame();
     const ak = s.ak && s.ak[myIdx]; if (ak != null) outbox = outbox.filter(o => o[0] > ak);
     if (s.Z) s.Z.forEach(([cap, own], j) => { const z = ZN[j]; if (!z) return; z.cap = cap; z.own = own; });
-    if (s.W){ const [w, ph, t, core, left, hit] = s.W; ZW.w = w; ZW.ph = ph; ZW.t = t; ZW.core = core; ZW.left = left; ZW.hitT = hit; }
+    if (s.W){ const [w, ph, t, core, left, hit, ev] = s.W; ZW.w = w; ZW.ph = ph; ZW.t = t; ZW.core = core; ZW.left = left; ZW.hitT = hit; ZW.ev = ev | 0; }
+    if (s.bk != null) bkApply(s.bk);
+    if (s.tp != null){ TRP = s.tp ? s.tp.split(",").map(e => { const [x, z, y] = e.split(".").map(Number); return {x, z, y, hp: TRAPHP, o: -1}; }) : []; trVer++; }
+    if (s.dp) DROPS = s.dp.map(([x, z, y]) => ({x, z, y, ty: y, t: 0}));
     if (s.it) for (let j = 0; j < ITM.length; j++) ITM[j].on = s.it[j] === "1" ? 1 : 0;
     if (s.lk) s.lk.forEach((lk, j) => { const a = A[j]; if (a && !a.me) setLook(a, lk); });
-    s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd, zt] = v; if (a.zb && zt >= 0) zSetType(a, zt); a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
+    s.A.forEach((v, j) => { const a = A[j]; if (!a) return; const [x, y, z, yw, pt, hp, al, w, mv, inv, life, k, d, cr, hk, hd, zt, mat] = v; if (a.zb && zt >= 0) zSetType(a, zt); a.mat = mat | 0; a.hp = hp; a.inv = inv ? 30 : 0; a.k = k; a.d = d; a.hk = hk || 0; a.hd = hd || 0;
       if (a.me){ if (life !== myLife){ myLife = life; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.vx = a.vy = a.vz = 0; if (al && !a.alive && frame > 30) say("💪 다시 출동!", "#69db7c"); if (a.pri && GUN[a.pri] && a.w !== a.pri){ a.w = a.pri; G3.gun(); } a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.bombs = BOMBN; }
         a.alive = !!al; if (!al) a.respT = Math.max(1, a.respT || FP_RESP); return; }
       if (!a.alive && al){ a.x = x; a.y = y; a.z = z; a.yaw = yw; }
@@ -1516,8 +1737,8 @@ NG.defs.fp = () => {
     (s.tr || []).forEach(([i, ex, ey, ez, th]) => { const a = A[i]; if (!a || a.me) return; a.shotT = frame; G3.tracer(a, ex, ey, ez, th); wallMark(a, ex, ey, ez);
       if (Math.hypot(a.x - me.x, a.z - me.z) < 26) farShot(); }); }
   function wallMark(a, ex, ey, ez){ const ox = a.x, oy = eyeOf(a), oz = a.z, dx = ex - ox, dy = ey - oy, dz = ez - oz, d = Math.hypot(dx, dy, dz); if (d < .1) return;
-    const h = ray(ox, oy, oz, dx/d, dy/d, dz/d, d + .3); if (h && Math.abs(h.d - d) < .4) G3.decal(ex, ey, ez, h.n, TEAM[a.team].c3); }
-  function applyEv(L){ L.forEach(e => { if (e[0] === "W"){ zMsg(e[1], e[2]); return; } if (e[0] === "x"){ const a = A[e[1]]; if (a && a.me){ hitT = 10; hitSnd(0); } return; } if (e[0] === "i"){ const it = ITM[e[1]], a = A[e[2]]; if (it){ it.on = 0; if (a && a.me) itemFx(a, it.t); } return; }
+    const h = ray(ox, oy, oz, dx/d, dy/d, dz/d, d + .3); if (h && Math.abs(h.d - d) < .4){ G3.decal(ex, ey, ez, h.n, TEAM[a.team].c3); return h; } return null; }
+  function applyEv(L){ L.forEach(e => { if (e[0] === "W"){ zMsg(e[1], e[2], e[3]); return; } if (e[0] === "X"){ boomFx(e[1], e[2], e[3], e[4], e[5]); return; } if (e[0] === "b"){ wallFx(e[1], !!e[2]); return; } if (e[0] === "D"){ const a = A[e[1]]; if (a) dropFx(a); return; } if (e[0] === "x"){ const a = A[e[1]]; if (a && a.me){ hitT = 10; hitSnd(0); } return; } if (e[0] === "i"){ const it = ITM[e[1]], a = A[e[2]]; if (it){ it.on = 0; if (a && a.me) itemFx(a, it.t); } return; }
     if (e[0] === "z"){ const z = ZN[e[1]]; if (z){ const was = z.prev != null ? z.prev : -1; z.own = e[2]; z.prev = e[2]; z.flash = 60; zoneMsg(z, was); } return; }
     const a = A[e[1]], b = A[e[2]]; if (!a || !b) return;
     if (e[0] === "k"){ b.alive = false; b.respT = FP_RESP; killed(a, b, !!e[3]); } else if (e[0] === "d" && b.me) hurt(a); }); }
@@ -1530,7 +1751,9 @@ NG.defs.fp = () => {
       if (m.v !== FP_NET && !a.oldW){ a.oldW = 1; say(`⚠️ ${a.name} 기기는 예전 버전이라 맵이 달라 보여요 · 그 친구는 🔄 새로고침 후 다시 들어와요`, "#ffa94d", 1); }
       if (m.p && a.alive && m.p[7] === a.life){ const [x, y, z, yw, pt, mv, w, , cr] = m.p; a.x = x; a.y = y; a.z = z; a.yaw = yw; a.pitch = pt; a.mv = mv; if (GUN[w]) a.w = w; a.cr = !!cr; }
       (m.q || []).forEach(e => { if (e[0] <= (lastQ[a.ix] || 0)) return; lastQ[a.ix] = e[0];
-        if (e[1] === "f"){ TRQ.push([a.ix, e[2], e[3], e[4], e[5] || 0]); G3.tracer(a, e[2], e[3], e[4], e[5]); wallMark(a, e[2], e[3], e[4]); a.shotT = frame; }
+        if (e[1] === "f"){ TRQ.push([a.ix, e[2], e[3], e[4], e[5] || 0]); G3.tracer(a, e[2], e[3], e[4], e[5]); const wh = wallMark(a, e[2], e[3], e[4]); if (wh && ZOM()) blockShot(wh.x, wh.y, wh.z, a); a.shotT = frame; }
+        else if (e[1] === "m"){ if (a.alive) hostMine(a, e[2] | 0, e[3] | 0, e[4] | 0); }
+        else if (e[1] === "p"){ if (a.alive) hostPlace(a, e[2] | 0, e[3] | 0, e[4] | 0, e[5] === 2 ? 2 : 1); }
         else if (e[1] === "g"){ const k = e[2] | 0; if (k >= 0 && k <= 7 && a.alive){ spawnProj(a, k, +e[3], +e[4], +e[5], +e[6], +e[7], +e[8], e[9] | 0, true); GRQ.push([a.ix, k, e[3], e[4], e[5], e[6], e[7], e[8], e[9] | 0]); } }
         else if (e[1] === "h"){ const b = A[e[2]]; if (b && b.alive && b.team !== a.team && a.alive) damage(b, Math.min(100, +e[3] || 0), a, !!e[4], [e[5], e[6]]); } }); } }
 
@@ -1591,15 +1814,16 @@ NG.defs.fp = () => {
     if (full !== false && full !== true) full = true;
     if (full){
     const zb = mode === "dom" ? `<div class="fp-zs">${ZN.map(z => { const fight = z.cnt && z.cnt[0] && z.cnt[1], c = z.cap >= 0 ? "#ff4d4f" : "#339af0", bg = z.own >= 0 ? (z.own ? "#1d4f80" : "#7a1f22") : "#20262d"; return `<div class="fp-z${fight ? " fight" : ""}" style="--c:${c};--p:${Math.abs(Math.round(z.cap))};--bg:${bg}"><span>${z.n}</span></div>`; }).join("")}</div>` : `<div style="font-size:15px;opacity:.85;text-align:center">⚔️ 데스매치</div>`;
-    if (ZOM()){ const zl = A.reduce((n, a) => n + (a.zb && a.alive ? 1 : 0), 0) + ZW.left, cp = Math.max(0, ZW.core)/CORE*100, boss = A.find(a => a.zb && a.alive && a.zt === 3);
-      setH("top", el.top, `<div class="fp-zw"><div class="t">🌊 <b>${ZW.w}</b> / ${goal} 파도 · ${ZW.ph ? `🧟 남은 좀비 <b>${zl}</b>` : `⏳ 다음 파도까지 <b>${Math.ceil(ZW.t/60)}</b>초`}</div>
+    if (ZOM()){ const zl = A.reduce((n, a) => n + (a.zb && a.alive ? 1 : 0), 0) + ZW.left, cp = Math.max(0, ZW.core)/CORE*100, boss = A.find(a => a.zb && a.alive && ZBOSS(a.zt)), E_ = ZW.ph ? ZEV[ZW.ev] : null;
+      setH("top", el.top, `<div class="fp-zw"><div class="t">🌊 <b>${ZW.w}</b> / ${goal} 파도 · ${ZW.ph ? `🧟 남은 좀비 <b>${zl}</b>` : `⏳ 다음 파도 <b>${Math.ceil(ZW.t/60)}</b>초 · ⛏️🧱 짓기!`}${E_ ? ` · ${E_.e} ${E_.n}` : ""}</div>
         <div class="cb${ZW.hitT > 0 ? " hit" : ""}">🎁 <div class="bar"><i style="width:${cp}%;background:${cp < 30 ? "#ff6b6b" : cp < 60 ? "#ffd43b" : "#69db7c"}"></i></div><b>${Math.ceil(ZW.core)}</b></div>
-        ${boss ? `<div class="cb">👑 <div class="bar"><i style="width:${Math.max(0, boss.hp)/boss.mhp*100}%;background:#ff922b"></i></div></div>` : ""}</div>`); }
+        ${boss ? `<div class="cb">${boss.ani} <div class="bar"><i style="width:${Math.max(0, boss.hp)/boss.mhp*100}%;background:${boss.zt === 8 ? "#9775fa" : "#ff922b"}"></i></div></div>` : ""}</div>`); }
     else setH("top", el.top, `<div class="fp-tm r"><b>${sc[0]}</b><div class="bar"><i style="width:${Math.min(100, sc[0]/goal*100)}%"></i></div></div><div>${zb}<div class="fp-clk">⏱ ${Math.floor(tsec/60)}:${String(tsec % 60).padStart(2, "0")} · 목표 ${goal}</div></div><div class="fp-tm b"><b>${sc[1]}</b><div class="bar"><i style="width:${Math.min(100, sc[1]/goal*100)}%"></i></div></div>`);
     el.top.classList.toggle("zom", ZOM());
     const tr_ = FPG.trait(me.look.ani), bf_ = (me.bspd > frame ? ` · 👟 ${Math.ceil((me.bspd - frame)/60)}` : "") + (me.bsh > frame ? ` · 🫧 ${Math.ceil((me.bsh - frame)/60)}` : "");
     setH("hp", el.hp, `<div class="nm">${me.ani} ${esc(me.name)} · ${TEAM[me.team].e} ${TEAM[me.team].n}</div><div class="st" style="color:#ffe066">${tr_.e} ${tr_.n} Lv ${stOf(me).lv}${bf_}</div><b>${Math.ceil(me.hp)}</b> <small>/ 100</small><div class="bar"><i style="width:${me.hp}%;${me.hp < 35 ? "background:linear-gradient(90deg,#ff6b6b,#ffa8a8)" : ""}"></i></div><div class="st" style="color:#ced4da">${(() => { const h = FPG.item("helm", me.look.helm), ar = FPG.item("armor", me.look.armor); return `${h ? h.e + " " + h.n : ""}${ar && ar.k !== "vest" ? " · " + ar.e + " " + ar.n : ""}`; })()}</div>${me.cr ? `<div class="st">🧎 앉아 있어요 · 덜 맞고 더 정확해요</div>` : ""}`);
-    setH("am", el.am, `<b>${me.rl > 0 ? "🔄" : me.ammo}</b> <small>/ ${W.mag}</small><div class="wn">${W.e} ${W.n}${me.rl > 0 ? " · 물감 채우는 중" : ""}</div><div class="sl"><span class="${me.w !== "sn" ? "on" : ""}">1 ${GUN[me.pri].e}</span><span class="${me.w === "sn" ? "on" : ""}">2 🔭</span><span class="${me.bombs > 0 ? "on" : ""}">G ${(FPG.item("bomb", me.look.bomb) || FPG.BOMB[0]).e}×${me.bombs | 0}</span></div>`);
+    if (bm && ZOM()) setH("am", el.am, `<b>🧱 ${me.mat | 0}</b> <small>블록</small><div class="wn">${bm === 1 ? "🧱 벽 쌓기 (1개)" : "🌵 가시 덫 (3개)"} · ⛏️ 꾹 = 캐기</div><div class="sl"><span class="on">${touchUI ? "🧱 단추 = 놓기" : "E·오른쪽 클릭 = 놓기"}</span><span>${touchUI ? "🔫 단추 = 총" : "B 바꾸기 · 1 총"}</span></div>`);
+    else setH("am", el.am, `<b>${me.rl > 0 ? "🔄" : me.ammo}</b> <small>/ ${W.mag}</small><div class="wn">${W.e} ${W.n}${me.rl > 0 ? " · 물감 채우는 중" : ""}</div><div class="sl"><span class="${me.w !== "sn" ? "on" : ""}">1 ${GUN[me.pri].e}</span><span class="${me.w === "sn" ? "on" : ""}">2 🔭</span><span class="${me.bombs > 0 ? "on" : ""}">G ${(FPG.item("bomb", me.look.bomb) || FPG.BOMB[0]).e}×${me.bombs | 0}</span>${ZOM() ? `<span class="on">B 🧱×${me.mat | 0}</span>` : ""}</div>`);
     if (el.gr){ const nb = me.bombs | 0; if (el.gr._n !== nb){ el.gr._n = nb; el.gr.classList.toggle("none", !nb); el.gr.lastChild.textContent = `폭탄 ${nb}`; el.gr.firstChild.textContent = (FPG.item("bomb", me.look.bomb) || FPG.BOMB[0]).e; } } }
     if (H_.fv !== msgV){ H_.fv = msgV;
       el.feed.innerHTML = feed.map(f => `<div class="${f.a.me || f.b.me ? "me" : ""}"><span style="color:${TEAM[f.a.team].c}">${f.a.ani} ${esc(f.a.name)}</span> ${f.hd ? "🎯" : f.w === "bomb" ? "💣" : GUN[f.w] ? GUN[f.w].e : "🎨"} <span style="color:${TEAM[f.b.team].c}">${f.b.ani} ${esc(f.b.name)}</span></div>`).join("");
@@ -1613,6 +1837,8 @@ NG.defs.fp = () => {
     sty(el.dmg, "opacity", String(dmgT > 0 ? dmgT/26 : 0)); if (dmgT > 0){ sty(el.dmgA, "transform", `rotate(${Math.round((dmgDir - me.yaw)*-180/Math.PI)}deg)`); sty(el.dmgA.firstChild, "opacity", String(dmgT/26)); } else sty(el.dmgA.firstChild, "opacity", "0");
     const sc_ = scoped && W.scope && me.alive; sty(el.scope, "display", sc_ ? "block" : "none"); sty(el.x, "display", sc_ || !me.alive ? "none" : "block");
     sty(el.x, "transform", `scale(${(1 + (me.mv > .5 ? .5 : 0) + recoil*20 - (me.cr ? .2 : 0) + (W.pel ? .8 : 0)).toFixed(2)})`);
+    if (el.mine){ const show = bm && mineP > 0 && me.alive; sty(el.mine, "display", show ? "block" : "none"); if (show) sty(el.mine.firstChild, "width", Math.round(mineP*100) + "%"); }
+    if (el.bld) sty(el.bld, "display", ZOM() ? "" : "none");
     const gpShow = !!el.gpick && !me.alive && state === "play" && !me.zb && me.respT < 1e8;   // 🔫 총 고르기 창이 보이면 남은 시간은 창 위쪽에 써요
     sty(el.dead, "display", me.alive || gpShow ? "none" : "block"); if (!me.alive && !gpShow) setH("dead", el.dead, `😵 탈락! ${Math.ceil((me.respT || 0)/60)}초 뒤 다시 출동`);
     if (el.gpick){ const show = gpShow; sty(el.gpick, "display", show ? "block" : "none");
@@ -1631,21 +1857,21 @@ NG.defs.fp = () => {
   let tabNow = false;
   function tabMark(){ tabNow = true; const t = root && root.querySelector(".fp-tb"); if (t) t.classList.toggle("on", showTab); }   // 📋 단추 색 = 점수판 열림 · 열자마자 바로 채워요
   function btn(b, d){ if (state !== "play" || !me) return;
-    if (b === "fire") fireHold = d; else if (b === "tab"){ if (d){ showTab = !showTab; tabMark(); } } else if (!d) return; else if (b === "aim") scoped = !scoped && me.alive; else if (b === "jump") keys.__jump = true; else if (b === "rld") reload(me); else if (b === "gr") throwBomb(me); else if (b === "sw") setW(me.w === "sn" ? me.pri : "sn"); else if (b === "cr") crTog = !crTog; }
+    if (b === "fire") fireHold = d; else if (b === "tab"){ if (d){ showTab = !showTab; tabMark(); } } else if (!d) return; else if (b === "bld") bmSet(bm === 2 ? 0 : bm + 1); else if (b === "aim"){ if (bm) placeAct(); else scoped = !scoped && me.alive; } else if (b === "jump") keys.__jump = true; else if (b === "rld") reload(me); else if (b === "gr") throwBomb(me); else if (b === "sw") setW(me.w === "sn" ? me.pri : "sn"); else if (b === "cr") crTog = !crTog; }
   const self = {
     dom: true, full: true, maxSteps: 3,
     init(){ $("#ngDom").innerHTML = html(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; root = $("#fpRoot"); showTab = false;
-      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld", "gr", "gpick"].forEach(k => el[k] = root.querySelector(".fp-" + k));
+      ["top", "hp", "hpb", "am", "feed", "msg", "hit", "dmg", "dmgA", "scope", "x", "dead", "tip", "joy", "aim", "capb", "tab", "crb", "rld", "gr", "gpick", "mine", "bld"].forEach(k => el[k] = root.querySelector(".fp-" + k));
       mm = root.querySelector(".fp-mm"); mmBG = null;
       try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) lv = o.lv; if (o.goal) goal = o.goal; if (o.mode) mode = o.mode; } catch(e) {}
-      if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 100) goal = 20; if (mode === "dom" && goal < 100) goal = 150; if (mode === "zom" && (goal > 30 || goal < 3)) goal = 10;
+      if (O.lv != null) lv = O.lv | 0; if (O.mode) goal = O.mode | 0; if (O.gm) mode = O.gm; if (mode === "tdm" && goal > 100) goal = 20; if (mode === "dom" && goal < 100) goal = 150; if (mode === "zom" && (goal > 100 || goal < 3)) goal = 20;
       if (party) PARTY.attach(self, null);
       setTouch(matchMedia("(pointer:coarse)").matches);
       root.querySelectorAll(".fp-btn").forEach(b => { const k = b.dataset.b;
-        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); if (k !== "tab") b.classList.add("on"); if (k === "fire") b._p = {x: e.clientX, y: e.clientY}; });
+        b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); setTouch(true); try { b.setPointerCapture(e.pointerId); } catch(er) {} btn(k, true); if (k !== "tab" && k !== "bld") b.classList.add("on"); if (k === "fire") b._p = {x: e.clientX, y: e.clientY}; });
         if (k === "fire") b.addEventListener("pointermove", e => { if (!b._p) return; e.stopPropagation(); const zk = scoped && me ? (me.w === "sn" ? .3 : .6) : 1, kk = .0062*sens*zk;   // 🎨 발사 단추를 누른 채 끌면 그쪽으로 조준해요
           look.dx += (e.clientX - b._p.x)*kk; look.dy += (e.clientY - b._p.y)*kk; b._p.x = e.clientX; b._p.y = e.clientY; });
-        const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr" && k !== "tab") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
+        const up = e => { e.stopPropagation(); b._p = null; btn(k, false); if (k !== "aim" && k !== "cr" && k !== "tab" && k !== "bld") b.classList.remove("on"); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); });
       if (el.gpick){ const gp = e => { e.stopPropagation(); }; el.gpick.addEventListener("pointerdown", gp); el.gpick.addEventListener("mousedown", gp); el.gpick.addEventListener("touchstart", gp, {passive: true});
         el.gpick.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-g]"); if (b) pickGun(b.dataset.g); }); }
       if (el.tab) el.tab.addEventListener("pointerdown", e => { if (!touchUI) return; e.stopPropagation(); e.preventDefault(); showTab = false; tabMark(); });   // 📋 점수판을 누르면 닫혀요
@@ -1676,7 +1902,7 @@ NG.defs.fp = () => {
     render(){ if (!G3.ok) return; if (state !== "menu"){ applyLook(); G3.frame(); const hc = this._hc = (this._hc || 0) + 1; if (hc % 3 === 0) drawMini(); hudDraw(hc % 3 === 1); } else { if (!me) me = {x: 28, y: 4, z: 20, yaw: 0, pitch: 0, alive: false, respT: 180, w: "rf", look: FPG.def, team: 0, cr: false, mv: 0}; G3.frame(); } },
     down(x, y, id, e){ if (state !== "play" || !me) return; const t = e && e.pointerType === "touch"; if (t) setTouch(true);
       if (!t){ if (!locked && G3.R){ try { G3.R.domElement.requestPointerLock(); } catch(er) {} }
-        if (e && e.button === 2){ scoped = !scoped && me.alive; return; } fireHold = true; return; }
+        if (e && e.button === 2){ if (bm) placeAct(); else scoped = !scoped && me.alive; return; } fireHold = true; return; }
       const Wd = window.innerWidth;
       if (x < Wd*.42 && !joy){ const rc = root.getBoundingClientRect(); joy = {id, ox: x, oy: y, x: 0, y: 0}; el.joy.style.display = "block"; el.joy.style.left = (x - rc.left) + "px"; el.joy.style.top = (y - rc.top) + "px"; el.joy.firstChild.style.transform = ""; }
       else if (!lookP) lookP = {id, x, y}; },
@@ -1687,17 +1913,17 @@ NG.defs.fp = () => {
       else if (lookP && lookP.id === id){ const k = .0062*sens*zk; look.dx += (x - lookP.x)*k; look.dy += (y - lookP.y)*k; lookP.x = x; lookP.y = y; } },
     up(x, y, id, e){ if (joy && joy.id === id){ joy = null; el.joy.style.display = "none"; } if (lookP && lookP.id === id) lookP = null; if (e && e.pointerType !== "touch") fireHold = false; },
     key(code, d, e){ if (code === "Escape") return false;
-      const used = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight", "KeyR", "KeyE", "Digit1", "Digit2", "KeyQ", "Enter", "KeyC", "ControlLeft", "Tab", "KeyG", "KeyF"];
+      const used = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight", "KeyR", "KeyE", "Digit1", "Digit2", "KeyQ", "Enter", "KeyC", "ControlLeft", "Tab", "KeyG", "KeyF", "KeyB", "Digit3"];
       if (!used.includes(code)) return false; if (state === "menu"){ if (d && code === "Enter"){ const g = root && root.querySelector(".fp-menu"); if (g){ g.remove(); start(); } } return true; }
       if (d && touchUI && !(e && e.repeat)) setTouch(false);
       keys[code] = d; if (code === "Tab"){ showTab = d; return true; } if (!d || !me) return true;
-      if (code === "KeyR") reload(me); else if (code === "KeyG" || code === "KeyF") throwBomb(me); else if (code === "KeyE") scoped = !scoped && me.alive; else if (code === "Digit1") setW(me.pri); else if (code === "Digit2") setW("sn"); else if (code === "KeyQ") setW(me.w === "sn" ? me.pri : "sn");
+      if (code === "KeyR") reload(me); else if (code === "KeyG" || code === "KeyF") throwBomb(me); else if (code === "KeyB" || code === "Digit3") bmSet(bm === 2 ? 0 : bm + 1); else if (code === "KeyE"){ if (bm) placeAct(); else scoped = !scoped && me.alive; } else if (code === "Digit1") setW(me.pri); else if (code === "Digit2") setW("sn"); else if (code === "KeyQ") setW(me.w === "sn" ? me.pri : "sn");
       return true; },
     hud(){ return ""; },
     apply(d){ if (party !== "guest" || !d) return; if (d.s && d.s.A){ if (!A.length && G3.ok) start(); applySnap(d.s); } if (d.ev) applyEv(d.ev); },
     end(){ if (party !== "guest") return; if (state === "play") endGame(); finish(); },
     dropIdx(i){ const a = A[i]; if (a && !a.me) a.inT = -99999; },   // 🔌 연결이 끊긴 친구는 바로 🤖가 대신
-    dbg: {G3, set map(v){ mapI = v; ZONES0 = MAPS[v].zones; HM = null; }, MAPS, start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get Z(){ return ZN; }, get ZW(){ return ZW; }, snap, set map2(v){ mapI = v; ZONES0 = MAPS[v].zones; }, get me(){ return me; }, keys, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, set mode(v){ mode = v; }, get tLeft(){ return tLeft; }, path, hAt, throwBomb, launch, physics, fire, damage, setLook, solid, get PJ(){ return PJ; }, set frame(v){ frame = v; }, get frame(){ return frame; }},   // 🧪 시험용
+    dbg: {G3, set map(v){ mapI = v; ZONES0 = MAPS[v].zones; HM = null; }, MAPS, start, step, botStep, get A(){ return A; }, get sc(){ return sc; }, get Z(){ return ZN; }, get ZW(){ return ZW; }, snap, set map2(v){ mapI = v; ZONES0 = MAPS[v].zones; }, get me(){ return me; }, keys, get state(){ return state; }, set lv(v){ lv = v; }, set goal(v){ goal = v; }, set mode(v){ mode = v; }, get tLeft(){ return tLeft; }, path, hAt, throwBomb, launch, physics, fire, damage, setLook, solid, get PJ(){ return PJ; }, set frame(v){ frame = v; }, get frame(){ return frame; }, get EDM(){ return EDM; }, get WHP(){ return WHP; }, get TRP(){ return TRP; }, get DROPS(){ return DROPS; }, get bm(){ return bm; }, get mineP(){ return mineP; }, set fh(v){ fireHold = v; }, zSpawn, zWaveStart, setB, get, B, bTarget, placeAct, bmSet, hostPlace, hostMine, zBoom, blockShot, dropAdd, bkStr, bkApply, ZT, get HM(){ return HM; }},   // 🧪 시험용
     destroy(){ cancelAnimationFrame(this._raf); try { document.removeEventListener("pointerlockchange", this._plc); document.exitPointerLock && document.exitPointerLock(); } catch(e) {} G3.destroy(); root = null; }
   };
   return self;
@@ -1775,7 +2001,7 @@ const FPM = {
     P.ch = FPC.build(FPS3.T, look, 0, 3); P.ch.g.rotation.y = ry; P.ch.armL.rotation.x = -1.2; P.S.add(P.ch.g); },
   /* 🔁 다시 하기 전에: 다음 판 맵 · 방식(점령지전/데스매치/좀비) · 목표(몇 점 · 몇 킬 · 몇 파도)를 판 끝 화면에서 바로 정해요 (2026.12.10)
      혼자 하기와 온라인 방장만 바꿀 수 있어요 · 친구 기기는 방장이 정한 대로 같은 맵·규칙으로 시작해요 */
-  goalsOf(gm){ return gm === "zom" ? [5, 10, 15, 20, 30] : gm === "dom" ? [100, 150, 200, 300, 500] : [5, 10, 20, 30, 50, 100]; },
+  goalsOf(gm){ return gm === "zom" ? [10, 20, 30, 50, 100] : gm === "dom" ? [100, 150, 200, 300, 500] : [5, 10, 20, 30, 50, 100]; },
   goalTxt(gm, g){ return gm === "zom" ? `${g} 파도` : gm === "dom" ? `${g}점` : `${g}킬`; },
   againPanel(party){ const box = $("#ngOver"), nb = box && box.querySelector(".ng-box"), row = nb && nb.querySelector(".arc-row"); if (!row) return;
     this.load(); this.css(); let el = nb.querySelector(".fpa"); if (!el){ el = document.createElement("div"); el.className = "fpa"; row.parentNode.insertBefore(el, row); }
@@ -1783,14 +2009,14 @@ const FPM = {
 .fpa h4{margin:0 0 6px;font:16px "Jua",sans-serif}.fpa .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.fpa .r>span{min-width:62px}.fpa .arc-seg{margin:0}.fpa .arc-seg button{padding:4px 9px;font-size:13px}.fpa select{font:14px "Jua",sans-serif;padding:4px 8px;border-radius:10px;border:2px solid rgba(0,0,0,.2);min-width:150px}`; document.head.appendChild(c); }
     if (party === "guest"){ el.innerHTML = `<h4>🔁 다음 판</h4><div>👑 방장이 다음 판의 맵 · 방식 · 목표를 정하고 시작해요</div>`; return; }
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`, zom = this.gm === "zom";
-    if (!this.goalsOf(this.gm).includes(this.goal)) this.goal = this.gm === "dom" ? 150 : zom ? 10 : 20;
+    if (!this.goalsOf(this.gm).includes(this.goal)) this.goal = this.gm === "dom" ? 150 : zom ? 20 : 20;
     el.innerHTML = `<h4>🔁 다음 판 정하기 <small style="opacity:.75">${party ? "친구들도 같은 맵·규칙으로 시작해요" : "고르고 다시 하기를 눌러요"}</small></h4>
       <div class="r"><span>🗺️ 맵</span><select id="fpaP">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="r"><span>🎮 방식</span>${seg("fpaM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
       <div class="r"><span>🏁 ${this.gm === "tdm" ? "몇 킬까지" : zom ? "몇 파도" : "몇 점까지"}</span>${seg("fpaG", this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]), this.goal)}${zom ? "" : `<small style="opacity:.75">⏱ ${this.mins(this.gm, this.goal)}분</small>`}</div>`;
     const stop = e => e.stopPropagation(); el.onclick = stop; el.onpointerdown = stop;
     $("#fpaP").onchange = e => { this.map = +e.target.value; this.save(); };
-    $("#fpaM").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.gm = b.dataset.v; this.goal = this.gm === "dom" ? 150 : this.gm === "zom" ? 10 : 20; this.save(); this.againPanel(party); };
+    $("#fpaM").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.gm = b.dataset.v; this.goal = this.gm === "dom" ? 150 : this.gm === "zom" ? 20 : 20; this.save(); this.againPanel(party); };
     $("#fpaG").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.goal = +b.dataset.v; this.save(); this.againPanel(party); }; },
   menu(){ this.load(); this.css(); this.tab = "go"; const box = partyModal("fp"); this.render(); box.hidden = false; },
   render(){ const body = $("#wbBody"), sid = sidOf(ARC.me);
@@ -1799,7 +2025,7 @@ const FPM = {
       + (this.inRoom() && this.tab !== "go" ? `<div class="fpm-room">🌐 지금 온라인 방에 있어요! 바꾼 모습 그대로 출전해요 <button class="arc-btn p" id="fpBack">▶ 방으로 돌아가기</button></div>` : "");
     if (this.tab === "go"){
       const zom = this.gm === "zom", goals = this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]);
-      body.innerHTML = tabs + (zom ? `<p class="arc-small">🧟 <b>좀비 막기</b>: 친구들과 모두 한 팀! 파랑 기지 쪽에서 초록 물감 좀비 떼가 몰려와요. 우리 기지의 🎁 <b>보급 상자</b>를 지키며 파도를 모두 막으면 승리! 좀비는 맞으면 뒤로 밀려나니 <b>여럿이 함께 쏘면</b> 다가오지 못해요. 🏃 날쌘 좀비 · 🛡️ 뚱보 좀비 · 5번째 파도마다 👑 대장 좀비!</p>` : "") + `<p class="arc-small"${zom ? ' style="display:none"' : ""}>🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
+      body.innerHTML = tabs + (zom ? `<p class="arc-small">🧟 <b>좀비 막기</b>: 친구들과 모두 한 팀! 파랑 기지 쪽에서 좀비 떼가 몰려와요. 우리 기지의 🎁 <b>보급 상자</b>를 지키며 파도를 모두 막으면 승리!<br>⛏️ <b>B(📱 🧱 짓기)</b>로 블록을 캐서 🧱 <b>벽</b>을 쌓고 🌵 <b>가시 덫</b>을 놓아요 · 🛢️ 빨간 드럼통을 쏘면 펑! · 🪂 보급 상자도 떨어져요<br>💥 폭탄 · 🤢 침 · 🦘 점프 · ⛏️ 굴착 좀비 · 5번째마다 👑 대장 · 10번째마다 🐲 좀비 왕!</p>` : "") + `<p class="arc-small"${zom ? ' style="display:none"' : ""}>🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
         <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
         <div class="wb-row"><span>🏁 목표 <small style="opacity:.7">${zom ? "🌊 파도를 모두 막으면 승리" : `⏱ ${this.mins(this.gm, this.goal)}분`}</small></span>${seg("fpG", goals, this.goal)}</div>
@@ -1812,7 +2038,7 @@ const FPM = {
         <div class="wb-sec"><h3>🌐 온라인 방 <small>각자 기기로 최대 12명 · ${zom ? `모두 한 팀으로 좀비 막기 · 우리 편 ${this.ts}명` : `방장이 팀을 나눠요 · ${this.ts}대${this.ts}`}${this.fill ? " · 빈자리는 🤖" : " · 사람끼리만"}</small></h3><div id="wbRooms"></div></div>`;
       PARTY.renderRooms();
       const on = (id, f) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; f(b.dataset.v); this.save(); this.render(); }; };
-      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : v === "zom" ? 10 : 20; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
+      on("fpM", v => { this.gm = v; this.goal = v === "dom" ? 150 : v === "zom" ? 20 : 20; }); on("fpS", v => { try { localStorage.setItem("fp.sens", v); } catch(e) {} }); on("fpG", v => { this.goal = +v; }); on("fpL", v => { this.lv = +v; }); on("fpT", v => { this.ts = +v; }); on("fpF", v => { this.fill = +v; });
       $("#fpP").onchange = e => { this.map = +e.target.value; this.save(); };
       $("#fpGo").onclick = () => { $("#mdWb").hidden = true; PARTY.leave(); ARC.enter(); ARC.prep(); getAC(); NG.play("fp", [sid], {lv: this.lv, mode: this.goal, gm: this.gm, go: 1, map: this.pickMap(), ts: this.ts, fill: 1}); };
     } else if (this.tab === "rank"){
