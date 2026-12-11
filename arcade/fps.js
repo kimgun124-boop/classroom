@@ -727,7 +727,7 @@ NG.defs.fp = () => {
   let ZN = [], capT = 0, msgV = 0;
   const SPAWN = [[3, 22], [3, 35], [6, 25], [6, 32], [9, 22], [9, 35], [2, 28], [11, 29], [8, 16], [8, 41]];
   function spawnAt(a){ const L = SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]).filter(([x, z]) => !A.some(b => b !== a && b.alive && Math.hypot(b.x - x, b.z - z) < 1)); const P = L.length ? L : SPAWN.map(([x, z]) => a.team ? [mx(x) + .5, z + .5] : [x + .5, z + .5]), p = P[Math.floor(Math.random()*P.length)];   // 자리가 꽉 차도 꼭 '우리 팀' 기지에서
-    a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 120; a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
+    a.life = (a.life || 0) + 1; a.x = p[0]; a.z = p[1]; a.y = 1; a.vx = a.vy = a.vz = 0; a.hp = 100; a.alive = true; a.inv = 180;   /* 🛡️ 다시 출동하면 3초 동안 물감이 안 묻어요 */ a.yaw = a.team ? -Math.PI/2 : Math.PI/2; a.pitch = 0; a.cr = false;
     if (a.me && a.pri && GUN[a.pri] && a.w !== a.pri){ a.w = a.pri; G3.gun(); }   // 🔫 탈락했을 때 고른 총으로 출동
     a.wa = {}; a.ammo = GUN[a.w].mag; a.rl = 0; a.path = null; a.tg = null; a.goalZ = null; a.bombs = BOMBN; a.thT = 0; }
   const botLook = (team, i) => { const L = FPG.ANI, s = FPG.SUIT, g = ["rf", "rf", "smg", "sg", "burst", "rev"], r = (n, k) => (i*7 + team*13 + k) % n;   // 🤖 컴퓨터도 여러 모습 (강한 갑옷은 안 입어요)
@@ -1578,12 +1578,13 @@ NG.defs.fp = () => {
     if (me.alive){ g.save(); g.translate(me.x*k, me.z*k); g.rotate(Math.PI - me.yaw); g.fillStyle = "#ffe066"; g.strokeStyle = "#000"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
   /* ⚡ (2026.12.10) 글자판: 점수·이름·총알처럼 글자가 많은 칸은 1초에 20번만 새로 만들어요(예전엔 60번) · 체력·조준점처럼 바로 보여야 하는 것은 매번 */
   const STY_ = new Map(), sty = (e, k, v) => { let m = STY_.get(e); if (!m) STY_.set(e, m = {}); if (m[k] !== v){ m[k] = v; e.style[k] = v; } };
-  function hpBig(){ const b = el.hpb; if (!b) return; const hp = Math.max(0, Math.ceil(me.alive ? me.hp : 0));
-    if (b._hp === hp && b._al === me.alive) return; const low = hp <= 35, mid = hp <= 65;
+  function hpBig(){ const b = el.hpb; if (!b) return; const hp = Math.max(0, Math.ceil(me.alive ? me.hp : 0)), sh = me.alive && me.inv > 0 ? Math.ceil(me.inv/60) : 0;
+    if (b._hp === hp && b._al === me.alive && b._sh === sh) return; b._sh = sh; const low = hp <= 35, mid = hp <= 65;
     if (b._hp != null && hp < b._hp){ b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit"); }
     b._hp = hp; b._al = me.alive; b.classList.toggle("low", low && me.alive);
     b.firstChild.style.width = hp + "%"; b.firstChild.style.background = low ? "linear-gradient(180deg,#ff8787,#e03131)" : mid ? "linear-gradient(180deg,#ffe066,#f59f00)" : "linear-gradient(180deg,#8ce99a,#2f9e44)";
-    b.lastChild.textContent = me.alive ? `❤️ ${hp}` : "😵 탈락"; }
+    b.lastChild.textContent = me.alive ? (sh ? `🛡️ 보호 중 ${sh}초 · ❤️ ${hp}` : `❤️ ${hp}`) : "😵 탈락";
+    b.firstChild.style.background = sh ? "linear-gradient(180deg,#a5d8ff,#339af0)" : b.firstChild.style.background; }
   function hudDraw(full){ if (!root || !me || !A.length) return;
     hpBig();
     const W = GUN[me.w], tsec = Math.max(0, Math.ceil(tLeft/60));
