@@ -106,7 +106,7 @@
   #hmGames .arc-game.g-qd .ag-play{color:#862e2e}
 
   /* 만든 사람 표시: 목록 맨 아래에 조용히 */
-  #scrHome>.arc-credit,#scrLogin>.arc-credit{position:static;transform:none;display:block;width:max-content;max-width:100%;margin:22px auto 0;font-size:12px;background:none;border:0;color:#7f77a8;padding:0}
+  #scrHome>.arc-credit,#scrLogin>.arc-credit{margin-top:22px}
   #scrHome>.arc-sync{position:static;text-align:center;font-size:11px;color:#6d6597;margin-top:6px}
 
   /* ---------- 📱 아래 탭 ---------- */

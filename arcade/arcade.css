@@ -187,9 +187,9 @@ body.arc-body{
 .tw-tile .fc{position:absolute;top:3px;right:6px;font-size:.38em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 
 /* 만든 사람 */
-.arc-credit{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:15px;color:#c5b8ff;background:rgba(20,15,46,.6);border:1px solid rgba(197,184,255,.3);border-radius:999px;padding:4px 14px;white-space:nowrap;pointer-events:none}
-.arc-credit b{color:#ffe066}
-.arc-credit.in{position:static;transform:none;display:inline-block;margin:14px auto 0}
+/* 만든 사람 표시: 화면을 따라다니지 않고 맨 아래에 작게 (효석쌤 요청 2026.12.17) */
+.arc-credit{display:block;width:max-content;max-width:100%;margin:26px auto 0;font-size:11px;line-height:1.4;color:#7f77a8;text-align:center;pointer-events:none}
+.arc-credit.in{margin-top:14px}
 #scrSetup .arc-card{text-align:left}
 @media (max-width:700px){ .arc-sync{bottom:40px} }
 .arc-card [hidden]{display:none !important}
