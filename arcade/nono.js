@@ -2,6 +2,9 @@
    🧩 노노그램 (2026.12.17 효석쌤 요청)
    - 혼자: 그림 650여 개 × 크기 4가지 · 📅 오늘의 문제 · ♾️ 끝없는 무늬 · 👫 친구가 낸 문제(픽셀아트 작품)
    - 🤝 반 협동: 큰 그림을 10×10 조각으로 나눠, 조각마다 한 명씩 맡아 풀어요 (같이 풀기 · 도와줘 · 스티커 꾸미기)
+   - 🎨 협동 큰 그림은 '번호 색칠'이 기본이에요 (2026.12.17 효석쌤 요청): 칸마다 칠할 색이 연하게 + 번호로 보이고, 알맞은 물감을 골라 칠해요
+     방 문서 md: "n" = 숫자 힌트(노노그램), 없으면 번호 색칠. 만든 사람·선생님이 방 안에서 언제든 바꿀 수 있고, 푼 만큼은 그대로 이어져요
+     칸 값: 1 칠함(노노그램) · 2 ✕ 표시 · 3 알맞은 색으로 칠함(번호 색칠)
    ⚡ Firebase 아끼기 (28명이 함께 해도 괜찮게)
    - 큰 그림 화면을 보고 있을 때만 조각 소식을 들어요. 조각을 푸는 동안은 '내 조각' 하나만 들어요
    - 칠한 칸은 5초마다 모아서(친구와 같이 풀 때는 2초) 바뀐 칸만 올려요
@@ -37,7 +40,7 @@ NG.defs.nn = () => {
     root.innerHTML = tabs("home") + `<div class="pz-sc">
       ${sv ? `<div class="pz-row"><button class="pz-b p" data-a="resume">▶ 풀던 문제 이어서 풀기 (${sv.n}×${sv.n})</button></div>` : ""}
       <div class="pz-menu">
-        <button class="pz-m" data-go="coop" style="background:#2b5f8f"><canvas data-px="🏰"></canvas><b>협동 큰 그림</b><small>반 친구들과 조각을 나눠 맡아 커다란 그림을 완성해요. 300조각 끝판왕까지!</small></button>
+        <button class="pz-m" data-go="coop" style="background:#2b5f8f"><canvas data-px="🏰"></canvas><b>협동 큰 그림</b><small>조각을 나눠 맡아 번호대로 색칠하면 커다란 그림이 완성돼요. 300조각 끝판왕까지!</small></button>
         <button class="pz-m" data-go="lib" style="background:#7a3f9c"><canvas data-px="🦊"></canvas><b>그림 창고</b><small>${X.LIB.length}개 그림 · 지금까지 ${tot}개 찾았어요</small></button>
         <button class="pz-m" data-go="fr" style="background:#a83a6b"><canvas data-px="🎨"></canvas><b>친구가 낸 문제</b><small>친구의 픽셀아트 작품을 문제로 풀어요. 나도 낼 수 있어요</small></button>
       </div>
@@ -136,6 +139,39 @@ NG.defs.nn = () => {
   /* 힌트: 한 줄만 보고 알 수 있는 칸 (칸 수만 주는 작은 판으로 풀어요) */
   function lineOf(cl, a, i, s, n){ const b = new Uint8Array(n), was = new Uint8Array(n); for (let k = 0; k < n; k++) b[k] = was[k] = a[i + k*s]; const L = X.line(cl, b, 0, 1, n); return L; }
 
+  /* =====================================================================
+     🎨 번호 색칠 화면 (협동 큰 그림 조각) — 칸마다 칠할 색이 연하게 보이고, 같은 번호 물감을 골라 칠해요
+     o: {pic 색, m 노노그램 답, st 지금 칸, w, h, side, inf(), chg(바뀐 칸들), done()}
+     ===================================================================== */
+  const okC = (v, m) => v === 3 || v === 1 && !!m;   // 노노그램으로 풀던 칸도 칠한 것으로 쳐요
+  const mix = (c, k, b) => "rgb(" + [1, 3, 5].map((i, j) => Math.round(parseInt(c.slice(i, i + 2), 16)*k + b[j]*(1 - k))).join() + ")";
+  function cboard(o){
+    const {pic, m, st, w, h} = o, cs = [...new Set(pic)].filter(c => c).sort((a, b) => X.LUM[b] - X.LUM[a]), no = {}, soft = {}, ink = {}; cs.forEach((c, k) => { no[c] = k + 1; soft[c] = mix(X.COL[c], .74, [255, 255, 255]); ink[c] = X.LUM[c]*.74 + .26 > .56 ? "#171235" : "#fff"; });
+    let sel = 0, ended = false, act = null, show = false, bad = -1, badT = 0;
+    const ok = k => !pic[k] || okC(st[k], m[k]), left = c => { let n = 0; for (let k = 0; k < pic.length; k++) if (pic[k] === c && !ok(k)) n++; return n; };
+    sel = cs.find(left) || cs[0];
+    root.innerHTML = `<div class="pz-play"><div class="pz-gr"></div><div class="pz-side"><div class="pz-inf" id="nnInf"></div><div class="pz-inf" id="cbM"></div><div id="cbC" style="display:flex;flex-wrap:wrap;gap:6px"></div><button class="pz-b" data-a="hint">💡 남은 칸 보기</button>${o.side || ""}</div></div>`;
+    const say = t => { q("#cbM").innerHTML = t || `칸에 적힌 번호와 <b>같은 번호 물감</b>을 골라 칠해요`; }; say();
+    const pal = () => { q("#cbC").innerHTML = cs.map(c => { const l = left(c); return `<button data-pn="${c}" aria-label="${no[c]}번 물감" style="width:54px;height:54px;border-radius:6px;cursor:pointer;background:${X.COL[c]};color:${X.LUM[c] > .55 ? "#171235" : "#fff"};font-size:20px;border:${c === sel ? "4px solid #ffd43b" : "2px solid #0006"};line-height:1;opacity:${l ? 1 : .45}">${l ? no[c] : "✓"}<small style="display:block;font:11px 'Gowun Dodum'">${l || ""}</small></button>`; }).join(""); };
+    const info = () => { if (o.inf) q("#nnInf").innerHTML = o.inf(); };
+    const pick = c => { if (ended || !no[c]) return; sel = c; say(); pal(); G.draw(); };
+    function dab(c){ if (ended || !act || c.x < 0 || c.y < 0 || c.x >= w || c.y >= h) return; const k = c.y*w + c.x, A = pic[k]; if (ok(k)){ act.n++; return; }
+      if (A !== sel){ if (!act.n){ tone(220, 180, .08, "square", .04); bad = k; clearTimeout(badT); badT = setTimeout(() => { bad = -1; G && G.draw(); }, 900); say(`여기는 <b style="color:#ffe066">${no[A]}번</b> <i style="display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-2px;border:1px solid #fff8;background:${X.COL[A]}"></i> 색이에요. 물감을 바꿔 봐요`); G.draw(); } act.n++; return; }
+      st[k] = 3; act.n++; o.chg && o.chg([k]); tone(500 + no[sel]*30, 620 + no[sel]*30, .05, "triangle", .06);
+      if (!left(sel)){ const nx = cs.find(left); if (nx){ SFX.pt(); sel = nx; act.stop = 1; say(`다 칠했어요! 이제 <b style="color:#ffe066">${no[nx]}번</b> 색이에요`); } } pal(); G.draw(); test(); }
+    function test(){ if (ended || cs.some(left)) return; ended = true; SFX.rec(); G && G.draw(); o.done(); }
+    G = PXGrid(q(".pz-gr"), {w, h, down: c => { act = {n: 0}; dab(c); }, move: c => { if (act && !act.stop) dab(c); }, up(){ act = null; }, cancel(){ act = null; },
+      draw(g, G){ const s = G.s, f = Math.max(7, s*.46); g.fillStyle = "#fbf8ff"; g.fillRect(G.ox, G.oy, w*s, h*s); g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${f}px "Jua",sans-serif`;
+        for (let k = 0; k < w*h; k++){ const A = pic[k], x = G.ox + k % w*s, y = G.oy + Math.floor(k/w)*s; if (!A) continue; if (ok(k)){ g.fillStyle = X.COL[A]; g.fillRect(x, y, s + .5, s + .5); continue; }
+          const on = A === sel; g.fillStyle = show && on ? "#ffd43b" : soft[A]; g.fillRect(x, y, s, s); g.strokeStyle = "#fffc"; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, s - 1, s - 1);
+          if (on || k === bad){ const t = Math.max(1.5, s*.05); g.lineWidth = t; g.strokeStyle = k === bad ? "#e03a3e" : "#171235"; g.strokeRect(x + t, y + t, s - 2*t, s - 2*t); g.strokeStyle = k === bad ? "#e03a3e" : "#fff"; g.strokeRect(x + 2*t, y + 2*t, s - 4*t, s - 4*t); }
+          g.fillStyle = show && on ? "#171235" : ink[A]; g.globalAlpha = on || k === bad ? 1 : .8; g.fillText(no[A], x + s/2, y + s/2 + 1); g.globalAlpha = 1; } }});
+    pal(); info(); onKey = code => { const d = /^(?:Digit|Numpad)([1-9])$/.exec(code); if (d && cs[d[1] - 1]){ pick(cs[d[1] - 1]); return true; } return false; };
+    setTimeout(() => { if (o.api === api && !dead && G) test(); }, 60);   // 마지막 칸까지 이미 칠해진 조각을 이어받았을 때
+    const api = {st, colors: cs.length, isEnd: () => ended, pick, test, info, refresh(){ if (!left(sel)) sel = cs.find(left) || sel; pal(); info(); G && G.draw(); }, hint(){ show = true; G.draw(); setTimeout(() => { show = false; G && G.draw(); }, 2500); }};
+    return o.api = api;
+  }
+
   /* ---------- 혼자 풀기 ---------- */
   function solo(p){ if (p.n >= 20 && !p._r){ p._r = 1; clear(); cur = "make"; root.innerHTML = `<div class="pz-sc" style="text-align:center;padding-top:30cqh"><h3>🧩 문제를 만들고 있어요…</h3></div>`; setTimeout(() => { if (cur === "make" && !dead) solo(p); }, 60); return; }
     delete p._r;   // p: {n, kind: lib|pat|day|fr, i, seed, d}
@@ -181,8 +217,8 @@ NG.defs.nn = () => {
 
   const SZS = [[4, 3, "작게"], [5, 4, "중간"], [6, 5, "크게"], [8, 6, "아주 크게"], [10, 8, "대왕"], [12, 10, "초대왕"], [16, 12, "전설"], [20, 15, "끝판왕"]];
   function mkRoom(alone){
-    let kind = "sc", t = Math.floor(Math.random()*X.SC.length), sz = alone ? 1 : 3, acat = 0, seed = Math.floor(Math.random()*1e6), art = null, arts = null, pic, SZ = SZS;
-    const d = PXUI.box(root, `<h3>${alone ? "🧍 나 혼자 도전 만들기" : "➕ 함께 풀 큰 그림 만들기"}</h3><div class="pz-row">${seg("mkK", [["sc", "🌄 장면"], ["wd", "🗺️ 세계 여행"], ["al", "📖 도감"], ["one", "🖼️ 그림 하나 크게"], ["art", "👫 우리 반 작품"]], kind)}</div><div id="mkT" class="pz-row"></div><div class="pz-row">${seg("mkS", SZS.map(([a, b, t], i) => [i, `${t} ${a*b}조각`]), sz)}</div><div class="pz-row"><button class="pz-b" data-re>🎲 다른 그림</button><span class="pz-hint" id="mkH" style="margin:0"></span></div><canvas class="hero" style="width:min(100%,460px)"></canvas><div class="pz-row" style="margin:10px 0 0;flex-wrap:nowrap"><input class="pz-in" id="mkN" maxlength="16" placeholder="그림 이름"><button class="pz-b p" data-ok>만들기</button></div>`, {w: 1, on});
+    let md = "", kind = "sc", t = Math.floor(Math.random()*X.SC.length), sz = alone ? 1 : 3, acat = 0, seed = Math.floor(Math.random()*1e6), art = null, arts = null, pic, SZ = SZS;
+    const d = PXUI.box(root, `<h3>${alone ? "🧍 나 혼자 도전 만들기" : "➕ 함께 풀 큰 그림 만들기"}</h3><div class="pz-row">${seg("mkM", [["", "🎨 번호 보고 색칠하기"], ["n", "🧩 숫자 힌트로 풀기"]], md)}</div><div class="pz-row">${seg("mkK", [["sc", "🌄 장면"], ["wd", "🗺️ 세계 여행"], ["al", "📖 도감"], ["one", "🖼️ 그림 하나 크게"], ["art", "👫 우리 반 작품"]], kind)}</div><div id="mkT" class="pz-row"></div><div class="pz-row">${seg("mkS", SZS.map(([a, b, t], i) => [i, `${t} ${a*b}조각`]), sz)}</div><div class="pz-row"><button class="pz-b" data-re>🎲 다른 그림</button><span class="pz-hint" id="mkH" style="margin:0"></span></div><canvas class="hero" style="width:min(100%,460px)"></canvas><div class="pz-row" style="margin:10px 0 0;flex-wrap:nowrap"><input class="pz-in" id="mkN" maxlength="16" placeholder="그림 이름"><button class="pz-b p" data-ok>만들기</button></div>`, {w: 1, on});
     const $q = s => d.querySelector(s); let one = Math.floor(Math.random()*X.LIB.length), named = false;
     const bgFor = (a, w, h, W, H) => { const ks = Object.keys(X.BGS), o = X.bgOf(ks[seed % ks.length], W, H, seed), n = Math.min(W, H); const k = w === h ? n : 0, b = k ? X.near(a, w, h, k, k) : X.near(a, w, h, W, H); X.put(o, W, H, b, k || W, k || H, k ? Math.floor((W - k)/2) : 0, k ? H - k : 0); return o; };
     function paint(){ const [TW, TH] = SZ[sz], W = TW*10, H = TH*10; let nm;
@@ -192,19 +228,21 @@ NG.defs.nn = () => {
       $q("#mkT").innerHTML = kind === "sc" ? X.SC.map((s, i) => `<button class="pz-b${i === t ? " p" : ""}" style="padding:7px 10px;min-height:36px;font-size:15px" data-t="${i}">${s.e} ${s.n}</button>`).join("") : kind === "wd" ? `<span class="pz-hint" style="margin:0">서로 다른 세상 여러 곳이 한 장에 들어가요${sz < 4 ? ". 조각이 많을수록 멋져요!" : ""}</span>` : kind === "al" ? [["모두", -1]].concat(X.CATS.map((c, i) => [c.n, i])).map(([n, i]) => `<button class="pz-b${i === acat ? " p" : ""}" style="padding:7px 10px;min-height:36px;font-size:15px" data-ac="${i}">${n}</button>`).join("") : kind === "one" ? `<span class="pz-hint" style="margin:0">🎲 다른 그림을 눌러 마음에 드는 그림을 찾아요</span>` : arts === null ? `<span class="pz-hint">작품을 불러오는 중…</span>` : arts.length ? `<button class="pz-b${art === "all" ? " p" : ""}" data-all>🖼️ 작품 모두 모으기</button><div class="pz-cards" style="width:100%;max-height:190px;overflow-y:auto;touch-action:pan-y">${arts.map((x, i) => `<button class="pz-c${x === art ? " ing" : ""}" data-art="${i}"><canvas data-px="${i}"></canvas><small>${esc(x.n)}</small></button>`).join("")}</div>` : `<span class="pz-hint">아직 전시한 작품이 없어요. 🎨 픽셀아트에서 그려 전시해 봐요!</span>`;
       if (kind === "art" && arts) X.thumbs($q("#mkT"), i => { const x = arts[i]; return {a: X.dec(x.f[0], x.w*x.h), w: x.w, h: x.h, s: 2, bg: x.bg ? X.dec(x.bg, x.w*x.h) : null}; }); }
     async function on(e){ const b = e.target.closest("button"); if (!b) return; const v = b.dataset;
-      if (b.closest("#mkK")){ kind = v.v; $q("#mkK").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (kind === "art" && arts === null) PXDB.list("pix", {desc: 1, n: 60}).then(L => { arts = L; art = L[0] || null; paint(); }).catch(() => { arts = []; paint(); }); paint(); }
+      if (b.closest("#mkM")){ md = v.v; $q("#mkM").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }
+      else if (b.closest("#mkK")){ kind = v.v; $q("#mkK").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (kind === "art" && arts === null) PXDB.list("pix", {desc: 1, n: 60}).then(L => { arts = L; art = L[0] || null; paint(); }).catch(() => { arts = []; paint(); }); paint(); }
       else if (b.closest("#mkS")){ sz = +v.v; $q("#mkS").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); paint(); }
       else if (v.t !== undefined){ t = +v.t; paint(); } else if (v.ac !== undefined){ acat = +v.ac; paint(); } else if ("all" in v){ art = "all"; paint(); } else if (v.art !== undefined){ art = arts[+v.art]; paint(); } else if ("re" in v){ seed = Math.floor(Math.random()*1e6); one = Math.floor(Math.random()*X.LIB.length); paint(); }
       else if ("ok" in v){ if (!pic) return toast("먼저 작품을 골라요"); const n = $q("#mkN").value.trim() || "큰 그림"; if (PXUI.bad(n)) return toast("고운 이름으로 지어 주세요"); b.disabled = true; b.textContent = "만드는 중…"; const [W, H] = SZ[sz], m = new Uint8Array(W*H*100);
         for (let i = 0; i < W*H; i++){ const q = X.maskOf(tileOf(pic, W, i), 10, 10, seed + i + 1); for (let k = 0; k < 100; k++) m[(Math.floor(i/W)*10 + Math.floor(k/10))*W*10 + i % W*10 + k % 10] = q[k]; }
-        const id = rid(10), col = alone ? "nonome" : "nono"; try { await PXDB.put(`${col}/${id}`, {v: 2, n, by: SID(), at: CLOCK.now(), W, H, pic: X.enc(pic), m: X.enc(m), st: "open", dn: {}}, false); go("room", alone ? "me:" + id : id); } catch(err){ console.error(err); b.disabled = false; b.textContent = "만들기"; toast("⚠️ 만들지 못했어요. 인터넷을 확인해 주세요"); } } }
+        const id = rid(10), col = alone ? "nonome" : "nono"; try { await PXDB.put(`${col}/${id}`, {v: 2, n, by: SID(), at: CLOCK.now(), W, H, pic: X.enc(pic), m: X.enc(m), st: "open", md, dn: {}}, false); go("room", alone ? "me:" + id : id); } catch(err){ console.error(err); b.disabled = false; b.textContent = "만들기"; toast("⚠️ 만들지 못했어요. 인터넷을 확인해 주세요"); } } }
     $q("#mkN").oninput = () => named = true; paint();
   }
 
   /* ---- 방: 큰 그림 화면 ⇄ 조각 푸는 화면 ---- */
   function room(id){
     cur = "room"; let D = null, pic, msk, T = {}, tab = null, stick = null, spos = null, seenDone = null, view = null, base = null, qt = null; const me = SID(), M = 10, alone = String(id).startsWith("me:"), P = alone ? "nonome/" + id.slice(3) : "nono/" + id;
-    const N = () => D.W*D.H, dn = () => D.dn || {}, nd = () => Object.keys(dn()).length, fresh = t => t && CLOCK.now() - (t.at || 0) < STALE, prog = (t, i) => { let a = 0, b = 0; const c = t && t.c || {}; for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++){ const k = (Math.floor(i/D.W)*10 + y)*D.W*10 + i % D.W*10 + x; if (msk[k]){ b++; if (c[y*10 + x] === 1) a++; } } return a/Math.max(1, b); };
+    const nono = () => D.md === "n", filled = (v, k) => v === 3 || v === 1 && (nono() || !!msk[k]);
+    const N = () => D.W*D.H, dn = () => D.dn || {}, nd = () => Object.keys(dn()).length, fresh = t => t && CLOCK.now() - (t.at || 0) < STALE, prog = (t, i) => { let a = 0, b = 0; const c = t && t.c || {}; for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++){ const k = (Math.floor(i/D.W)*10 + y)*D.W*10 + i % D.W*10 + x; if (nono() ? msk[k] : pic[k]){ b++; if (filled(c[y*10 + x], k)) a++; } } return a/Math.max(1, b); };
     const helpers = t => Object.entries(t && t.hp || {}).filter(([s, at]) => s !== t.o && CLOCK.now() - at < STALE).map(x => x[0]);
     const myTile = () => { const k = Object.keys(T).find(i => T[i].o === me && !dn()[i] && fresh(T[i])); return k === undefined ? -1 : +k; };
     const solved = s => Object.values(dn()).filter(x => x === s).length + Object.values(D.hb || {}).filter(h => h && h[s]).length, stk = s => Object.values(D.sk || {}).filter(x => x && x.by === s).length;
@@ -227,7 +265,7 @@ NG.defs.nn = () => {
       const X0 = ox + M*s, Y0 = oy + M*s; g.fillStyle = "#241d4d"; g.fillRect(X0 - s*.6, Y0 - s*.6, (w + 1.2)*s, (h + 1.2)*s);
       /* ⚡ 칸은 작은 그림 한 장에 모아 그려요 (조각이 300개여도 가볍게) */
       if (!base){ base = document.createElement("canvas"); base.width = w; base.height = h; const b = base.getContext("2d"), I = b.createImageData(w, h), C = X.COL.map(c => c ? [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)) : [23, 18, 53]);
-        for (let k = 0; k < w*h; k++){ const x = k % w, y = Math.floor(k/w), ti = Math.floor(y/10)*D.W + Math.floor(x/10), t = T[ti], c = dn()[ti] || t && t.c && t.c[y % 10*10 + x % 10] === 1 ? C[pic[k]] : (x + y) % 2 ? [31, 24, 74] : [23, 18, 53]; I.data.set([c[0], c[1], c[2], 255], k*4); } b.putImageData(I, 0, 0); }
+        for (let k = 0; k < w*h; k++){ const x = k % w, y = Math.floor(k/w), ti = Math.floor(y/10)*D.W + Math.floor(x/10), t = T[ti], e = (x + y) % 2 ? [31, 24, 74] : [23, 18, 53], c = dn()[ti] || t && t.c && filled(t.c[y % 10*10 + x % 10], k) ? C[pic[k]] : nono() || !pic[k] ? e : C[pic[k]].map((v, j) => v*.34 + e[j]*.66); I.data.set([c[0], c[1], c[2], 255], k*4); } b.putImageData(I, 0, 0); }
       g.drawImage(base, X0, Y0, w*s, h*s);
       for (let i = 0; i < N(); i++){ if (dn()[i]) continue; const cx = i % D.W*10, cy = Math.floor(i/D.W)*10, x = X0 + cx*s, y = Y0 + cy*s, S = 10*s, t = T[i];
         if (x > W || y > H || x + S < 0 || y + S < 0) continue;
@@ -235,7 +273,7 @@ NG.defs.nn = () => {
         if (S < 46){ if (t && t.h && on){ g.fillStyle = "#f562a8"; g.fillRect(x + 2, y + 2, S*.34, S*.34); } else if (on){ g.fillStyle = t.o === me ? "#ffd43b" : "#5cc0f5"; g.fillRect(x + S*.1, y + S*.76, S*.8*Math.max(.12, prog(t, i)), S*.13); } continue; }
         const f = Math.max(9, Math.min(20, S*.19)); g.font = `${f}px "Jua",sans-serif`; g.textBaseline = "middle"; g.textAlign = "left"; const tag = (tx, X1, Y1, bg, co, al) => { const tw = g.measureText(tx).width + f*.6; const xx = al ? X1 - tw : X1; g.fillStyle = bg; g.fillRect(xx, Y1, tw, f*1.35); g.fillStyle = co; g.fillText(tx, xx + f*.3, Y1 + f*.72); };
         if (on){ const nm = short(t.o); tag(nm.length > 5 ? nm.slice(0, 5) : nm, x + s*.5, y + S - f*1.9, t.o === me ? "#ffd43b" : "rgba(15,11,38,.85)", t.o === me ? "#33260a" : "#fff"); if (hp) tag(`+${hp}`, x + S - s*.5, y + s*.5, "#5cc0f5", "#0b1030", 1); if (t.h) tag("도와줘!", x + s*.5, y + s*.5, "#f562a8", "#fff"); }
-        else if (S > 56) { g.textAlign = "center"; g.fillStyle = "#7c70c4"; g.fillText(t && prog(t, i) > 0 ? "이어 풀기" : "빈 조각", x + S/2, y + S/2); }
+        else if (S > 56) { const tx = t && prog(t, i) > 0 ? (nono() ? "이어 풀기" : "이어 칠하기") : "빈 조각"; if (!nono()){ const tw = g.measureText(tx).width + f*.8; g.fillStyle = "rgba(15,11,38,.72)"; g.fillRect(x + S/2 - tw/2, y + S/2 - f*.8, tw, f*1.5); } g.textAlign = "center"; g.fillStyle = nono() ? "#7c70c4" : "#d8d0ff"; g.fillText(tx, x + S/2, y + S/2); }
         if (t && prog(t, i) > 0){ g.fillStyle = "#0f0b26"; g.fillRect(x + s*.5, y + S - f*.42, S - s, f*.28); g.fillStyle = "#5cc0f5"; g.fillRect(x + s*.5, y + S - f*.42, (S - s)*prog(t, i), f*.28); } }
       const dk = (i, x, y, al) => { g.globalAlpha = al; g.drawImage(img("s" + i, () => X.paint(document.createElement("canvas"), X.lib(i, 10), 10, 10, 1)), ox + x*s, oy + y*s, 10*s, 10*s); g.globalAlpha = 1; };
       Object.values(D.sk || {}).forEach(k => k && k.i !== undefined && X.LIB[k.i] && dk(k.i, k.x, k.y, 1));
@@ -244,7 +282,7 @@ NG.defs.nn = () => {
       const log = Object.entries(D.dt || {}).filter(([i]) => dn()[i]).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const html = `<div class="pz-inf"><b>${esc(D.n)}</b><br>완성한 조각 <b>${n}</b> / ${A}</div><div class="pz-bar" style="flex:none;width:100%"><i style="width:${n/A*100}%"></i></div>
         ${D.pz && open ? `<div class="pz-inf" style="color:#ffe066">⏸ 잠깐 멈췄어요. 선생님 말씀을 들어요!</div>` : ""}
-        ${open && n < A ? `<button class="pz-b p" data-a="${my >= 0 ? "mytile" : "any"}">${my >= 0 ? "▶ 내 조각 이어 풀기" : "🧩 아무 조각이나 받기"}</button>` : ""}
+        ${open && n < A ? `<button class="pz-b p" data-a="${my >= 0 ? "mytile" : "any"}">${my >= 0 ? nono() ? "▶ 내 조각 이어 풀기" : "▶ 내 조각 이어 칠하기" : "🧩 아무 조각이나 받기"}</button>` : ""}
         ${left > 0 ? `<button class="pz-b g" data-a="stick">🌟 스티커 붙이기 (${left})</button>` : ""}
         ${H.length ? `<div class="pz-inf"><b style="color:#ffadd2">도와줘!</b>${H.map(([i, t]) => `<br>${esc(short(t.o))}${helpers(t).length ? " · 도움 받는 중" : ""}`).join("")}</div>` : ""}
         ${alone ? "" : `<div class="pz-inf">지금 푸는 친구 ${busy.length}명 · 함께한 친구 ${people().size}명</div>`}
@@ -252,12 +290,14 @@ NG.defs.nn = () => {
         ${N() > 48 ? `<div class="pz-inf">🔍 바퀴를 굴리거나 두 손가락으로 벌리면 크게, 끌면 옮겨져요</div>` : ""}
         ${!alone && log.length ? `<div class="pz-inf"><b>기록</b>${log.map(([i, t]) => `<br>${esc(short(dn()[i]))} · 조각 완성`).join("")}</div>` : ""}
         ${mine(D) && open && !alone ? `<div class="two"><button class="pz-b" data-a="pz">${D.pz ? "▶ 다시 시작" : "⏸ 잠깐 멈추기"}</button><button class="pz-b" data-a="end">🏁 여기서 끝내기</button></div>` : ""}
+        ${mine(D) && open ? `<button class="pz-b" data-a="md">${nono() ? "🎨 번호 색칠로 바꾸기" : "🧩 숫자 힌트로 바꾸기"}</button>` : ""}
         <div class="two"><button class="pz-b" data-a="rpng">💾 저장</button>${mine(D) ? `<button class="pz-b" data-a="rdel">🗑 지우기</button>` : ""}</div><button class="pz-b" data-go="coop">← 목록으로</button>`;
       const el = q("#rmS"); if (el && el._h !== html){ el._h = html; el.innerHTML = stick !== null ? `<div class="pz-inf"><b>스티커 붙이기</b><br>그림 둘레의 빈자리를 톡 눌러요</div><button class="pz-b" data-a="nostick">그만 붙이기</button>` : html; } }
     function paint(){ base = null; if (tab !== null || !D || dead || cur !== "room") return; side(); G && G.draw(); }
     room.act = async (a, b) => { if (!D) return;
       if (a === "any"){ const F = [...Array(N()).keys()].filter(i => !dn()[i] && !(T[i] && T[i].o && fresh(T[i]))); if (!F.length) return toast("빈 조각이 없어요. 친구 조각을 눌러 같이 풀어 봐요!"); const w = F.filter(i => T[i] && T[i].c || [i % D.W ? i - 1 : -1, (i + 1) % D.W ? i + 1 : -1, i - D.W, i + D.W].some(k => dn()[k])); claim((w.length ? w : F)[Math.floor(Math.random()*(w.length || F.length))]); }
       else if (a === "mytile") claim(myTile()); else if (a === "stick") pickSt(); else if (a === "nostick"){ stick = null; q("#rmS")._h = ""; paint(); }
+      else if (a === "md"){ const to = nono() ? "" : "n"; PXUI.ask(root, to ? "숫자 힌트를 보고 푸는 노노그램으로 바꿀까요? 지금까지 칠한 칸은 그대로 남아요." : "칸마다 색과 번호가 보이는 색칠하기로 바꿀까요? 지금까지 푼 칸은 그대로 남아요.", () => PXDB.put(P, {md: to}).catch(() => toast("⚠️ 바꾸지 못했어요")), "바꾸기"); }
       else if (a === "pz") PXDB.put(P, {pz: D.pz ? 0 : 1}); else if (a === "end") PXUI.ask(root, "여기서 끝낼까요? 지금까지 완성한 모습으로 남아요.", () => PXDB.put(P, {st: "end"}), "끝내기");
       else if (a === "rdel") PXUI.ask(root, "이 큰 그림을 지울까요? 되돌릴 수 없어요.", async () => { clear(); try { const L = await PXDB.list(P + "/t"); await PXDB.del(P); L.forEach(x => PXDB.del(`${P}/t/${x.id}`).catch(() => {})); } catch(e){ toast("⚠️ 지우지 못했어요"); } go("coop"); }, "지우기");
       else if (a === "rpng"){ const w = D.W*10 + 2*M, h = D.H*10 + 2*M, o = new Uint8Array(w*h).fill(X.COL.indexOf("#232c56")); X.put(o, w, h, roomPic(D), D.W*10, D.H*10, M, M); Object.values(D.sk || {}).forEach(k => k && X.put(o, w, h, X.lib(k.i, 10), 10, 10, k.x, k.y)); X.png(o, w, h, D.n); }
@@ -276,30 +316,31 @@ NG.defs.nn = () => {
 
     /* ---- 조각 하나 풀기 (help: 친구 조각 같이 풀기) ---- */
     function solveR(i, help){
-      const t0 = T[i] || {}, st = new Uint8Array(100), pend = new Map(), sent = new Map(), tp = `${P}/t/${i}`; let t = t0, done = false, want = !!t0.h, last = Date.now(), paused = !!D.pz;
-      const load = c => { let ch = false; for (const k in c || {}){ if (pend.has(+k)) continue; if (sent.has(+k)){ if (sent.get(+k) === c[k]) sent.delete(+k); else continue; } if (st[k] !== c[k]){ st[k] = c[k]; ch = true; } } return ch; };
+      const t0 = T[i] || {}, st = new Uint8Array(100), pend = new Map(), sent = new Map(), tp = `${P}/t/${i}`; let t = t0, done = false, want = !!t0.h, last = Date.now(), paused = !!D.pz; const isN = nono(), tm = tileOf(msk, D.W, i);
+      const load = c => { let ch = false; for (const k in c || {}){ if (pend.has(+k)) continue; if (sent.has(+k)){ if (sent.get(+k) === c[k]) sent.delete(+k); else continue; } const v = isN && c[k] === 3 ? (tm[k] ? 1 : 2) : c[k]; if (st[k] !== v){ st[k] = v; ch = true; } } return ch; };
       load(t0.c); keep(); clear(); cur = "tile"; tab = i;
       const push = async final => { if (!pend.size && !final) return; const c = Object.fromEntries(pend); pend.forEach((v, k) => sent.set(k, v)); pend.clear(); last = Date.now(); const o = {c, at: CLOCK.now()}; if (help) o.hp = {[me]: CLOCK.now()}; if (!Object.keys(c).length) delete o.c; try { await PXDB.put(tp, o); } catch(e){ console.warn(e); for (const k in c) if (!pend.has(+k)) pend.set(+k, c[k]); } setTimeout(() => sent.clear(), 4000); };
-      const B = board({m: tileOf(msk, D.W, i), pic: tileOf(pic, D.W, i), w: 10, h: 10, st,
+      const B = (isN ? board : cboard)({m: tm, pic: tileOf(pic, D.W, i), w: 10, h: 10, st,
         inf: () => { const hs = helpers(t), o = t.o || me; return `<b>${help ? `${esc(short(o))} 돕기` : "내 조각"}</b> ${hs.length ? `<br>같이 푸는 친구: ${hs.map(s => esc(short(s))).join(", ")}` : ""}${paused ? `<br><span style="color:#ffe066">⏸ 잠깐 멈췄어요</span>` : ""}`; },
         side: `${help || alone ? "" : `<button class="pz-b r" data-a="help">${want ? "🙋 도움 그만 받기" : "🙋 도와줘!"}</button>`}<button class="pz-b" data-a="back">🗺️ 큰 그림 보기</button>${help ? "" : `<button class="pz-b" data-a="drop">✋ 조각 내려놓기</button>`}`,
         chg: L => { L.forEach(k => pend.set(k, st[k])); }, done: () => { done = true; win(); }});
+      room.pick = isN ? null : B.pick; room.B = B;
       flush = () => { if (!done && pend.size) push(); };
       const pz = document.createElement("div"); pz.className = "pz-ov"; pz.innerHTML = `<div class="pz-box" style="text-align:center"><h3 style="padding:0;font-size:30px">⏸ 잠깐 멈춤</h3><p class="pz-hint" style="font-size:17px">선생님을 봐요. 다시 시작하면 이어서 풀 수 있어요.</p></div>`; pz.hidden = !paused || isT(ARC.me); root.appendChild(pz);
       timers.push(setInterval(() => { if (done || dead) return; if (pend.size && Date.now() - last > (helpers(t).length || help ? 2000 : 5000)) push(); else if (Date.now() - last > 4*60000) push(true); }, 500));
       offs.push(PXDB.watchDoc(tp, d => { if (!d || done || tab !== i) return; t = T[i] = d; if (load(d.c)){ B.refresh(); B.test(); } else B.info(); if (!help && d.o !== me){ toast("다른 친구가 이 조각을 이어받았어요"); big(); } }));
-      offs.push(PXDB.watchDoc(P, d => { if (!d){ return go("coop"); } D = d; paused = !!d.pz; pz.hidden = !paused || isT(ARC.me); B.info(); if (d.st !== "open" && !done){ toast("큰 그림 놀이가 끝났어요"); big(); } else if (dn()[i] && !done){ toast("이 조각이 완성됐어요!"); big(); } }));
+      offs.push(PXDB.watchDoc(P, d => { if (!d){ return go("coop"); } D = d; paused = !!d.pz; pz.hidden = !paused || isT(ARC.me); B.info(); if (nono() !== isN && !done){ toast(isN ? "🎨 번호 색칠로 바뀌었어요!" : "🧩 숫자 힌트로 바뀌었어요!"); big(); } else if (d.st !== "open" && !done){ toast("큰 그림 놀이가 끝났어요"); big(); } else if (dn()[i] && !done){ toast("이 조각이 완성됐어요!"); big(); } }));
       solveR.act = (a, b) => { if (a === "back") big(); else if (a === "help"){ want = !want; b.textContent = want ? "🙋 도움 그만 받기" : "🙋 도와줘!"; PXDB.put(tp, {h: want ? 1 : 0}); if (want) toast("큰 그림 화면에 '도와줘!'가 나타났어요"); } else if (a === "drop") PXUI.ask(root, "이 조각을 내려놓을까요? 푼 만큼은 남아서 다른 친구가 이어서 풀어요.", async () => { await push(); await PXDB.put(tp, {o: null, h: 0}); big(); }, "내려놓기"); else if (a === "undo") B.undo(); else if (a === "hint") B.hint(); else if (a === "chk") B.check(); else if (a === "auto") B.auto(b); };
       function win(){ const o = t.o || me, hs = {}; helpers(t).concat(help ? [me] : []).forEach(s => { if (s !== o) hs[s] = 1; }); const c = Object.fromEntries(pend); pend.clear();
         Promise.all([PXDB.put(tp, {c, d: 1, on: 0, h: 0, dat: CLOCK.now(), at: CLOCK.now()}), PXDB.put(P, Object.assign({dn: {[i]: o}, dt: {[i]: CLOCK.now()}}, Object.keys(hs).length ? {hb: {[i]: hs}} : {}))]).catch(e => { console.error(e); toast("⚠️ 완성을 올리지 못했어요. 인터넷을 확인해 주세요"); });
-        (D.dn = Object.assign({}, D.dn))[i] = o; const g = PXUI.rec("nn", me, help ? 3 : 5, help ? 6 : 10); setTimeout(() => { if (dead || tab !== i) return; toast(`🧩 조각 완성! 🪙 +${g} · 🌟 스티커 한 장을 받았어요`); big(); }, 1500); }
+        (D.dn = Object.assign({}, D.dn))[i] = o; const g = isN ? PXUI.rec("nn", me, help ? 3 : 5, help ? 6 : 10) : PXUI.rec("nn", me, help ? 1 : 2, (help ? 1 : 2) + Math.min(5, B.colors)); setTimeout(() => { if (dead || tab !== i) return; toast(`🧩 조각 완성! 🪙 +${g} · 🌟 스티커 한 장을 받았어요`); big(); }, 1500); }
     }
     solveR.act = null;
   }
 
   function click(e){
     const b = e.target.closest("button"); if (!b || !root.contains(b)) return; const v = b.dataset; if (b.closest(".pz-ov") && !v.pat) return;
-    if (v.go) return go(v.go); if (v.md) return G && G.mode && G.mode(+v.md);
+    if (v.pn) return cur === "tile" && room.pick && room.pick(+v.pn); if (v.go) return go(v.go); if (v.md) return G && G.mode && G.mode(+v.md);
     if (v.cat !== undefined){ cat = +v.cat; return go("lib"); } if (v.pic) return solo({kind: "lib", cat: 1, n: size, i: +v.pic}); if (v.rnd) return solo({kind: "lib", n: +v.rnd, i: rndOf(+v.rnd)}); if (v.pat) return pat(+v.pat);
     if (v.day){ const d = daily()[+v.day]; return solo({kind: "day", n: d.n, i: d.i}); } if (v.fr) return solo({kind: "fr", n: fr.L[+v.fr].q, d: fr.L[+v.fr]}); if (v.room) return go("room", v.room);
     const a = v.a; if (!a) return; if (a === "mkroom") return mkRoom(); if (a === "mksolo") return mkRoom(true); if (a === "make"){ NG.opt.x = 1; PXUI.next = {q: 10}; return ARC.play("px"); }
@@ -309,5 +350,5 @@ NG.defs.nn = () => {
   }
   return { dom: true, init(){ PXUI.css(); const d = $("#ngDom"); d.style.cssText = "position:absolute;inset:0"; d.innerHTML = `<div class="pz"></div>`; root = d.firstChild; root.addEventListener("pointerdown", e => { e.stopPropagation(); try { getAC(); } catch(_){} }); root.addEventListener("click", click); go(NG.opt.view || "home", NG.opt.arg); },
     fit(){ G && G.fit(); }, key(c, d){ return d && onKey && !root.querySelector(".pz-ov:not([hidden])") ? onKey(c) : false; }, hud(){ return ""; }, destroy(){ if (root) clear(); dead = true; },
-    dbg: {go, solo: p => solo(p), B: () => solo.B, G: () => G, cur: () => cur, room: () => room} };
+    dbg: {go, solo: p => solo(p), B: () => cur === "tile" ? room.B : solo.B, G: () => G, cur: () => cur, room: () => room} };
 };
