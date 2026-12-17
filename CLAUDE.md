@@ -18,6 +18,10 @@
   - 표시 방식(2026-12-17 효석쌤 요청): 화면을 따라다니지 않게, 맨 아래에 작은 글씨로만 보여요. 다시 고정(fixed)하거나 크게 하지 않아요.
 - `arcade/shell.html` 맨 위 🔒 주소 잠금 스크립트와 `core.js`의 `boot()` 첫 줄 잠금은 지우거나 풀지 않아요. (허용 주소: kimgun124-boop.github.io · localhost · 127.0.0.1 · 파일로 열기) 주소를 바꿔야 하면 두 곳을 함께 고쳐요.
 
+## 🧩🎨 노노그램(nono.js) · 픽셀아트(pixel.js)
+- `pxdata.js`는 `arcade/tools/pxgen.py`가 `pxlist.txt`로 만드는 파일이에요. **그림 순서를 바꾸거나 중간에 끼우지 않아요**(아이들이 푼 기록이 번호로 저장돼요). 새 그림은 파일 맨 끝에 새 분류 줄로 더해요.
+- 바탕(그림·배경·장면·문제 만들기·저장)은 `pxcore.js`. 문제 만드는 방식(`maskOf`)을 바꾸면 풀던 문제가 어긋나니 조심해요.
+
 ## 기타
 - `arcade.html`, `arcade-version.json`은 `arcade/build.py`가 만드는 파일이에요. 직접 고치지 말고 `arcade/*.js`·`*.css`·`shell.html`을 고친 뒤 빌드해요.
 - 다른 세션이 동시에 올릴 수 있어요: 올리기 전에 `git pull --rebase`, 충돌 나면 만든 파일은 다시 빌드해서 해결해요.
