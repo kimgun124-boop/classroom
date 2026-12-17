@@ -86,11 +86,27 @@ const PXA = (() => {
     const ok = (x, y, n, g) => box.every(b => x + n - g <= b[0] || b[0] + b[2] - g <= x || y + n - g <= b[1] || b[1] + b[2] - g <= y);
     const deck = L => { let q = []; return () => { if (!q.length) q = L.slice(); const k = Math.floor(R()*q.length); return q.splice(k, 1)[0]; }; };
     const place = (L, n, y0, y1, g) => { for (let k = 0; k < 40; k++){ const x = Math.floor(R()*(W - n + 1)), y = Math.floor(y0 + R()*Math.max(1, y1 - y0)); if (!ok(x, y, n, g)) continue; box.push([x, y, n]); let a = lib(typeof L === "function" ? L() : pick(L), n); if (R() < .5) a = flipH(a, n, n); put(o, W, H, a, n, n, x, y); return true; } return false; };
+    if (H >= 60){   // 🏔️ 조각이 아주 많은 그림: 큰 주인공 여럿 + 크고 작은 친구들을 앞뒤로 빽빽하게
+      const B = ids(T.big), S = deck(ids(T.sky)), G = deck(ids(T.gnd)), Bd = deck(B), up = (n, y0, y1, L, g) => { for (let k = 0; k < 60; k++){ const x = Math.floor(R()*(W - n + 1)), y = Math.floor(y0 + R()*Math.max(1, y1 - y0)); if (!ok(x, y, n, g)) continue; box.push([x, y, n]); let a = near(lib(L()), 30, 30, n, n); if (R() < .5) a = flipH(a, n, n); put(o, W, H, a, n, n, x, y); return; } };
+      const hero = H >= 100 ? 60 : 45, area = W*H; for (let i = 0; i < Math.max(1, Math.round(W/95)); i++) up(hero, H - hero - 12, H - hero - 1, Bd, 4);
+      for (let i = 0; i < area/2600; i++) up(30, H*.5, H - 30, R() < .4 ? Bd : G, 4); for (let i = 0; i < area/1300; i++) up(R() < .5 ? 20 : 15, H*.58, H - 18, G, 3);
+      for (let i = 0; i < area/3600; i++) up(R() < .5 ? 30 : 20, 1, H*.34, S, 1); for (let i = 0; i < area/2600; i++) up(15, 1, H*.45, S, 1); return o; }
     const big = H >= 50 ? 30 : H >= 40 ? (R() < .6 ? 30 : 20) : 20, B = ids(T.big), S = deck(ids(T.sky)), G = deck(ids(T.gnd)), usedB = pick(B);
     place([usedB], big, Math.max(0, H - big - 3), H - big, 0); if (W >= 60) place(B.filter(i => i !== usedB), 20, H - 23, H - 20, 2);
     const gs = H >= 40 ? 15 : 10; for (let i = 0; i < W/14; i++) place(G, R() < .6 ? gs : 10, H*.6, H - gs, 3);
     for (let i = 0; i < W/13; i++) place(S, R() < .35 ? 15 : 10, 0, H*.32, 1);
     return o; }
+
+  /* 📖 도감: 그림 창고 친구들을 칸칸이 모아요 (pool: 그림 번호들 또는 {a,w,h} 작품들) */
+  function album(pool, W, H, seed){ const R = rng(seed*17 + 3), o = new Uint8Array(W*H), k = W >= 120 && R() < .5 ? 34 : W < 80 ? 15 : 23, cx = Math.max(1, Math.floor(W/k)), cy = Math.max(1, Math.floor(H/k)), L = pool.slice(), T = ["stripe", "check", "dots"];
+    for (let i = L.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+    for (let r = 0; r < cy; r++) for (let c = 0; c < cx; c++){ const x0 = Math.floor(c*W/cx), x1 = Math.floor((c + 1)*W/cx), y0 = Math.floor(r*H/cy), y1 = Math.floor((r + 1)*H/cy), w = x1 - x0, h = y1 - y0, b = bgOf(T[Math.floor(R()*3)], w, h, Math.floor(R()*1e6)), n = Math.min(w, h) >= 32 ? 30 : Math.min(w, h) >= 21 ? 20 : Math.min(w, h) >= 17 ? 15 : 10, p = L[(r*cx + c) % L.length];
+      for (let i = 0; i < w; i++){ b[i] = WH; b[(h - 1)*w + i] = WH; } for (let i = 0; i < h; i++){ b[i*w] = WH; b[i*w + w - 1] = WH; } put(o, W, H, b, w, h, x0, y0);
+      if (typeof p === "number") put(o, W, H, lib(p, n), n, n, x0 + ((w - n) >> 1), y0 + ((h - n) >> 1)); else { const m = Math.min((w - 2)/p.w, (h - 2)/p.h), pw = Math.max(1, Math.round(p.w*m)), ph = Math.max(1, Math.round(p.h*m)); put(o, W, H, near(p.a, p.w, p.h, pw, ph), pw, ph, x0 + ((w - pw) >> 1), y0 + ((h - ph) >> 1)); } }
+    return o; }
+  /* 🗺️ 세계 여행: 서로 다른 장면 여러 개를 한 장에 */
+  function world(W, H, seed){ const R = rng(seed*13 + 5), gx = W >= 200 ? 4 : W >= 120 ? 3 : 2, gy = H >= 150 ? 3 : 2, o = new Uint8Array(W*H), T = SC.map((_, i) => i); for (let i = T.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
+    for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++){ const x0 = Math.floor(c*W/gx), y0 = Math.floor(r*H/gy), w = Math.floor((c + 1)*W/gx) - x0, h = Math.floor((r + 1)*H/gy) - y0, a = scene(T[r*gx + c], w, h, Math.floor(R()*1e6)); for (let i = 0; i < w; i++) a[i] = a[(h - 1)*w + i] = WH; for (let i = 0; i < h; i++) a[i*w] = a[i*w + w - 1] = WH; put(o, W, H, a, w, h, x0, y0); } return o; }
 
   /* ---- 🧩 캐릭터 조립 (24×24) : 부품 고르기 ---- */
   const MK = {body: ["동글이", "네모", "물방울", "콩", "버섯", "유령", "공룡", "꼬마"], ear: ["없음", "고양이", "토끼", "곰", "강아지", "뿔", "더듬이", "안테나", "새싹", "날개귀"], eye: ["점눈", "왕눈", "반짝눈", "졸린눈", "외눈", "하트눈", "안경", "화난눈", "윙크", "선글라스"], mouth: ["방긋", "입벌림", "고양이입", "송곳니", "메롱", "부리", "콧수염", "일자"], deco: ["민무늬", "배 무늬", "점박이", "줄무늬", "볼터치", "별", "하트", "넥타이"], arm: ["없음", "차렷", "만세", "날개", "집게", "망토"], hat: ["없음", "왕관", "리본", "모자", "마법사", "꽃", "헤드폰", "달걀 껍질", "산타", "머리띠"]};
@@ -203,7 +219,7 @@ const PXA = (() => {
   function paint(cv, a, w, h, s, bg){ cv.width = w*s; cv.height = h*s; const g = cv.getContext("2d"); if (bg && typeof bg === "string"){ g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); } for (const L of [typeof bg === "object" && bg, a]) if (L) for (let i = 0; i < w*h; i++) if (L[i]){ g.fillStyle = COL[L[i]]; g.fillRect(i % w*s, Math.floor(i/w)*s, s, s); } return cv; }
   const thumbs = (root, f) => root.querySelectorAll("canvas[data-px]").forEach(c => { const r = f(c.dataset.px, c); if (r) paint(c, r.a, r.w, r.h, r.s || Math.max(1, Math.floor(90/r.w)), r.bg); });
   function png(a, w, h, name, bg){ const c = paint(document.createElement("canvas"), a, w, h, Math.max(1, Math.floor(960/Math.max(w, h))), bg); c.toBlob(b => { const u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = `${name || "픽셀아트"}.png`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }); }
-  return {COL, LUM, enc, dec, LIB, CATS, lib, shrink, near, flipH, rng, hash, put, BGS, bgOf, SC, scene, MK, MKN, MKC, maker, mkRand, clue, line, solve, maskOf, pattern, paint, thumbs, png};
+  return {COL, LUM, enc, dec, LIB, CATS, lib, shrink, near, flipH, rng, hash, put, BGS, bgOf, SC, scene, album, world, MK, MKN, MKC, maker, mkRand, clue, line, solve, maskOf, pattern, paint, thumbs, png};
 })();
 
 /* ---------- 💾 저장: ☁️ 반 전체 / 💻 이 기기 (길은 "px/아이디", "nono/방/t/3" 처럼 · arcade/{반} 아래) ---------- */
@@ -241,7 +257,7 @@ function PXGrid(el, o){
   const base = () => { if (o.band){ let s = Math.min(W/(G.w + 3), H/(G.h + 3)); for (let k = 0; k < 4; k++){ const b = o.band(s); s = Math.min((W - b.l - 4)/G.w, (H - b.t - 4)/G.h); } const b = o.band(s); G.L = b.l; G.T = b.t; return s; } return Math.min((W - 8)/G.w, (H - 8)/G.h); };
   G.fit = () => { const r = el.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return; G.s = base()*z; lim(); G.draw(); };
   G.zoom = (f, cx = W/2, cy = H/2) => { const z2 = Math.max(1, Math.min(8, z*f)), k = z2/z; z = z2; G.ox = cx - (cx - G.ox)*k; G.oy = cy - (cy - G.oy)*k; G.s = base()*z; lim(); G.draw(); };
-  G.zoomed = () => z > 1.01; G.reset = () => { z = 1; G.fit(); }; G.size = (w, h) => { G.w = w; G.h = h; z = 1; G.fit(); };
+  G.zoomed = () => z > 1.01; G.view = () => ({z, ox: G.ox/G.s, oy: G.oy/G.s}); G.setView = v => { if (!v || !W) return; z = v.z; G.s = base()*z; G.ox = v.ox*G.s; G.oy = v.oy*G.s; lim(); G.draw(); }; G.reset = () => { z = 1; G.fit(); }; G.size = (w, h) => { G.w = w; G.h = h; z = 1; G.fit(); };
   const cell = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return {x: Math.floor((x - G.ox)/G.s), y: Math.floor((y - G.oy)/G.s), px: x, py: y, fx: (x - G.ox)/G.s, fy: (y - G.oy)/G.s}; };
   const mid = () => { const [a, b] = [...P.values()]; return {x: (a.px + b.px)/2, y: (a.py + b.py)/2, d: Math.hypot(a.px - b.px, a.py - b.py) || 1}; };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur(); try { cv.setPointerCapture(e.pointerId); } catch(_){} const c = cell(e); P.set(e.pointerId, c); try { getAC(); } catch(_){}
@@ -251,8 +267,9 @@ function PXGrid(el, o){
   cv.addEventListener("pointermove", e => { const c = cell(e); if (!P.size || e.pointerType === "mouse"){ if (!G.hover || G.hover.x !== c.x || G.hover.y !== c.y){ G.hover = c; o.hover && o.hover(c); } } if (!P.has(e.pointerId)) return; const was = P.get(e.pointerId); P.set(e.pointerId, c);
     if (pinch && P.size >= 2){ const m = mid(); G.ox += m.x - pinch.x; G.oy += m.y - pinch.y; G.zoom(m.d/pinch.d, m.x, m.y); pinch = m; return; }
     if (pan){ G.ox += c.px - was.px; G.oy += c.py - was.py; lim(); G.draw(); return; }
+    if (stroke && o.drag && o.drag()){ stroke.d = (stroke.d || 0) + Math.hypot(c.px - was.px, c.py - was.py); if (stroke.d > 9 && z > 1.01){ stroke.mv = 1; G.ox += c.px - was.px; G.oy += c.py - was.py; lim(); G.draw(); } return; }
     if (stroke && (c.x !== stroke.x || c.y !== stroke.y)){ /* 빨리 그어도 사이 칸이 빠지지 않게 */ const n = Math.max(Math.abs(c.x - stroke.x), Math.abs(c.y - stroke.y)), x0 = stroke.x, y0 = stroke.y; stroke.x = c.x; stroke.y = c.y; if (o.move) for (let i = o.jump ? n : 1; i <= n; i++) o.move({x: Math.round(x0 + (c.x - x0)*i/n), y: Math.round(y0 + (c.y - y0)*i/n), fx: c.fx, fy: c.fy}, stroke.b); } });
-  const end = e => { if (!P.delete(e.pointerId)) return; if (pinch){ if (!P.size) pinch = null; else if (P.size < 2) P.clear(), pinch = null; return; } pan = null; if (stroke){ stroke = null; e.type === "pointercancel" ? o.cancel && o.cancel() : o.up && o.up(cell(e)); } };
+  const end = e => { if (!P.delete(e.pointerId)) return; if (pinch){ if (!P.size) pinch = null; else if (P.size < 2) P.clear(), pinch = null; return; } pan = null; if (stroke){ const mv = stroke.mv; stroke = null; if (mv) return; e.type === "pointercancel" ? o.cancel && o.cancel() : o.up && o.up(cell(e)); } };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("pointerleave", () => { G.hover = null; o.hover && o.hover(null); }); cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener("wheel", e => { e.preventDefault(); const c = cell(e); G.zoom(e.deltaY < 0 ? 1.18 : 1/1.18, c.px, c.py); }, {passive: false});
   const ro = new ResizeObserver(() => G.fit()); ro.observe(el); G.destroy = () => { dead = true; ro.disconnect(); cv.remove(); };
