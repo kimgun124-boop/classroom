@@ -1,0 +1,67 @@
+/* ===================== 🎄 크리스마스 대기실 (12월에만 · xmas.js가 arc-xmas를 붙여요) ===================== */
+body.arc-xmas{background:#0d1838 !important}
+.arc-xmas::before{display:none}
+.arc-xmas::after{background:linear-gradient(180deg,#0b1434 0,#1b2a5e 45%,#4a5a9c 78%,#8f8fc4 100%);z-index:-3}
+#xmBg,#xmFr{position:fixed;inset:0;overflow:hidden;pointer-events:none}#xmBg{z-index:-2;background:var(--xm-sky) center top/1200px 700px repeat-x}#xmFr{z-index:6}
+#xmBg i,#xmFr i{position:absolute;display:block}
+.xm-moon{right:9%;top:9%;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffdf0 0 38%,#ffeeb8 72%,#f3d98a);box-shadow:0 0 50px 14px rgba(255,238,184,.35)}
+body:has(#scrHome:not([hidden])) .xm-moon{right:auto;left:53%;top:7%}
+.xm-vil{left:0;right:0;bottom:0;height:min(420px,52vh);background:linear-gradient(180deg,transparent,rgba(16,28,64,.42)),var(--xm-vil) center bottom/max(100%,1300px) 100% no-repeat}
+.xm-sn{left:0;right:0;top:-600px;bottom:0;will-change:transform;animation:xmFall 26s linear infinite}
+.xm-sn.a{background:var(--xm-f1) 0 0/600px 600px}.xm-sn.b{background:var(--xm-f2) 0 0/600px 600px;animation-duration:15s;opacity:.5}
+@keyframes xmFall{to{transform:translate3d(0,600px,0)}}
+.xm-sl{left:0;top:19%;width:240px;height:52px;background:var(--xm-sl) center/contain no-repeat;transform:translate3d(105vw,0,0);animation:xmSl 46s linear 3s infinite}
+@keyframes xmSl{0%{transform:translate3d(105vw,30px,0)}45%{transform:translate3d(-260px,-30px,0)}100%{transform:translate3d(-260px,-30px,0)}}
+.xm-bul{position:absolute;left:0;right:0;top:0;height:44px;pointer-events:none;background:var(--xm-b0) center top/360px 44px repeat-x;z-index:1}
+.xm-bul i{position:absolute;inset:0;background:var(--xm-b1) center top/360px 44px repeat-x;animation:xmTw 1.8s steps(1) infinite}.xm-bul i+i{background-image:var(--xm-b2);animation-delay:-.9s}
+@keyframes xmTw{0%{opacity:1}50%{opacity:0}}
+.arc-xmas #scrLogin,.arc-xmas #scrHome{position:relative;padding-top:50px}
+body.arc-playing #xmBg,body.arc-playing #xmFr{display:none}
+body.arc-lite #xmFr,body.arc-lite #xmBg .xm-sl{display:none}
+@media (prefers-reduced-motion:reduce){.xm-sn,.xm-sl,.xm-bul i{animation:none}#xmBg .xm-sl{display:none}}
+
+/* 글자·단추 */
+.arc-xmas .arc-logo .g{background-image:linear-gradient(90deg,#fff,#ffd43b,#ff8787,#fff,#8ce99a,#ffd43b,#fff)}
+.arc-xmas .arc-btn{background:#1d3a5c;border-color:#7fb2dc}
+.arc-xmas .arc-btn.p{background:linear-gradient(180deg,#f04a4a,#c21f2b);border-color:#ffc9c9;box-shadow:0 4px 0 #7a0f19}
+.arc-xmas .arc-me{background:rgba(20,44,78,.94);border-color:#7fb2dc}
+.arc-xmas .arc-filter button{background:rgba(20,44,78,.94);border-color:#5f8fbd;color:#dcebfa}.arc-xmas .arc-filter button.on{background:#c21f2b;border-color:#ffc9c9;color:#fff}
+.arc-xmas .arc-credit,.arc-xmas .arc-sync{color:#fff;text-shadow:0 1px 3px #0b1434}
+.arc-xmas .arc-teach{background:rgba(16,36,67,.92);color:#fff;border-color:#7fb2dc}
+.arc-xmas .ag-sec,.arc-xmas .ag-sec *{color:#fff;text-shadow:0 1px 4px rgba(8,16,44,.9)}.arc-xmas .ag-sec b{color:#ffe066}
+.arc-xmas .arc-pill,.arc-xmas .arc-sub{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+/* 🎁 새 맵 알림 */
+.xm-ban{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 14px;border-radius:18px;cursor:pointer;color:#fff;text-align:left;font:18px "Jua",sans-serif;border:3px solid #fff;
+  background:repeating-linear-gradient(120deg,#c21f2b 0 26px,#b01823 26px 52px);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.xm-ban .g{font-size:34px;line-height:1}.xm-ban .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.xm-ban b{font-size:21px;font-weight:400}.xm-ban small{font:14px "Gowun Dodum",sans-serif;color:#ffecec}
+.xm-ban .p{flex:none;background:#fff;color:#b01823;border-radius:999px;padding:7px 16px}
+.xm-ban:active{transform:translateY(2px)}
+
+/* 눈 쌓인 게임 칸: 빨강 · 초록 · 밤하늘 */
+.arc-xmas #hmGames .arc-game{--c1:#a52a34;--c2:#5c121b;--gl:255,214,214}
+.arc-xmas #hmGames .arc-game:nth-of-type(3n+2){--c1:#24734a;--c2:#103a26;--gl:200,245,215}
+.arc-xmas #hmGames .arc-game:nth-of-type(3n){--c1:#2f5390;--c2:#152a52;--gl:205,225,255}
+.arc-xmas .arc-game .ag-ds{color:#f1ecff}.arc-xmas .arc-game .ag-play{color:#b01823}
+@media (min-width:761px){
+  .arc-xmas #hmGames .arc-game{padding-top:34px;background:var(--xm-cap) center top/320px 30px repeat-x,linear-gradient(155deg,var(--c1),var(--c2))}
+  .arc-xmas #hmGames .arc-game .ag-tag{top:36px}
+}
+.arc-xmas .ab-hero,.arc-xmas .fp-hero{border-color:#fff}
+
+/* 옆 패널 · 창: 사탕 지팡이 테두리 */
+.arc-xmas .arc-side{background:linear-gradient(180deg,#17365a,#102443);border-color:#fff}
+.arc-xmas .arc-stabs{background:rgba(0,0,0,.2)}.arc-xmas .arc-stabs button{color:#dcebfa}
+.arc-xmas .fame{background:linear-gradient(180deg,#17365a,#102443);border-color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.arc-xmas .arc-num{background:linear-gradient(180deg,#24734a,#14462e);border-color:#bfe8cd}.arc-xmas .arc-num:nth-child(even){background:linear-gradient(180deg,#a52a34,#6b1620);border-color:#ffc9c9}
+.arc-xmas .arc-num.on{border-color:#ffd43b}.arc-xmas .arc-num.tch{background:linear-gradient(180deg,#8a5a12,#533305);border-color:#ffd43b}
+.arc-xmas .arc-card{background:linear-gradient(180deg,#17365a,#0f2342);border:6px solid transparent;border-image:repeating-linear-gradient(135deg,#e03131 0 14px,#fff 14px 28px) 6;border-radius:0;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.arc-xmas .arc-card .arc-seg button{background:#10294a;border-color:#3f6ea0;color:#dcebfa}.arc-xmas .arc-card .arc-seg button.on{background:#c21f2b;border-color:#ffc9c9;color:#fff}
+@media (max-width:760px){
+  .arc-xmas #scrHome,.arc-xmas #scrLogin{padding-top:46px}
+  .arc-xmas #hmGames .arc-game:not(.g-rd):not(.g-qd){background:rgba(18,38,72,.94) !important}
+  .arc-xmas #scrHome .arc-me{background:rgba(18,38,72,.9)}.arc-xmas #scrHome .arc-filter button:not(.on){background:rgba(18,38,72,.9)}
+  .arc-xmas .m-nav{background:#10233f}.arc-xmas #scrHome .arc-side{background:#10233f}
+  .xm-ban{gap:9px;padding:9px 11px;border-width:2px}.xm-ban b{font-size:16.5px}.xm-ban small{font-size:12px}.xm-ban .g{font-size:28px}.xm-ban .p{font-size:15px;padding:6px 11px}
+  #xmBg .xm-moon{display:none}.xm-sl{width:170px}
+}

@@ -428,13 +428,14 @@ const FPC = {
 };
 
 /* 🔗 온라인 약속 번호: 맵·팀 정보 보내는 방법이 바뀌면 올려요 (방장·친구 번호가 다르면 같은 판을 못 해요) */
-const FP_NET = 9;   // 2026.12.11f 🔪 근접 무기 (휘두르기 소식 "s") · 8: 높은 건물 맵 6곳(맵 수가 바뀌어요)
+const FP_NET = 10;   // 2026.12.24 🎄 크리스마스 맵 3곳(맵 수가 바뀌어요) · 9: 2026.12.11f 🔪 근접 무기 (휘두르기 소식 "s") · 8: 높은 건물 맵 6곳(맵 수가 바뀌어요)
 // 예전:   // 2026.12.11b 좀비 막기: 캐기·벽 쌓기·가시 덫·보급 상자·새 좀비   // 2026.12.11 폭탄·새 총·꾸미기·여러 층 시가지 맵   // 2026.12.09 새 맵 10곳·사다리·아이템 (맵·온라인 소식 모양이 바뀌면 올려요)
 NG.defs.fp = () => {
   /* ======================= 🧱 맵 ======================= */
   const SX = 84, SY = 16, SZ = 58, CX = SX/2, CZ = SZ/2;   // 🗺️ 넓은 맵 (예전보다 가로·세로 1.5배)
-  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23, WALL: 24, TNT: 25};   // 🧱 WALL = 아이들이 쌓은 벽 · 🛢️ TNT = 쏘면 터지는 빨간 드럼통 (좀비 막기)
-  const SEE = b => b === B.LEAF || b === B.PINE;   // 나뭇잎은 뒤가 비쳐요
+  const B = {AIR: 0, GRASS: 1, DIRT: 2, CONC: 3, SAND: 4, CRATE: 5, CONT: 6, RED: 7, BLUE: 8, LEAF: 9, LOG: 10, ROAD: 11, HAZ: 12, BARREL: 13, METAL: 14, RUST: 15, BRICK: 16, SNOW: 17, ICE: 18, SANDST: 19, DUNE: 20, MOSS: 21, PLANK: 22, PINE: 23, WALL: 24, TNT: 25,
+    /* 🎄 크리스마스 */ CANDY: 26, GIFTR: 27, GIFTG: 28, GIFTB: 29, XPINE: 30, GINGER: 31, LAMP: 32, STAR: 33, BELT: 34, XRED: 35, XGRN: 36, SNOWB: 37, SNOWP: 38};   // 🧱 WALL = 아이들이 쌓은 벽 · 🛢️ TNT = 쏘면 터지는 빨간 드럼통 (좀비 막기)
+  const SEE = b => b === B.LEAF || b === B.PINE || b === B.XPINE;   // 나뭇잎은 뒤가 비쳐요
   const V = new Uint8Array(SX*SY*SZ);
   const idx = (x, y, z) => (y*SZ + z)*SX + x;
   const get = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0) ? B.CONC : y >= SY ? B.AIR : V[idx(x, y, z)];
@@ -782,7 +783,77 @@ NG.defs.fp = () => {
     fill(35, 48, 1, 1, 25, 25, B.BRICK); fill(35, 48, 1, 1, 32, 32, B.BRICK); both(37, 37, 1, 2, 28, 29, B.LOG); both(36, 38, 3, 3, 27, 30, B.LEAF); fill(41, 42, 1, 1, 25, 25, B.AIR); fill(41, 42, 1, 1, 32, 32, B.AIR);   // 🌳 B 마을 마당 (낮은 담 · 양쪽 큰 나무)
     lad("q", 23, 4, 10, -1, 0); lad("q", 23, 13, 10, -1, 0);                                                     // 🪜 집 사이 사다리 (지붕 위로)
     quad(31, 31, 1, 1, 9, 10, B.BARREL); quad(23, 23, 1, 1, 17, 18, B.CRATE); quad(33, 33, 1, 2, 18, 18, B.CRATE); both(20, 20, 1, 1, 27, 28, B.CRATE); both(25, 26, 1, 1, 30, 30, B.SAND); }
-  function buildMap(){ LAD.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); V0 = V.slice(); EDM.clear(); WHP.clear(); BHP.clear(); bkVer++; }
+  /* ======================= 🎄 크리스마스 맵 3곳 (2026.12.24 효석쌤 요청) =======================
+     XL = 꼬마전구 [x, y, z, 색 번호] (한 번에 묶어 그려요) */
+  const XL = [];
+  const xlq = (x, y, z, c, m = "q") => { XL.push([x, y, z, c]); if (m !== "1") XL.push([SX - x, y, z, c]); if (m === "q"){ XL.push([x, y, SZ - z, c]); XL.push([SX - x, y, SZ - z, c]); } };
+  /* 🎇 줄 전구: 두 점 사이에 살짝 늘어지게 */
+  function garl(x0, y0, z0, x1, y1, z1, m = "q", sag = .7){ const n = Math.max(3, Math.round(Math.hypot(x1 - x0, z1 - z0)/.8)); for (let i = 0; i <= n; i++){ const k = i/n; xlq(x0 + (x1 - x0)*k, y0 + (y1 - y0)*k - Math.sin(k*Math.PI)*sag, z0 + (z1 - z0)*k, i, m); } }
+  /* 🍭 사탕 지팡이 가로등 */
+  function cane(f, x, z, y = 1, h = 4){ f(x, x, y, y + h - 1, z, z, B.CANDY); f(x, x, y + h, y + h, z, z, B.LAMP); }
+  /* ⛄ 눈사람 (숨을 수 있는 두 칸 높이) */
+  function snowman(f, x, z, y = 1){ f(x, x + 1, y, y, z, z + 1, B.SNOWB); f(x, x, y + 1, y + 1, z, z, B.SNOWB); f(x, x, y + 2, y + 2, z, z, B.BARREL); }
+  function xtree(x, z, y = 1, h = 2){ quad(x, x, y, y + h - 1, z, z, B.LOG); quad(x - 1, x + 1, y + h, y + h + 1, z - 1, z + 1, B.XPINE); quad(x, x, y + h + 2, y + h + 3, z, z, B.XPINE); quad(x, x, y + h + 4, y + h + 4, z, z, B.STAR); }
+  /* ---------- 🎄 산타 마을 (거대한 트리 아래가 B 점령지 · 진저브레드 2층집 · 얼음 썰매장) ---------- */
+  function buildXVillage(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOWP); fill(0, SX - 1, 0, 0, 27, 30, B.SNOWB); lane(17, 7, 10, B.SNOWB);
+    border(B.SNOWB, B.CANDY); base(B.PLANK, B.GINGER, B.GIFTG);
+    /* 🎄 가운데 광장 + 아주 큰 트리 (네 기둥 위로 가지가 층층이 · 사다리로 첫 가지까지) */
+    fill(36, mx(36), 1, 1, 23, 34, B.SNOWB); quad(37, 37, 2, 5, 24, 24, B.LOG); quad(36, 36, 2, 5, 26, 26, B.LOG);
+    [6, 5, 4, 5, 4, 3, 3, 2, 1].forEach((h, i) => fill(CX - h, CX + h - 1, 6 + i, 6 + i, CZ - h, CZ + h - 1, B.XPINE)); fill(CX - 1, CX, 15, 15, CZ - 1, CZ, B.STAR);
+    lad("q", 35, 26, 7, 1, 0); quad(38, 39, 2, 2, 23, 23, B.GIFTR); quad(36, 36, 2, 2, 24, 24, B.GIFTB);
+    /* 🏠 진저브레드 2층집 넷 (눈 지붕) · 빨간 오두막 넷 */
+    house2(quad, 19, 25, 13, 20, B.GINGER, B.PLANK); quad(19, 25, 7, 7, 13, 20, B.SNOWP); quad(20, 24, 8, 8, 14, 19, B.SNOWP); quad(21, 23, 9, 9, 15, 18, B.SNOWP); quad(20, 20, 8, 10, 18, 18, B.BRICK);
+    house1(quad, 29, 33, 14, 19, B.XRED); quad(29, 33, 3, 3, 14, 19, B.SNOWP);
+    /* ⛸️ A·C 얼음 썰매장: 선물 상자·눈사람 뒤에 숨어요 */
+    fill(33, mx(33), 0, 0, 3, 14, B.ICE); fill(33, mx(33), 0, 0, mz(14), mz(3), B.ICE);
+    quad(38, 39, 1, 1, 5, 5, B.GIFTR); quad(36, 36, 1, 1, 7, 9, B.GIFTG); quad(38, 39, 1, 1, 12, 12, B.GIFTB); quad(31, 32, 1, 2, 4, 5, B.GIFTR); quad(31, 31, 1, 1, 6, 6, B.GIFTG); quad(35, 48, 1, 1, 2, 2, B.SNOWB);
+    snowman(quad, 28, 9); snowman(quad, 21, 24);
+    /* 🛷 큰길: 선물 실은 썰매 · 사탕 지팡이 가로등 */
+    both(24, 28, 1, 1, 28, 29, B.XRED); both(24, 24, 2, 2, 28, 29, B.XRED); both(25, 26, 2, 2, 28, 29, B.GIFTG); both(19, 19, 1, 1, 27, 28, B.GIFTB); both(32, 32, 1, 1, 29, 30, B.SNOWB);
+    [[27, 23], [34, 22], [18, 11], [27, 5]].forEach(([x, z]) => cane(quad, x, z)); [[7, 8], [18, 4], [23, 9]].forEach(([x, z]) => xtree(x, z));
+    garl(27.5, 5.2, 23.5, 34.5, 5.2, 22.5); garl(34.5, 5.2, 22.5, 37.5, 6.4, 24.5); garl(18.5, 5.2, 11.5, 27.5, 5.2, 5.5); garl(19, 6.9, 12.9, 26, 6.9, 12.9, "q", 0); garl(26.1, 6.9, 13, 26.1, 6.9, 21, "q", 0); garl(27.5, 5.2, 23.5, 27.5, 5.2, 34.5, "b", 1.2); }
+  /* ---------- 🎁 산타의 장난감 공장 (커다란 공장 안 2층 난간길 · 컨베이어 벨트 · 옥상 채광창 · 선물 기차) ---------- */
+  function buildXToy(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOWP); lane(16, 6, 11, B.SNOWB); both(16, 25, 0, 0, 27, 30, B.PLANK);
+    border(B.BRICK, B.SNOWP); base(B.PLANK, B.XGRN, B.GIFTR);
+    const x0 = 26, x1 = mx(26), z0 = 17, z1 = 40;
+    fill(x0, x1, 1, 10, z0, z1, B.BRICK); fill(x0 + 1, x1 - 1, 1, 9, z0 + 1, z1 - 1, B.AIR); fill(x0 + 1, x1 - 1, 0, 0, z0 + 1, z1 - 1, B.PLANK); fill(x0, x1, 10, 10, z0, z1, B.SNOWP); fill(x0, x1, 9, 9, z0, z0, B.CANDY); fill(x0, x1, 9, 9, z1, z1, B.CANDY); both(x0, x0, 9, 9, z0, z1, B.CANDY);
+    fill(36, 47, 10, 10, 25, 32, B.AIR); fill(35, 48, 11, 11, 24, 24, B.METAL); fill(35, 48, 11, 11, 33, 33, B.METAL); both(35, 35, 11, 11, 24, 33, B.METAL);   // 🪟 옥상 채광창 (난간에 숨어 아래를 봐요)
+    /* 🚪 문: 양옆 큰 문 · 위아래 큰 문 · 작은 문 */
+    both(x0, x0, 1, 3, 27, 30, B.AIR); quad(x0, x0, 1, 2, 20, 21, B.AIR); fill(40, 43, 1, 3, z0, z0, B.AIR); fill(40, 43, 1, 3, z1, z1, B.AIR); quad(31, 32, 1, 2, z0, z0, B.AIR);
+    for (let x = 28; x <= 38; x += 4) quad(x, x + 1, 6, 7, z0, z0, B.AIR); quad(x0, x0, 6, 7, 23, 25, B.AIR);                                                                  // 창문
+    /* 🪜 2층 난간길 (계단 넷) */
+    fill(x0 + 1, x1 - 1, 4, 4, z0 + 1, z0 + 3, B.PLANK); fill(x0 + 1, x1 - 1, 4, 4, z1 - 3, z1 - 1, B.PLANK); both(x0 + 1, x0 + 2, 4, 4, z0 + 1, z1 - 1, B.PLANK);
+    quad(32, 41, 5, 5, z0 + 3, z0 + 3, B.CANDY); both(x0 + 2, x0 + 2, 5, 5, 23, 34, B.CANDY);
+    for (let i = 0; i < 4; i++) quad(33 - i, 33 - i, 1, i + 1, 21, 22, B.XGRN);
+    /* 🧸 컨베이어 벨트 두 줄 + 선물 · 사탕 기둥 · 큰 선물 상자 */
+    quad(35, 41, 1, 1, 23, 24, B.BELT); quad(36, 36, 2, 2, 23, 24, B.GIFTR); quad(39, 39, 2, 2, 23, 24, B.GIFTB); quad(35, 35, 1, 9, 26, 26, B.CANDY); both(32, 34, 1, 2, 28, 29, B.GIFTG); both(33, 33, 3, 3, 28, 29, B.GIFTR); quad(30, 30, 1, 1, 25, 26, B.CRATE); quad(28, 28, 1, 2, 24, 24, B.GIFTB);
+    lad("q", 25, 18, 11, 1, 0); quad(29, 30, 11, 13, 21, 22, B.BRICK); quad(33, 33, 11, 11, 18, 20, B.GIFTG);                                                                    // 옥상 사다리 · 굴뚝
+    /* 🚂 A·C 선물 기차 */
+    lane(18, 3, 4, B.METAL); quad(38, 41, 1, 2, 3, 4, B.XGRN); quad(33, 36, 1, 2, 3, 4, B.XRED); quad(37, 37, 1, 1, 3, 4, B.METAL); quad(34, 35, 3, 3, 3, 4, B.GIFTB); quad(39, 40, 3, 3, 3, 4, B.GIFTR); quad(28, 31, 1, 2, 3, 4, B.XGRN); quad(28, 28, 3, 3, 3, 4, B.XGRN); quad(32, 32, 1, 1, 3, 4, B.METAL); quad(27, 27, 1, 1, 3, 4, B.METAL); quad(26, 26, 1, 1, 3, 3, B.GIFTG);
+    quad(36, 36, 1, 1, 8, 10, B.GIFTR); quad(39, 40, 1, 1, 13, 13, B.GIFTG); quad(32, 33, 1, 2, 11, 12, B.GIFTB); quad(28, 29, 1, 1, 9, 9, B.CRATE);
+    /* 📦 바깥 선물 산 (사다리로 꼭대기) */
+    quad(19, 21, 1, 3, 12, 14, B.GIFTR); quad(20, 20, 4, 4, 13, 13, B.GIFTG); lad("q", 22, 13, 4, -1, 0); quad(18, 18, 1, 1, 13, 14, B.GIFTB); quad(21, 22, 1, 1, 21, 22, B.GIFTG); both(20, 21, 1, 2, 28, 29, B.GIFTB); snowman(quad, 23, 8);
+    [[18, 24], [24, 25]].forEach(([x, z]) => cane(quad, x, z)); [[7, 8], [18, 9]].forEach(([x, z]) => xtree(x, z));
+    garl(26, 9, 16.9, 42, 9, 16.9, "q", 0); garl(25.9, 9, 17, 25.9, 9, 29, "q", 0); garl(18.5, 5.2, 24.5, 24.5, 5.2, 25.5); garl(24.5, 5.2, 25.5, 24.5, 5.2, 32.5, "b", 1); garl(29, 7.2, 21, 42, 7.2, 21, "q", .8); garl(29, 7.6, 21, 35.5, 8.6, 26.5, "q", .9); }
+  /* ---------- 🌙 크리스마스 이브 (밤 · 층층이 눈 언덕 · 꼭대기 얼음 궁전 · 이글루 · 하늘을 나는 썰매) ---------- */
+  function buildXEve(){ V.fill(0); fill(0, SX - 1, 0, 0, 0, SZ - 1, B.SNOWP); lane(16, 6, 10, B.SNOWB);
+    border(B.SNOWB, B.SNOWB); base(B.PLANK, B.LOG, B.GIFTR); fill(20, mx(20), 5, 6, 0, 0, B.SNOWB); fill(20, mx(20), 5, 6, SZ - 1, SZ - 1, B.SNOWB);
+    [20, 25, 30].forEach((x, i) => fill(x, mx(x), 1 + i, 1 + i, 1, SZ - 2, B.SNOWP)); [20, 25, 30].forEach((x, i) => { both(x, x + 4, 1 + i, 1 + i, 27, 30, B.ICE); });                 // 눈 언덕 세 단 + 얼음길
+    /* 🏰 얼음 궁전: 문 넷 · 모서리 탑 넷(안쪽 사다리) · 안에서 B 점령 */
+    fill(33, 50, 4, 7, 19, 38, B.ICE); fill(34, 49, 4, 7, 20, 37, B.AIR); fill(34, 49, 3, 3, 20, 37, B.SNOWB); both(33, 33, 4, 6, 27, 30, B.AIR); fill(40, 43, 4, 6, 19, 19, B.AIR); fill(40, 43, 4, 6, 38, 38, B.AIR); fill(33, 50, 8, 8, 19, 19, B.SNOWP); fill(33, 50, 8, 8, 38, 38, B.SNOWP); both(33, 33, 8, 8, 19, 38, B.SNOWP);
+    quad(36, 37, 6, 6, 19, 19, B.AIR); quad(33, 33, 6, 6, 24, 25, B.AIR);
+    quad(32, 35, 4, 9, 18, 21, B.SNOWB); quad(32, 35, 10, 10, 18, 18, B.ICE); quad(32, 32, 10, 10, 18, 21, B.ICE); quad(35, 35, 10, 10, 18, 19, B.ICE); lad("q", 36, 21, 10, -1, 0);
+    quad(33, 33, 11, 12, 18, 18, B.CANDY); quad(33, 33, 13, 13, 18, 18, B.STAR);
+    quad(37, 37, 4, 7, 24, 24, B.CANDY); quad(37, 37, 8, 8, 24, 24, B.LAMP); quad(36, 36, 4, 4, 26, 26, B.GIFTR); quad(39, 40, 4, 4, 22, 22, B.GIFTB); both(35, 35, 4, 5, 28, 29, B.XRED);
+    /* 🛖 이글루 · 진저브레드 오두막 */
+    hut(quad, 25, 29, 9, 13, 3, B.SNOWB, B.SNOWP); quad(26, 28, 7, 7, 10, 12, B.SNOWB); hut(quad, 21, 24, 18, 22, 2, B.GINGER, B.SNOWP);
+    /* 🎁 A·C 언덕 위 선물 밭 */
+    quad(36, 36, 4, 4, 7, 9, B.GIFTG); quad(38, 39, 4, 4, 5, 5, B.GIFTR); quad(38, 39, 4, 4, 12, 12, B.GIFTB); quad(32, 32, 4, 5, 5, 6, B.GIFTR); quad(34, 35, 4, 4, 14, 14, B.SNOWB); quad(27, 28, 3, 3, 22, 22, B.GIFTG); quad(17, 18, 1, 1, 14, 15, B.GIFTB); both(22, 22, 2, 2, 27, 28, B.GIFTR); both(28, 28, 3, 3, 29, 30, B.GIFTB);
+    snowman(quad, 22, 11, 2); [[23, 4, 2], [31, 11, 4], [27, 16, 3], [7, 8, 1]].forEach(([x, z, y]) => xtree(x, z, y)); cane(quad, 31, 25, 4, 3); cane(quad, 24, 25, 2, 3); cane(quad, 18, 25, 1, 4);
+    /* 🛷 밤하늘을 나는 산타 썰매와 루돌프 (닿을 수 없는 장식) */
+    fill(44, 47, 13, 13, 28, 29, B.XRED); fill(47, 47, 14, 14, 28, 29, B.XRED); fill(45, 46, 14, 14, 28, 29, B.GIFTG); fill(39, 40, 13, 13, 28, 28, B.LOG); fill(39, 39, 14, 14, 28, 28, B.LOG); fill(35, 36, 13, 13, 28, 28, B.LOG); fill(35, 35, 14, 14, 28, 28, B.LOG); fill(34, 34, 14, 14, 28, 28, B.XRED);
+    garl(18.5, 5.2, 25.5, 24.5, 5.4, 25.5); garl(24.5, 5.4, 25.5, 31.5, 7.4, 25.5); garl(18.5, 5.2, 25.5, 18.5, 5.2, 32.5, "b", 1); garl(24.5, 5.4, 25.5, 24.5, 5.4, 32.5, "b", 1); garl(31.5, 7.4, 25.5, 31.5, 7.4, 32.5, "b", 1); garl(36, 8.1, 18.9, 42, 8.1, 18.9, "q", 0); garl(37.5, 8.6, 24.5, 46.5, 8.6, 24.5, "q", 1); garl(37.5, 8.6, 24.5, 37.5, 8.6, 33.5, "b", 1); garl(34.5, 14.2, 28.6, 44.5, 13.8, 28.6, "1", .3); }
+  function buildMap(){ LAD.length = 0; XL.length = 0; (MAPS[mapI] || MAPS[0]).build(); ladFix(); V0 = V.slice(); EDM.clear(); WHP.clear(); BHP.clear(); bkVer++; }
   /* 🗺️ 맵 다섯 곳 — 하늘·안개 색, 점령지 높이가 달라요 */
   const ZABC = yb => [{n: "A", x: CX, y: 1, z: 8.5, r: 3.6}, {n: "B", x: CX, y: yb, z: CZ, r: 3.6}, {n: "C", x: CX, y: 1, z: SZ - 8.5, r: 3.6}];
   const MAPS = [
@@ -809,7 +880,10 @@ NG.defs.fp = () => {
     {k: "parking", e: "🅿️", n: "주차 타워", build: () => buildParking(), zones: Z3(1, 1, 1, 1, 0, 1), sky: [0x56708e, 0xaebccc, 0xe8d4b8], fog: 0xc4c8cc, gr: 0x404040, sun: 0xffe6c8},
     {k: "schoolhall", e: "🏫", n: "3층 학교", build: () => buildSchoolHall(), zones: Z3(1, 1, 1, 1, 1, 1), sky: [0x3b82d0, 0xa6d0f2, 0xfff0d0], fog: 0xd8e6ef, gr: 0x4a6a32, sun: 0xfff6dc},
     {k: "night", e: "🌃", n: "밤의 고층가", build: () => buildNight(), zones: Z3(1, 3, 1, 1, 0, 1), sky: [0x0a1030, 0x1c2a5a, 0x5a4a7a], fog: 0x2a3050, gr: 0x30304a, sun: 0xc8d4ff},
-    {k: "alley", e: "🏘️", n: "골목 마을", build: () => buildAlley(), zones: Z3(1, 1, 1, 1, 0, 1), sky: [0x4a86c0, 0xb8d8e8, 0xffe8c8], fog: 0xdcd8c8, gr: 0x5a4a32, sun: 0xfff0d0}];
+    {k: "alley", e: "🏘️", n: "골목 마을", build: () => buildAlley(), zones: Z3(1, 1, 1, 1, 0, 1), sky: [0x4a86c0, 0xb8d8e8, 0xffe8c8], fog: 0xdcd8c8, gr: 0x5a4a32, sun: 0xfff0d0},
+    {k: "xvill", e: "🎄", n: "산타 마을", x: 1, build: () => buildXVillage(), zones: ZABC(2), sky: [0x4a6fb0, 0xc4b8e0, 0xffd9c4], fog: 0xe6e2f0, gr: 0xa8b4c8, sun: 0xffe6cc, snow: 1},
+    {k: "xtoy", e: "🎁", n: "산타의 장난감 공장", x: 1, build: () => buildXToy(), zones: Z3(1, 1, 1, 0, 0, 0), sky: [0x3f7fc8, 0xa8d4f4, 0xfff0e0], fog: 0xdceaf6, gr: 0xb8b0a8, sun: 0xfff2de, snow: 1},
+    {k: "xeve", e: "🌙", n: "크리스마스 이브", x: 1, build: () => buildXEve(), zones: Z3(4, 4, 4, 0, 0, 0), sky: [0x070d2e, 0x16245c, 0x4a4a92], fog: 0x34407a, gr: 0x5a68a0, sun: 0xc8d8ff, snow: 1, night: 1}];
   let mapI = 0; let ZONES0 = MAPS[0].zones;
   /* 🧭 서는 높이 지도 (길찾기): 칸마다 처음으로 설 수 있는 높이 */
   let HM = null;
@@ -835,11 +909,11 @@ NG.defs.fp = () => {
     bkVer++; colWalk(x, z); mmBG = null; G3.dirty(x, z); return true; }
   const bkStr = () => { let o = []; EDM.forEach((t, i) => o.push(i.toString(36) + "." + t.toString(36))); return o.join(","); };
   /* 👥 친구 기기: 방장이 보낸 목록대로 맞춰요 (없는 칸은 원래 맵으로) */
-  function bkApply(str){ if (!V0) return; const N = new Map(); if (str) str.split(",").forEach(e => { const [a, b] = e.split("."); const i = parseInt(a, 36), t = parseInt(b, 36); if (i >= 0 && i < V.length && t >= 0 && t < 32) N.set(i, t); });
+  function bkApply(str){ if (!V0) return; const N = new Map(); if (str) str.split(",").forEach(e => { const [a, b] = e.split("."); const i = parseInt(a, 36), t = parseInt(b, 36); if (i >= 0 && i < V.length && t >= 0 && t < 48) N.set(i, t); });
     const K = new Set([...EDM.keys(), ...N.keys()]); for (const i of K){ const want = N.has(i) ? N.get(i) : V0[i]; if (V[i] !== want){ const [x, y, z] = cellXYZ(i); setB(x, y, z, want); } } }
   function resetEdits(){ if (!V0 || !EDM.size) return; for (const i of [...EDM.keys()]){ const [x, y, z] = cellXYZ(i); setB(x, y, z, V0[i]); } }
   /* ⛏️ 단단한 정도 (캐는 데 걸리는 장면 수) · 바닥(맨 아래 줄)과 맵 가장자리 벽은 못 캐요 */
-  const SOFT = new Set([B.GRASS, B.DIRT, B.SAND, B.LEAF, B.PINE, B.SNOW, B.DUNE, B.CRATE, B.PLANK]), HARD = new Set([B.CONC, B.METAL, B.CONT, B.RUST, B.RED, B.BLUE, B.HAZ, B.ROAD]);
+  const SOFT = new Set([B.GRASS, B.DIRT, B.SAND, B.LEAF, B.PINE, B.SNOW, B.DUNE, B.CRATE, B.PLANK, B.XPINE, B.GIFTR, B.GIFTG, B.GIFTB, B.GINGER, B.SNOWB, B.SNOWP]), HARD = new Set([B.CONC, B.METAL, B.CONT, B.RUST, B.RED, B.BLUE, B.HAZ, B.ROAD]);
   const minable = (x, y, z) => ZOM() && y >= 1 && y < SY && x > 0 && z > 0 && x < SX - 1 && z < SZ - 1 && get(x, y, z) !== B.AIR && get(x, y, z) !== B.TNT;
   const hardOf = t => t === B.WALL ? 18 : SOFT.has(t) ? 22 : HARD.has(t) ? 66 : 40;
   const MATMAX = 99;
@@ -1356,7 +1430,7 @@ NG.defs.fp = () => {
       const MP = MAPS[mapI], S = this.S = new T.Scene(); S.fog = new T.Fog(MP.fog, 34, 118);
       S.add(new T.HemisphereLight(0xcfe3ff, MP.gr, 1.05)); const sun = new T.DirectionalLight(MP.sun, 1.9); sun.position.set(-30, 40, 18); S.add(sun);
       this.cam = new T.PerspectiveCamera(72, 1, .05, 200); S.add(this.cam);
-      this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T); this.ladders(T);
+      this.sky(T); this.atlas = this.mkAtlas(T); this.buildWorld(T); this.zoneMarks(T); this.props(T); this.ladders(T); this.xmas(T);
       /* 묶음 그리기: 물감 자국 · 튀는 물감 · 궤적 */
       const sm = new T.MeshBasicMaterial({map: this.splatTex(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
       this.dec = new T.InstancedMesh(new T.PlaneGeometry(.6, .6), sm, 220); this.dec.frustumCulled = false; this.dec.instanceMatrix.setUsage(T.DynamicDrawUsage); S.add(this.dec); this.di = 0;
@@ -1380,12 +1454,12 @@ NG.defs.fp = () => {
       g.setAttribute("color", new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors: true, side: T.BackSide, fog: false, depthWrite: false})); m.position.set(CX, 0, CZ); this.S.add(m);
       const sc = document.createElement("canvas"); sc.width = sc.height = 128; const x = sc.getContext("2d"), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,250,230,1)"); gr.addColorStop(.25, "rgba(255,220,160,.8)"); gr.addColorStop(1, "rgba(255,200,120,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
       const sun = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(sc), fog: false, depthWrite: false, transparent: true})); sun.scale.set(40, 40, 1); sun.position.set(-70, 48, 38); this.S.add(sun);
-      const cm = new T.MeshBasicMaterial({color: 0xfff4e6, transparent: true, opacity: .8, fog: false});
+      const cm = new T.MeshBasicMaterial({color: MAPS[mapI].night ? 0x8fa0d8 : 0xfff4e6, transparent: true, opacity: MAPS[mapI].night ? .22 : .8, fog: false});
       /* ☁️ 구름 8개를 한 덩어리로 (그리기 8번 → 1번) · 통째로 천천히 흘러가요 */
       const cg = new T.Group(); for (let i = 0; i < 8; i++){ const cl = new T.Mesh(new T.BoxGeometry(8 + Math.random()*10, 1.2, 4 + Math.random()*5), cm); cl.position.set(Math.random()*150 - 35, 32 + Math.random()*6, Math.random()*120 - 30); cg.add(cl); }
       try { this.merge(cg); } catch(e) {} this.S.add(cg); this.cg = cg; },
     /* 블록 그림판 (16×16) */
-    mkAtlas(T){ const c = document.createElement("canvas"); c.width = 128; c.height = 64; const x = c.getContext("2d"); let seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
+    mkAtlas(T){ const c = document.createElement("canvas"); c.width = 128; c.height = 128; const x = c.getContext("2d"); let seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
       const tile = (i, f) => { const ox = (i % 8)*16, oy = Math.floor(i/8)*16; for (let px = 0; px < 16; px++) for (let py = 0; py < 16; py++){ x.fillStyle = f(px, py, rnd()); x.fillRect(ox + px, oy + py, 1, 1); } };
       const sh = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v*k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
       tile(0, (px, py, r) => sh("#6f9a3c", .82 + r*.3));
@@ -1420,9 +1494,23 @@ NG.defs.fp = () => {
       tile(29, (px, py, r) => (py === 2 || py === 13) ? ((px % 5 === 2) ? "#e9ecef" : sh("#5c6670", .95 + r*.1)) : (px === 0 || px === 15 || px === 7 || px === 8) ? sh("#5a3a1e", .8) : sh("#b0793f", (px % 7 < 1 ? .78 : .95) + r*.14));   // 29 🧱 우리가 쌓은 벽 (나무판 + 쇠띠 + 못)
       tile(30, (px, py, r) => (py === 3 || py === 12) ? sh("#2b2b2b", 1) : (py > 5 && py < 10) ? ((px + py) % 4 < 2 ? "#ffd43b" : "#1f1f1f") : sh("#e03131", .82 + r*.18 + (px > 2 && px < 5 ? .15 : 0)));   // 30 🛢️ 폭발 드럼통 옆
       tile(31, (px, py, r) => { const d = Math.hypot(px - 7.5, py - 7.5); return d > 7 ? sh("#8a1c1c", .9) : d > 5.5 ? sh("#2b2b2b", 1) : (Math.abs(px - 7.5) < 1.2 || Math.abs(py - 7.5) < 1.2) ? "#ffd43b" : sh("#c92a2a", .85 + r*.15); });   // 31 🛢️ 드럼통 위
+      /* 🎄 크리스마스 그림 */
+      const gift = (a, b) => (px, py, r) => { const rb = px === 7 || px === 8 || py === 7 || py === 8; return px === 0 || py === 0 || px === 15 || py === 15 ? sh(a, .72) : rb ? sh(b, .92 + r*.08) : sh(a, .92 + r*.1 + ((px + py*2) % 7 === 0 ? .16 : 0)); };
+      const giftTop = (a, b) => (px, py, r) => { const dx = Math.abs(px - 7.5), dy = Math.abs(py - 7.5), bow = (Math.abs(dx - 3) < 2 && dy < 2.6) || (dx < 1 && dy < 1); return bow ? sh(b, .8 + r*.2) : gift(a, b)(px, py, r); };
+      tile(32, (px, py, r) => ((px + py + 16) % 8 < 4) ? sh("#e03131", .92 + r*.1) : sh("#ffffff", .92 + r*.08));                      // 사탕 지팡이
+      tile(33, gift("#d9303a", "#ffd86b")); tile(34, giftTop("#d9303a", "#ffd86b")); tile(35, gift("#2b8a4a", "#fff3f3")); tile(36, giftTop("#2b8a4a", "#ffffff")); tile(37, gift("#3b6fd4", "#ffe27a")); tile(38, giftTop("#3b6fd4", "#ffe27a"));
+      tile(39, (px, py, r) => { const o = {"3,4": "#ff4d4d", "11,3": "#ffd43b", "7,8": "#4dabf7", "13,10": "#ff4d4d", "2,12": "#ffd43b", "9,13": "#ff8ad8"}, k = Object.keys(o).find(q => { const [a, b] = q.split(",").map(Number); return px - a >= 0 && px - a < 2 && py - b >= 0 && py - b < 2; }); return k ? o[k] : py < 2 && r < .7 ? "#eef6ff" : r < .2 ? sh("#14422a", .8) : sh("#23693f", .8 + r*.32); });   // 장식 트리
+      tile(40, (px, py, r) => py === 0 || py === 15 ? "#fff6ec" : (py === 7 && px % 4 < 2) || (py === 8 && px % 4 >= 2) ? "#fff6ec" : [[3, 3, "#e03131"], [11, 3, "#40c057"], [3, 11, "#ffd43b"], [11, 11, "#4dabf7"]].reduce((c, [a, b, h]) => Math.abs(px - a) < 1.5 && Math.abs(py - b) < 1.5 ? h : c, sh("#b5713a", .88 + r*.16)));   // 진저브레드
+      tile(41, (px, py, r) => { const d = Math.hypot(px - 7.5, py - 7.5); return px === 0 || py === 0 || px === 15 || py === 15 ? "#c98a2a" : sh("#fff0b0", 1.05 - d*.022); });                                                      // 전등
+      tile(42, (px, py, r) => { const d = Math.abs(px - 7.5) + Math.abs(py - 7.5); return sh("#ffd43b", 1.12 - d*.03 + r*.05); });                                                                                         // 별
+      tile(43, (px, py, r) => py < 2 || py > 13 ? sh("#8a8f96", .9 + r*.1) : (Math.abs(py - 7.5) + px) % 8 < 2 ? "#ffd43b" : sh("#33383f", .9 + r*.15));                                                                    // 컨베이어 벨트
+      tile(44, (px, py, r) => py < 2 ? "#fff8ee" : py > 13 ? sh("#ffd86b", .95) : sh("#c92a35", (px % 4 === 3 ? .78 : .95) + r*.08));                                                                                      // 빨간 판자
+      tile(45, (px, py, r) => py < 2 ? "#fff8ee" : py > 13 ? sh("#ffd86b", .95) : sh("#2a7d4a", (px % 4 === 3 ? .78 : .95) + r*.08));                                                                                      // 초록 판자
+      tile(46, (px, py, r) => (py % 8 === 7 || (px + (py > 7 ? 8 : 0)) % 16 === 15) ? sh("#bcd0e6", .96) : sh("#e8f1fa", .94 + r*.07));                                                                                     // 눈 벽돌
       const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return t; },
     tileOf(b, f){ if (b === B.SNOW) return f === 0 ? 20 : f === 1 ? 2 : 21; if (b === B.SANDST) return f === 2 ? 23 : 24; /* f: 0 위 · 1 아래 · 2 옆 */ if (b === B.GRASS) return f === 0 ? 0 : f === 1 ? 2 : 1; if (b === B.LOG) return f === 2 ? 10 : 17; if (b === B.BARREL) return f === 2 ? 13 : 18; if (b === B.CRATE) return f === 2 ? 5 : 19; if (b === B.WALL) return 29; if (b === B.TNT) return f === 2 ? 30 : 31;
-      return {2: 2, 3: 3, 4: 4, 6: 6, 7: 7, 8: 8, 9: 9, 11: 11, 12: 12, 14: 14, 15: 15, 16: 16, 18: 22, 20: 25, 21: 26, 22: 27, 23: 28}[b] ?? 3; },
+      if (b === B.GIFTR) return f ? 33 : 34; if (b === B.GIFTG) return f ? 35 : 36; if (b === B.GIFTB) return f ? 37 : 38;
+      return {2: 2, 3: 3, 4: 4, 6: 6, 7: 7, 8: 8, 9: 9, 11: 11, 12: 12, 14: 14, 15: 15, 16: 16, 18: 22, 20: 25, 21: 26, 22: 27, 23: 28, 26: 32, 30: 39, 31: 40, 32: 41, 33: 42, 34: 43, 35: 44, 36: 45, 37: 46, 38: 20}[b] ?? 3; },
     /* 보이는 면만 + 🌗 모서리 그늘(입체감) */
     /* ⛏️ (2026.12.11) 블록을 캐고 쌓을 수 있게 맵을 14×14칸 조각으로 나눠 그려요 → 바뀐 조각만 다시 만들어요 (한 덩어리였을 땐 블록 하나에도 맵 전체를 다시 만들어야 했어요) */
     CS: 14, CH: null, DQ: null,
@@ -1436,11 +1524,11 @@ NG.defs.fp = () => {
       const AO = [.5, .66, .82, 1];
       for (let y = 0; y < SY; y++) for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++){ const b = V[idx(x, y, z)]; if (!b) continue;
         F.forEach(([n, qd, br], fi) => { const ax = x + n[0], ay = y + n[1], az = z + n[2]; if (ay < 0) return; if (ax < 0 || az < 0 || ax >= SX || az >= SZ) return; if (ay < SY && V[idx(ax, ay, az)] && !SEE(V[idx(ax, ay, az)])) return;
-          const ti = this.tileOf(b, fi === 2 ? 0 : fi === 3 ? 1 : 2), u0 = (ti % 8)/8, v0 = 1 - Math.floor(ti/8)/4, eu = 1/8 - .001, ev = 1/4 - .002;
+          const ti = this.tileOf(b, fi === 2 ? 0 : fi === 3 ? 1 : 2), u0 = (ti % 8)/8, v0 = 1 - Math.floor(ti/8)/8, eu = 1/8 - .001, ev = 1/8 - .001, glow = b === B.LAMP || b === B.STAR ? 2.4 : 0;
           const ao = qd.map(c => { const t = []; if (!n[0]) t.push([c[0]*2 - 1, 0, 0]); if (!n[1]) t.push([0, c[1]*2 - 1, 0]); if (!n[2]) t.push([0, 0, c[2]*2 - 1]);
             const s1 = op(ax + t[0][0], ay + t[0][1], az + t[0][2]) ? 1 : 0, s2 = op(ax + t[1][0], ay + t[1][1], az + t[1][2]) ? 1 : 0, cn = op(ax + t[0][0] + t[1][0], ay + t[0][1] + t[1][1], az + t[0][2] + t[1][2]) ? 1 : 0;
             return AO[s1 && s2 ? 0 : 3 - (s1 + s2 + cn)]; });
-          qd.forEach((c, k) => { P.push(x + c[0], y + c[1], z + c[2]); N.push(n[0], n[1], n[2]); const l = br*ao[k]; C.push(l, l, l); });
+          qd.forEach((c, k) => { P.push(x + c[0], y + c[1], z + c[2]); N.push(n[0], n[1], n[2]); const l = glow || br*ao[k]; C.push(l, l, l); });
           if (fi === 2 || fi === 3) U.push(u0, v0 - ev, u0 + eu, v0 - ev, u0 + eu, v0, u0, v0); else U.push(u0 + eu, v0 - ev, u0 + eu, v0, u0, v0, u0, v0 - ev);
           if (ao[0] + ao[2] < ao[1] + ao[3]) I.push(v + 1, v + 2, v + 3, v + 1, v + 3, v); else I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; }); }
       const key = cx + "," + cz, old = this.CH.get(key); if (old){ this.S.remove(old); old.geometry.dispose(); this.CH.delete(key); } if (!v) return;
@@ -1460,6 +1548,20 @@ NG.defs.fp = () => {
     props(T){ this.flags = []; [0, 1].forEach(t => { const x = t ? mx(4) + .5 : 4.5, g = new T.Group(); g.position.set(x, 1, CZ);
       const pole = new T.Mesh(new T.CylinderGeometry(.07, .07, 6, 6), new T.MeshLambertMaterial({color: 0x9aa0a6})); pole.position.y = 3; g.add(pole);
       const fl = new T.Mesh(new T.PlaneGeometry(2.2, 1.3, 8, 1), new T.MeshLambertMaterial({color: TEAM[t].c3, side: T.DoubleSide})); fl.position.set(t ? -1.15 : 1.15, 5.2, 0); g.add(fl); this.flags.push(fl); this.S.add(g); }); },
+    /* 🎄 꼬마전구(두 묶음이 번갈아 반짝) · 내리는 눈(그리기 한 번) · 밤하늘 별과 오로라 */
+    xmas(T){ this.XM = null; const MP = MAPS[mapI]; if (!MP.x) return; const o = this.XM = {t: 0, L: [], sn: null}, cs = [0xff5a5a, 0xffd43b, 0x69db7c, 0x74c0fc, 0xff9ee5], d = new T.Object3D(), cl = new T.Color();
+      const bg = new T.BoxGeometry(.15, .19, .15); for (const k of [0, 1]){ const P = XL.filter((_, i) => i % 8 < 4 ? !k : k); if (!P.length) continue; const m = new T.InstancedMesh(bg, new T.MeshBasicMaterial({fog: false}), P.length);
+        P.forEach(([x, y, z, c], i) => { d.position.set(x, y, z); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, cl.setHex(cs[c % 5])); }); m.matrixAutoUpdate = false; this.S.add(m); o.L.push(m); }
+      const HS = 20, pos = [], n = matchMedia("(pointer:coarse)").matches ? 500 : 800; let sd = 5; const rn = () => (sd = (sd*16807) % 2147483647)/2147483647;
+      for (let i = 0; i < n*3 && pos.length < n*6; i++){ const x = rn()*SX, z = rn()*SZ, y = rn()*HS; let top = SY - 1; while (top > 0 && !solid(Math.floor(x), top, Math.floor(z))) top--; if (top > 4) continue; pos.push(x, y, z, x, y + HS, z); }   // 지붕 아래에는 눈이 안 와요
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, "#fff"); gr.addColorStop(.5, "rgba(255,255,255,.85)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      o.sn = new T.Points(g, new T.PointsMaterial({map: new T.CanvasTexture(c), color: 0xffffff, size: .17, transparent: true, opacity: .9, depthWrite: false})); o.sn.frustumCulled = false; o.HS = HS; this.S.add(o.sn);
+      if (!MP.night) return;
+      const sp = []; for (let i = 0; i < 420; i++){ const a = rn()*6.283, e = .12 + rn()*1.35; sp.push(CX + Math.cos(a)*Math.cos(e)*132, Math.sin(e)*132, CZ + Math.sin(a)*Math.cos(e)*132); }
+      const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.Float32BufferAttribute(sp, 3)); this.S.add(new T.Points(sg, new T.PointsMaterial({color: 0xffffff, size: 1.7, sizeAttenuation: false, fog: false, depthWrite: false})));
+      const ac = document.createElement("canvas"); ac.width = 256; ac.height = 64; const q = ac.getContext("2d"); for (let i = 0; i < 256; i++){ const h = 30 + Math.sin(i*.09)*12 + Math.sin(i*.23)*7, e = Math.min(1, i/40, (255 - i)/40), l = q.createLinearGradient(0, 64 - h, 0, 64); l.addColorStop(0, "rgba(150,110,255,0)"); l.addColorStop(.45, `rgba(90,200,255,${.28*e})`); l.addColorStop(.85, `rgba(90,255,170,${.6*e})`); l.addColorStop(1, "rgba(90,255,170,0)"); q.fillStyle = l; q.fillRect(i, 0, 1, 64); }
+      const am = new T.MeshBasicMaterial({map: new T.CanvasTexture(ac), transparent: true, fog: false, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending});
+      for (const s of [-1, 1]){ const w = new T.Mesh(new T.CylinderGeometry(118, 118, 46, 32, 1, true, s < 0 ? 2.2 : 5.3, 1.9), am); w.position.set(CX, 44, CZ); this.S.add(w); } },
     /* 🪜 사다리: 나무 기둥 둘 + 발판 (모두 한 묶음으로 그려요) */
     ladders(T){ if (!LAD.length) return; const M = []; for (const L of LAD){ const h = L.top - L.y0 + .9, cx = L.x + .5 + L.dx*.42, cz = L.z + .5 + L.dz*.42, sx = L.dz ? 1 : 0, sz = L.dx ? 1 : 0;
         [-.34, .34].forEach(o => M.push([cx + sx*o, L.y0 + h/2, cz + sz*o, .09, h, .09]));
@@ -1561,7 +1663,7 @@ NG.defs.fp = () => {
       const bx = (w, h, d, m, x, y, z, rz = 0) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.z = rz; pk.add(b); return b; };
       bx(.07, .62, .07, wd, 0, 0, 0); bx(.5, .09, .09, st, 0, .3, 0); bx(.12, .07, .07, gl, .27, .28, 0, -.5); bx(.12, .07, .07, gl, -.27, .28, 0, .5);
       pk.scale.setScalar(.62); pk.position.set(.34, -.34, -.66); pk.rotation.set(-.2, .3, -.5); pk.visible = false; this.pick = pk; this.cam.add(pk);
-      const cub = new T.Mesh(new T.BoxGeometry(.2, .2, .2), new T.MeshLambertMaterial({map: this.atlas})); const uv = cub.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (5 + uv.getX(i))/8 - .001*(uv.getX(i) - .5), 1 - (3 + 1 - uv.getY(i))/4 + .002*(uv.getY(i) - .5)); uv.needsUpdate = true;
+      const cub = new T.Mesh(new T.BoxGeometry(.2, .2, .2), new T.MeshLambertMaterial({map: this.atlas})); const uv = cub.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (5 + uv.getX(i))/8 - .001*(uv.getX(i) - .5), 1 - (3 + 1 - uv.getY(i))/8 + .001*(uv.getY(i) - .5)); uv.needsUpdate = true;
       cub.position.set(-.28, -.26, -.55); cub.visible = false; this.cub = cub; this.cam.add(cub);
       const pl = new T.InstancedMesh(new T.BoxGeometry(.92, .07, .92), new T.MeshLambertMaterial({color: 0x5c3d24}), 60), sk = new T.ConeGeometry(.07, .42, 5); sk.translate(0, .21, 0);
       const sp = new T.InstancedMesh(sk, new T.MeshLambertMaterial({color: 0xdee2e6, emissive: 0x222222}), 540); [pl, sp].forEach(m => { m.count = 0; m.frustumCulled = false; S.add(m); }); this.trp = {pl, sp, v: -1};
@@ -1691,6 +1793,7 @@ NG.defs.fp = () => {
       n = 0; for (let i = this.P.length - 1; i >= 0; i--){ const p = this.P[i]; p.vy -= .35; p.x += p.vx/60; p.y += p.vy/20; p.z += p.vz/60; const fy = Math.floor(p.y); if (p.vy < 0 && solid(Math.floor(p.x), fy, Math.floor(p.z)) && !solid(Math.floor(p.x), fy + 1, Math.floor(p.z))){ p.y = fy + 1.03; p.vx *= .5; p.vz *= .5; p.vy = 0; }
         if (--p.t <= 0){ this.P.splice(i, 1); continue; } d.position.set(p.x, p.y, p.z); d.rotation.set(p.t*.2, p.t*.3, 0); d.scale.setScalar(Math.min(1, p.t/12)); d.updateMatrix(); this.par.setMatrixAt(n, d.matrix); this.par.setColorAt(n, this.col.setHex(p.c)); n++; }
       this.par.count = n; this.par.instanceMatrix.needsUpdate = true; if (this.par.instanceColor) this.par.instanceColor.needsUpdate = true;
+      if (this.XM){ const o = this.XM; o.t++; if (o.sn) o.sn.position.y = -((o.t*.028) % o.HS); if (o.t % 34 === 0) o.L.forEach((m, i) => m.material.color.setScalar((Math.floor(o.t/34) + i) % 2 ? 1 : .38)); }
       if (this.cg){ this.cg.position.x += .012; if (this.cg.position.x > 60) this.cg.position.x = -60; }
       /* 💣 날아가는 폭탄 · 💥 폭발 · ✨ 반짝이 */
       for (const p of PJ){ if (p.dead) continue; const m = p.m || this.proj(p); m.position.set(p.x, p.y, p.z);
@@ -1983,7 +2086,7 @@ NG.defs.fp = () => {
   const H_ = {}; const setH = (k, e, v) => { if (H_[k] !== v){ H_[k] = v; e.innerHTML = v; } };
   function drawMini(){ if (!mm) return; const g = mm.getContext("2d"), k = 2;
     if (!mmBG){ mmBG = document.createElement("canvas"); mmBG.width = SX*k; mmBG.height = SZ*k; const b = mmBG.getContext("2d");
-      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++){ const h = hAt(x, z), t = get(x, Math.max(0, h - 1), z); b.fillStyle = h < 0 ? "rgba(215,212,200,.92)" : h >= 3 ? "rgba(196,184,150,.95)" : h === 2 ? "rgba(150,140,110,.9)" : t === B.ROAD ? "rgba(70,72,76,.8)" : t === B.CONC ? "rgba(140,140,132,.65)" : t === B.DIRT ? "rgba(140,105,70,.55)" : t === B.SNOW ? "rgba(235,240,245,.6)" : t === B.ICE ? "rgba(150,200,230,.7)" : t === B.DUNE ? "rgba(225,200,150,.6)" : t === B.PLANK ? "rgba(168,118,63,.6)" : "rgba(95,130,60,.55)"; b.fillRect(x*k, z*k, k, k); } }
+      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++){ const h = hAt(x, z), t = get(x, Math.max(0, h - 1), z); b.fillStyle = h < 0 ? "rgba(215,212,200,.92)" : h >= 3 ? "rgba(196,184,150,.95)" : h === 2 ? "rgba(150,140,110,.9)" : t === B.ROAD ? "rgba(70,72,76,.8)" : t === B.CONC ? "rgba(140,140,132,.65)" : t === B.DIRT ? "rgba(140,105,70,.55)" : t === B.SNOW || t === B.SNOWB || t === B.SNOWP ? "rgba(235,240,245,.6)" : t === B.ICE ? "rgba(150,200,230,.7)" : t === B.DUNE ? "rgba(225,200,150,.6)" : t === B.PLANK ? "rgba(168,118,63,.6)" : "rgba(95,130,60,.55)"; b.fillRect(x*k, z*k, k, k); } }
     g.clearRect(0, 0, mm.width, mm.height); g.drawImage(mmBG, 0, 0);
     if (mode === "dom") ZN.forEach(z => { g.beginPath(); g.arc(z.x*k, z.z*k, z.r*k, 0, 7); g.fillStyle = z.own >= 0 ? TEAM[z.own].c + "66" : "rgba(255,255,255,.22)"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = z.own >= 0 ? TEAM[z.own].c : "#fff"; g.stroke();
       g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.n, z.x*k, z.z*k); });
@@ -2160,7 +2263,10 @@ const FPM = {
   MAPS: [["base", "🪖 군사 기지"], ["desert", "🏜️ 사막 마을"], ["snow", "❄️ 설원 요새"], ["jungle", "🌴 정글 유적"], ["city", "🏙️ 블록 시가지"],
          ["factory", "🏭 공장 지대"], ["port", "⚓ 항구 컨테이너"], ["castle", "🏰 성채"], ["volcano", "🌋 화산 섬"], ["school", "🏫 학교 운동장"],
          ["space", "🛸 우주 기지"], ["canyon", "🏜️ 붉은 협곡"], ["river", "🌉 강 마을"], ["park", "🎡 놀이공원"], ["hills", "⛰️ 산골 마을"], ["downtown", "🌆 도심 빌딩가"], ["ruins", "🏚️ 폐허 도시"], ["apart", "🏢 아파트 단지"],
-         ["mall", "🏬 백화점"], ["hotel", "🏨 호텔 거리"], ["parking", "🅿️ 주차 타워"], ["schoolhall", "🏫 3층 학교"], ["night", "🌃 밤의 고층가"], ["alley", "🏘️ 골목 마을"]],
+         ["mall", "🏬 백화점"], ["hotel", "🏨 호텔 거리"], ["parking", "🅿️ 주차 타워"], ["schoolhall", "🏫 3층 학교"], ["night", "🌃 밤의 고층가"], ["alley", "🏘️ 골목 마을"],
+         ["xvill", "🎄 산타 마을"], ["xtoy", "🎁 산타의 장난감 공장"], ["xeve", "🌙 크리스마스 이브"]],
+  /* 맵 고르는 목록: 12월에는 🎄 크리스마스 맵을 맨 위에 보여 줘요 (번호는 그대로) */
+  mapOpts(){ const L = this.MAPS.map((m, i) => [i, m[1]]), X = L.filter(([i]) => this.MAPS[i][0][0] === "x"), O = L.filter(([i]) => this.MAPS[i][0][0] !== "x"); return [[-1, "🎲 랜덤"]].concat(new Date().getMonth() === 11 ? X.concat(O) : O.concat(X)); },
   pickMap(){ return this.map >= 0 ? this.map : Math.floor(Math.random()*this.MAPS.length); },
   load(){ try { const o = JSON.parse(localStorage.getItem("fp.opt") || "{}"); if (o.lv != null) this.lv = o.lv; if (o.goal) this.goal = o.goal;  if (o.mode) this.gm = o.mode; if (o.map != null) this.map = o.map; if (o.ts) this.ts = o.ts; if (o.fill != null) this.fill = o.fill; } catch(e) {} if (this.gm === "dom" && this.goal < 100) this.goal = 150; if (this.gm === "tdm" && this.goal > 100) this.goal = 20; if (this.gm === "zom" && (this.goal > 30 || this.goal < 3)) this.goal = 10; },
   mins(gm, g){ return Math.round(Math.min(15, Math.max(5, gm === "tdm" ? g/20*5 : g/150*5))); },   // ⏱ 제한 시간(분): 5분 ~ 15분
@@ -2204,7 +2310,7 @@ const FPM = {
     const seg = (id, L, v) => `<div class="arc-seg" id="${id}">${L.map(([val, t]) => `<button data-v="${val}" class="${val == v ? "on" : ""}">${t}</button>`).join("")}</div>`, zom = this.gm === "zom";
     if (!this.goalsOf(this.gm).includes(this.goal)) this.goal = this.gm === "dom" ? 150 : zom ? 20 : 20;
     el.innerHTML = `<h4>🔁 다음 판 정하기 <small style="opacity:.75">${party ? "친구들도 같은 맵·규칙으로 시작해요" : "고르고 다시 하기를 눌러요"}</small></h4>
-      <div class="r"><span>🗺️ 맵</span><select id="fpaP">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="r"><span>🗺️ 맵</span><select id="fpaP">${this.mapOpts().map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="r"><span>🎮 방식</span>${seg("fpaM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
       <div class="r"><span>🏁 ${this.gm === "tdm" ? "몇 킬까지" : zom ? "몇 파도" : "몇 점까지"}</span>${seg("fpaG", this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]), this.goal)}${zom ? "" : `<small style="opacity:.75">⏱ ${this.mins(this.gm, this.goal)}분</small>`}</div>`;
     const stop = e => e.stopPropagation(); el.onclick = stop; el.onpointerdown = stop;
@@ -2219,7 +2325,7 @@ const FPM = {
     if (this.tab === "go"){
       const zom = this.gm === "zom", goals = this.goalsOf(this.gm).map(g => [g, this.goalTxt(this.gm, g)]);
       body.innerHTML = tabs + (zom ? `<p class="arc-small">🧟 <b>좀비 막기</b>: 친구들과 모두 한 팀! 파랑 기지 쪽에서 좀비 떼가 몰려와요. 우리 기지의 🎁 <b>보급 상자</b>를 지키며 파도를 모두 막으면 승리!<br>⛏️ <b>B(📱 🧱 짓기)</b>로 블록을 캐서 🧱 <b>벽</b>을 쌓고 🌵 <b>가시 덫</b>을 놓아요 · 🛢️ 빨간 드럼통을 쏘면 펑! · 🪂 보급 상자도 떨어져요<br>💥 폭탄 · 🤢 침 · 🦘 점프 · ⛏️ 굴착 좀비 · 5번째마다 👑 대장 · 10번째마다 🐲 좀비 왕!</p>` : "") + `<p class="arc-small"${zom ? ' style="display:none"' : ""}>🔴 빨강 팀과 🔵 파랑 팀이 <b>페인트 블래스터</b>로 대결! 🪜 사다리로 높은 곳에 오르고, 바닥의 🎁 아이템(💚📦👟🫧)을 밟아 써요. 🧎 앉으면 덜 맞아요.</p>
-        <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${[[-1, "🎲 랜덤"]].concat(this.MAPS.map((m, i) => [i, m[1]])).map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <div class="wb-row"><span>🗺️ 맵 <small style="opacity:.7">${this.MAPS.length}곳</small></span><select id="fpP" class="fpm-sel">${this.mapOpts().map(([v, t]) => `<option value="${v}"${v == this.map ? " selected" : ""}>${t}</option>`).join("")}</select></div>
         <div class="wb-row"><span>🎮 방식</span>${seg("fpM", [["dom", "🏳️ 점령지전"], ["tdm", "⚔️ 데스매치"], ["zom", "🧟 좀비 막기"]], this.gm)}</div>
         <div class="wb-row"><span>🏁 목표 <small style="opacity:.7">${zom ? "🌊 파도를 모두 막으면 승리" : `⏱ ${this.mins(this.gm, this.goal)}분`}</small></span>${seg("fpG", goals, this.goal)}</div>
         <div class="wb-row"><span>👥 ${zom ? "우리 편 인원" : "팀 인원"}</span>${seg("fpT", [1, 2, 3, 4, 5, 6].map(n => [n, zom ? `${n}명` : `${n}대${n}`]), this.ts)}</div>
