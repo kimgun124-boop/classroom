@@ -608,8 +608,8 @@ const PARTY = {
     if (!this.ok()){ box.innerHTML = `<p class="arc-small">🌐 온라인 방은 선생님이 <b>☁️ Firebase</b>로 연결한 반에서 쓸 수 있어요. 지금은 위의 두 가지로 해요!</p>`; return; }
     const face = no => `<span class="avf">${avHTMLof(sidOf(no), {still: true, face: true})}</span>`;
     if (this.role === "host"){
-      const M = this.members, pend = [...this.peers.values()].filter(q => !q.spec && !q.open && !M.includes(q.no)).map(q => q.no), slots = Array.from({length: this.MAX}, (_, i) => i < M.length ? `<div class="wb-slot on">${face(M[i])}<b>${i === 0 ? "👑 " : ""}${esc(who(M[i]))}</b></div>`
-        : i < M.length + (this.CFG[this.gid].bots ? this.bots : 0) ? `<div class="wb-slot bot"><span class="f">🤖</span><b>컴퓨터</b></div>` : (j => j < pend.length ? `<div class="wb-slot on wait">${face(pend[j])}<b>🔌 ${esc(who(pend[j]))}<small> 들어오는 중…</small></b></div>` : `<div class="wb-slot"><span class="f">⏳</span><b>빈자리</b></div>`)(i - M.length - (this.CFG[this.gid].bots ? this.bots : 0))).join("");
+      const M = this.members, pend = [...this.peers.values()].filter(q => !q.spec && !q.open && !M.includes(q.no)).map(q => q.no), kb = no => `<button class="wb-kick" data-kick="${+no}" title="방에서 내보내기">✕</button>`, slots = Array.from({length: this.MAX}, (_, i) => i < M.length ? `<div class="wb-slot on">${face(M[i])}<b>${i === 0 ? "👑 " : ""}${esc(who(M[i]))}</b>${i ? kb(M[i]) : ""}</div>`
+        : i < M.length + (this.CFG[this.gid].bots ? this.bots : 0) ? `<div class="wb-slot bot"><span class="f">🤖</span><b>컴퓨터</b></div>` : (j => j < pend.length ? `<div class="wb-slot on wait">${face(pend[j])}<b>🔌 ${esc(who(pend[j]))}<small> 들어오는 중…</small></b>${kb(pend[j])}</div>` : `<div class="wb-slot"><span class="f">⏳</span><b>빈자리</b></div>`)(i - M.length - (this.CFG[this.gid].bots ? this.bots : 0))).join("");
       const cf = this.CFG[this.gid], maxB = cf.bots ? this.MAX - M.length : 0, g = GAME[this.gid], nb = Math.min(this.bots, maxB);
       box.innerHTML = `<div class="wb-wait"><b>🏠 내 방이 열렸어요!</b> 친구들은 ${g.e} ${g.n} → 🌐 온라인 방에서 <b>${esc(who(ARC.me))}</b>의 방에 들어와요.</div>
         <div class="wb-slots">${slots}</div>
@@ -618,6 +618,7 @@ const PARTY = {
       if ($("#wbPBots")) $("#wbPBots").onclick = e => { const b = e.target.closest("button"); if (b){ this.bots = +b.dataset.v; this.renderRooms(); this.lobbyMsg(); } };
       $("#wbPClose").onclick = () => { this.leave(); this.renderRooms(); };
       $("#wbPGo").onclick = () => this.start();
+      box.querySelector(".wb-slots").onclick = e => { const b = e.target.closest("[data-kick]"); if (b) this.kick(+b.dataset.kick); };
       return;
     }
     if (this.role === "guest"){
@@ -648,8 +649,17 @@ const PARTY = {
   on(){ return this.role === "guest" ? !!(this.hp && this.hp.r && this.hp.r.readyState === "open") : true; },
 
   /* ---------- 방장 ---------- */
+  /* 🚫 (2026.12.24) 방장이 친구를 방에서 내보내기: 그 친구 기기에 알려 주고 연결을 끊어요 · 이 방에는 다시 못 들어와요(방을 새로 만들면 풀려요) */
+  kicked: new Set(),
+  kick(no){ if (this.role !== "host" || !no || no === ARC.me) return; if (!confirm(`${who(no)} 친구를 방에서 내보낼까요?\n(이 방에는 다시 들어올 수 없어요)`)) return;
+    this.kicked.add(no); const P = this.peers.get(no); if (P) this.send(P, {t: "kick"});
+    if (this.pid) Store.fs.updateDoc(this.ref(this.pid, "peers", String(no)), {st: "full", why: "kick"}).catch(() => {});
+    if (!this.started) this.members = this.members.filter(x => x !== no);
+    setTimeout(() => { if (this.peers.get(no) === P && P) this.drop(no, P); this.lobbyMsg(); this.renderRooms(); }, 500);
+    this.lobbyMsg(); this.renderRooms(); toast(`🚫 ${who(no)} 친구를 방에서 내보냈어요`); },
   async create(){
     if (this.role) return; const fs = Store.fs;
+    this.kicked = new Set();
     this.role = "host"; this.members = [ARC.me]; this.started = false; this.bots = this.bots || 0; this.renderRooms();
     try {
       const r = fs.doc(this.col()); this.pid = r.id; const now = CLOCK.now();
@@ -662,6 +672,7 @@ const PARTY = {
     if (this.role !== "host" || id === "_relay" || id === "_save") return;
     const no = +id;
     if (type === "removed"){ if (!this.started) this.drop(no); return; }
+    if (this.kicked.has(no)){ if (d.st !== "full") Store.fs.updateDoc(this.ref(this.pid, "peers", id), {st: "full", why: "kick"}).catch(() => {}); return; }   // 🚫 내보낸 친구는 다시 못 들어와요
     let P = this.peers.get(no);
     if (d.st === "relay" && this.CFG[this.gid].relay){ this.relayPeer(no, d); return; }
     /* 👀 관전하러 온 친구: 판에 끼지 않고 화면만 받아요 (최대 SPECMAX명) */
@@ -698,6 +709,7 @@ const PARTY = {
   },
   wirePeer(P){
     const onOpen = () => { if (P.r.readyState !== "open" || P.open) return; P.open = true;
+      if (this.kicked.has(P.no)){ this.send(P, {t: "kick"}); setTimeout(() => this.drop(P.no, P), 300); return; }
       if (P.spec){ if (this.startMsg) this.send(P, Object.assign({}, this.startMsg, {idx: -1, spec: 1})); this.lastGv = -1; return; }   // 👀 관전: 지금 판을 바로 보여 줘요
       if (!this.members.includes(P.no)){ if ((this.started && !this.canLate()) || this.members.length >= this.MAX){ this.send(P, {t: "full"}); return; } this.members.push(P.no); }
       /* 🚪 지금 판에 없던 친구(판 도중에 왔거나, 나가 있는 사이 다음 판이 시작됨): 방에서 기다렸다가 다음 판부터 함께 */
@@ -803,6 +815,7 @@ const PARTY = {
   },
   /* ======== ☁️ 다리(릴레이): 기기끼리 바로 못 이으면(학교 와이파이 등) Firebase 저장소를 거쳐 주고받아요 ======== */
   relayPeer(no, d){
+    if (this.kicked.has(no)){ this.rlyPut(no, '{"t":"kick"}'); return; }
     let P = this.peers.get(no);
     if (P && !P.relay){ this.peers.delete(no); const pc = P.pc; setTimeout(() => { try { pc.close(); } catch(e) {} }, 0); P = null; }
     if (!P){
@@ -906,6 +919,7 @@ const PARTY = {
       clearTimeout(this.specT); this.specT = setTimeout(() => { if (this.role !== "guest" || !this.spec || !this.myRef) return; this.specWait = false; this.armCon();
         Store.fs.setDoc(this.myRef, {no: ARC.me, st: "knock", at: Date.now(), w: 1}).catch(() => {}); }, 3000);
       return; }
+    if (d.st === "full" && d.why === "kick"){ this.hostGone("🚫 방장이 방에서 내보냈어요"); return; }
     if (d.st === "full"){ const W = {max: `👀 관전 자리(${this.SPECMAX}명)가 꽉 찼어요. 조금 뒤에 다시 눌러 보세요`, game: "👀 이 게임은 관전할 수 없어요"};
       this.hostGone(this.spec ? (W[d.why] || "👀 방장 친구 기기가 예전 버전이라 관전을 못 받아요 · 방장 친구가 🔄 새로고침하면 볼 수 있어요") : "방이 꽉 찼거나 이미 시작했어요"); return; }
     if (this.hp && this.hp.relay) return;
@@ -946,6 +960,7 @@ const PARTY = {
     else if (m.t === "full"){ this.hostGone(this.spec ? (m.why === "wait" ? "👀 지금은 판과 판 사이예요 · 친구가 다음 판을 시작하면 다시 눌러 보세요" : m.why === "game" ? "👀 이 게임은 관전할 수 없어요" : `👀 관전 자리(${this.SPECMAX}명)가 꽉 찼어요`) : "방이 꽉 찼거나 이미 시작했어요"); }
     else if (m.t === "mig"){ if (this.onMig) this.onMig(m); }   // 👑 방장이 나가면서 방장을 넘겨줬어요
     else if (m.t === "bye"){ this.hostGone("방장이 방을 나갔어요"); }
+    else if (m.t === "kick"){ this.hostGone("🚫 방장이 방에서 내보냈어요"); }
   },
   tickGuest(){
     const H = this.hp; if (!H || !H.u || H.u.readyState !== "open") return;
@@ -1018,7 +1033,8 @@ const PARTY = {
 .wb-sec h3{margin:0 0 8px;font:20px "Jua",sans-serif}.wb-sec h3 small{font:13px "Gowun Dodum",sans-serif;opacity:.7;margin-left:6px}
 .wb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0}.wb-row>span{font:16px "Jua",sans-serif}
 .wb-sec>.arc-btn{width:100%;margin-top:6px}.wb-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.wb-slot{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(0,0,0,.2);border:2px dashed rgba(255,255,255,.18);min-width:0}
+.wb-slot{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(0,0,0,.2);border:2px dashed rgba(255,255,255,.18);min-width:0;position:relative}
+.wb-kick{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#e03131;color:#fff;font-weight:900;font-size:13px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);padding:0}.wb-kick:hover{background:#ff4d4f;transform:scale(1.1)}
 .wb-slot.on{border:2px solid #4dabf7;background:rgba(77,171,247,.15)}.wb-slot.wait{border-style:dashed;border-color:#ffd43b;background:rgba(255,212,59,.1);animation:wbWait 1s ease-in-out infinite alternate}.wb-slot.wait small{font:12px "Gowun Dodum",sans-serif;color:#ffe066}@keyframes wbWait{to{opacity:.6}}.wb-slot.bot{border:2px solid #9775fa;background:rgba(151,117,250,.12)}
 .wb-slot b{font:14px "Jua",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wb-slot .avf,.wb-slot .f,.wb-room .avf{width:36px;height:36px;flex:none;font-size:26px;display:grid;place-items:center}
 .wb-wait{padding:8px 10px;border-radius:12px;background:rgba(81,207,102,.12);font-size:15px}
