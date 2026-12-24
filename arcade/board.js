@@ -111,7 +111,7 @@ function bdCtl(gid, G){
     draw(g){
       if (!dirty) return; dirty = false;
       g.clearRect(0, 0, W, H);
-      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#241a52"); bg.addColorStop(1, "#140f2e"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#241a52"); bg.addColorStop(1, "#140f2e"); g.fillStyle = bg; g.fillRect(0, 0, W, H); if (NG.gid === "yt" && XMAS.on()) XG.bg(g, W, H);
       G.draw(g, Bx, flip, canMove());
       const top = flip ? 0 : 1; card(g, Px[0], top); card(g, Px[1], 1 - top);
       if (ui && G.drawUI) G.drawUI(g, ui, canMove());

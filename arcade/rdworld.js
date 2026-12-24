@@ -123,7 +123,7 @@ const RD_WORLD = (() => {
    --------------------------------------------------------------------- */
 const RDW = {
   rng(s){ s = (s >>> 0) || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s/4294967296; }; },
-  mix(a, b, k){ const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v)*k).toString(16).padStart(2, "0")).join(""); },
+  mix(a, b, k){ const p = c0 => { const c = c0.length === 4 ? "#" + c0[1] + c0[1] + c0[2] + c0[2] + c0[3] + c0[3] : c0; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }, A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v)*k).toString(16).padStart(2, "0")).join(""); },
   paint(wd, w, h){
     const Wd = RD_WORLD[wd], B = Wd.bd, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const t = cv.getContext("2d"), R = this.rng(1234 + wd*977), m = Math.min(w, h), hz = B.sky[B.sky.length - 1][1];

@@ -505,7 +505,7 @@ NG.defs.rd = () => {
   let LPAD = 90, W = 1280, H = 720, land = true, C = 90, BX = 0, BY = 0, COLS = 8, ROWS = 5, GC = 1, TOPH = 70, BOTH = 120, ZO = [], LN = [], CELL = new Map(), MAPI = -1, lastSW = 1280, lastSH = 720, layer = null, layerKey = "", SH = null;   // SH: 🤝 같이 하기 공동 맵
   let Z, PS, E, PR, FX, MS, wave, waveT, spawnLeft, spawnT, state, overT, score, kills, bossK, eid, gv, speed, banner, sel, drag, ptr, panel, NQ, outbox, aseq, lastAct, sndT, ended, seed, bossTimer, frame;
   const R = (() => { let s = 1; return {seed(v){ s = (v >>> 0) || 1; }, get(){ return s; }, f(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s/4294967296; }}; })();
-  const th = () => RD_WORLD[RD_WD(wave || 1)];   // 🗺️ (2026.11.27) 50단계마다 새로운 곳 (rdworld.js) · 5단계마다는 같은 곳 안의 구역(길 모양·센 땅)만 바뀌어요
+  const th = () => XG.th(wave || 1);   // 🗺️ (2026.11.27) 50단계마다 새로운 곳 (rdworld.js) · 5단계마다는 같은 곳 안의 구역(길 모양·센 땅)만 바뀌어요
   const zoneOf = w => Math.floor(((Math.max(1, w) - 1) % 50)/5) + 1;   // 📍 몇 구역 (1~10)
   const dimOf = w => Math.floor((Math.max(1, w) - 1)/100) + 1;   // 🌀 100단계마다 한 차원씩 (10차원 = 1000단계)
   /* 30단계부터는 조금 덜 가파르게 (예전엔 40단계에서 다 막혔어요) — 대신 🎁 유물·🎒 아이템으로 강해져요 */
@@ -658,7 +658,7 @@ NG.defs.rd = () => {
         if (rr() < .16){ t.fillStyle = TP.dot[Math.floor(rr()*TP.dot.length)]; t.globalAlpha = .8; t.beginPath(); t.arc(x, y, s2*.45, 0, 7); t.fill(); t.globalAlpha = 1; continue; }
         t.strokeStyle = TP.tuft; t.lineWidth = 2; t.lineCap = "round"; t.beginPath(); t.moveTo(x - s2*.6, y - s2*.9); t.lineTo(x, y); t.lineTo(x + s2*.6, y - s2*.9); t.moveTo(x, y); t.lineTo(x, y - s2*1.1); t.stroke(); }
       t.restore();
-      t.strokeStyle = "rgba(255,255,255,.5)"; t.lineWidth = 3; t.beginPath(); t.moveTo(x0 + C*.4, y0 + 2); t.lineTo(x0 + ww - C*.4, y0 + 2); t.stroke();
+      t.strokeStyle = "rgba(255,255,255,.5)"; t.lineWidth = 3; t.beginPath(); t.moveTo(x0 + C*.4, y0 + 2); t.lineTo(x0 + ww - C*.4, y0 + 2); t.stroke(); XG.edge(t, x0, y0, ww, hh, C);   // 🎄 12월에는 꼬마전구
       if (N > 1 && !SH){ t.strokeStyle = col; t.lineWidth = 4; t.globalAlpha = .85; rrect(t, x0, y0, ww, hh, C*.4); t.stroke(); t.globalAlpha = 1; }
       /* 🧱 몬스터 길: 두꺼운 테두리 → 길 바닥 → 돌판 */
       const P = L.path.map(([x, y]) => [x*C, y*C]), loop = g2 => { g2.beginPath(); P.forEach(([x, y], i) => i ? g2.lineTo(x, y) : g2.moveTo(x, y)); g2.closePath(); };

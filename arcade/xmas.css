@@ -65,3 +65,8 @@ body.arc-lite #xmFr,body.arc-lite #xmBg .xm-sl{display:none}
   .xm-ban{gap:9px;padding:9px 11px;border-width:2px}.xm-ban b{font-size:16.5px}.xm-ban small{font-size:12px}.xm-ban .g{font-size:28px}.xm-ban .p{font-size:15px;padding:6px 11px}
   #xmBg .xm-moon{display:none}.xm-sl{width:170px}
 }
+/* 🎋 윷놀이 하는 동안: 바깥도 눈 오는 밤 · 살짝 내리는 눈 (그림 한 장만 밀어요) */
+#ng.ng-xy{background:linear-gradient(#0a1438,#1d2f6b 60%,#48589c)}
+.ng-xy #ngCanvas{box-shadow:0 0 0 3px #f1f6ff,0 0 0 7px #b02525,0 16px 44px rgba(0,0,0,.45)}
+#ngSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+#ngSnow i{position:absolute;opacity:.55}

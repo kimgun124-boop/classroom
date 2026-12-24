@@ -141,7 +141,7 @@ const YUT3D = {
           markM = new T.MeshPhysicalMaterial({map: wood("#f3e0b5", "150,100,50", 1), roughness: .45, clearcoat: .5}), faceG = new T.PlaneGeometry(w*2 - .02, 2.5);
     this.stk = [0, 1, 2, 3].map(i => { const spin = new T.Group(), st = new T.Group(); st.rotation.x = Math.PI/2;
       const back = new T.Mesh(geo, backM); st.add(back);
-      const face = new T.Mesh(faceG, i === 0 ? markM : faceM); face.rotation.x = Math.PI/2; face.position.y = -.006; st.add(face);   // 배: 아래(-y)를 봐요
+      const face = new T.Mesh(faceG, i === 0 ? markM : faceM); face.rotation.x = Math.PI/2; face.position.y = -.036; st.add(face);   // 배: 아래(-y)를 봐요
       spin.add(st); grp.add(spin); return spin; });
     return grp;
   },

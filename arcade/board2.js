@@ -498,12 +498,12 @@ NG.defs.yt = () => {
       if (thr > 0 && thr < 20){ g.globalAlpha = Math.min(1, (20 - thr)/6); outlined(g, NM[thrR] + "!", Bq.x + Bq.w/2, Bq.y + Bq.h*.2, Bq.w/7, thrR >= 4 ? "#ffe066" : thrR < 0 ? "#ffa8a8" : "#fff"); g.globalAlpha = 1; } },
     homes(g, B, can){ const Q = this.geo(B);
       for (let s = 0; s < 2; s++){ const H = Q.home[s], n = pc[s].filter(p => p === -1).length, d = pc[s].filter(p => p === END).length, on = can && s === turn && ph === "mv" && rs.length && n && rs[sel] > 0;
-        g.save(); rrect(g, H.x, H.y, H.w, H.h, 16); const gr = g.createLinearGradient(H.x, H.y, H.x, H.y + H.h); gr.addColorStop(0, on ? "rgba(255,212,59,.32)" : "rgba(255,255,255,.1)"); gr.addColorStop(1, on ? "rgba(255,160,60,.12)" : "rgba(255,255,255,.03)");
+        g.save(); rrect(g, H.x, H.y, H.w, H.h, 16); if (XMAS.on()){ g.fillStyle = "rgba(16,24,66,.72)"; g.fill(); } const gr = g.createLinearGradient(H.x, H.y, H.x, H.y + H.h); gr.addColorStop(0, on ? "rgba(255,212,59,.32)" : "rgba(255,255,255,.1)"); gr.addColorStop(1, on ? "rgba(255,160,60,.12)" : "rgba(255,255,255,.03)");
         if (on){ g.shadowColor = "rgba(255,212,59,.7)"; g.shadowBlur = 16; } g.fillStyle = gr; g.fill(); g.shadowBlur = 0; g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? "#ffd43b" : COL[s] + "99"; g.stroke(); g.restore();
         outlined(g, `${ANI[s]} 대기 ${n} · 🏁 ${d}${cat[s] ? ` · ⚔️ ${cat[s]}` : ""}`, H.x + H.w/2, H.y + H.h*.28, Math.min(21, H.w/11), "#fff");
         for (let k = 0; k < 4; k++){ const x = H.x + H.w*(.2 + k*.2), y = H.y + H.h*.68, r = Math.min(H.h*.2, H.w*.08); g.save(); g.globalAlpha = k < n ? 1 : k < n + d ? .35 : .1;
           const q = g.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r); q.addColorStop(0, "#fff"); q.addColorStop(.3, COL[s]); q.addColorStop(1, s ? "#1864ab" : "#c2410c"); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.lineWidth = 2; g.strokeStyle = "#e0b04a"; g.stroke();
-          g.font = `${r*1.1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ANI[s], x, y + r*.08); g.restore(); } } },
+          g.font = `${r*1.1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ANI[s], x, y + r*.08); if (XMAS.on()) XG.santa(g, x - r*.1, y - r*.66, r*1.3); g.restore(); } } },
     draw(g, B, flip, can){
       if (U3()){ try { this.draw3D(g, B, can); this.homes(g, B, can); return; } catch(e){ console.warn("[3D 윷판]", e); YUT3D.st = -1; } }
       const Q = this.geo(B), S = B.w; g.save();

@@ -196,7 +196,7 @@ NG.defs.yt4 = () => {
   /* 동물 말 (카드 안 작은 그림) */
   function pawn2(g, x, y, r, s, a = 1){ g.save(); g.globalAlpha = a; const c = YT4C[s].c, gr = g.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r);
     gr.addColorStop(0, "#fff"); gr.addColorStop(.25, c); gr.addColorStop(1, shade(c, -.35)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = gr; g.fill();
-    g.lineWidth = Math.max(1.5, r*.14); g.strokeStyle = "#e0b04a"; g.stroke(); g.font = `${r*1.15}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ANI[s], x, y + r*.08); g.restore(); }
+    g.lineWidth = Math.max(1.5, r*.14); g.strokeStyle = "#e0b04a"; g.stroke(); g.font = `${r*1.15}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ANI[s], x, y + r*.08); if (XMAS.on()) XG.santa(g, x - r*.1, y - r*.66, r*1.3); g.restore(); }
   function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + (k < 0 ? v*k : (255 - v)*k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
   function drawCard(g, i, can){ const C = CARD[i], on = S.turn === i && !S.win, wait = S.pc[i].filter(p => p === -1).length, done = S.pc[i].filter(p => p === END).length, col = YT4C[i].c, cat = (S.cat || [])[i] || 0;
     g.save(); rrect(g, C.x, C.y, C.w, C.h, 18);
@@ -242,6 +242,7 @@ NG.defs.yt4 = () => {
   function draw(g){ if (!S) return;
     const can = canAct(), bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#24123f"); bg.addColorStop(.55, "#160c2c"); bg.addColorStop(1, "#0c0818"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const gl = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - r, y - r, r*2, r*2); };
+    if (XMAS.on()) XG.bg(g, W, H);
     gl(BX.x + BX.s/2, BX.y + BX.s/2, BX.s*.75, "rgba(255,190,90,.13)"); gl(W, 0, 420, "rgba(190,40,60,.16)"); gl(0, H, 420, "rgba(60,90,200,.14)");
     drawBoard(g, can); for (let i = 0; i < N; i++) drawCard(g, i, can); drawUI(g, can); drawPT(g);
     if (S.luck && S.luck[S.turn] && !S.win){ const C = CARD[S.turn]; outlined(g, "🍀 행운!", C.x + C.w - 44, C.y + C.h - 18, 16, "#69db7c"); }
