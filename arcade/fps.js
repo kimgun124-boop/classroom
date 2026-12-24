@@ -974,7 +974,7 @@ NG.defs.fp = () => {
   const ht = a => a.cr ? HTC : HT;
   function collide(x, y, z, h = HT){ for (let ix = Math.floor(x - R); ix <= Math.floor(x + R); ix++) for (let iy = Math.floor(y); iy <= Math.floor(y + h - .01); iy++) for (let iz = Math.floor(z - R); iz <= Math.floor(z + R); iz++) if (solid(ix, iy, iz)) return true; return false; }
   function physics(a, wx, wz, jump){
-    const h = ht(a), L = ladAt(a);
+    const h = ht(a), L = a.zb ? null : ladAt(a);   // 🧟 (2026.12.24) 좀비는 사다리를 안 타요 (트리 꼭대기 같은 데 올라가 숨어 버려서)
     if (L){ const sp = Math.hypot(wx, wz), into = sp > .1 ? (wx*L.dx + wz*L.dz)/sp : 0;   // 🪜 벽 쪽 = 올라가기 · 반대쪽·앉기 = 내려가기 · 가만히 = 매달리기
       a.vy = into > .3 || jump ? CLIMB : into < -.3 || a.cr ? -CLIMB : 0; a.lad = 1;
       if (into > 0 && a.y < L.top - 1.02){ const n = wx*L.dx + wz*L.dz; wx -= L.dx*n; wz -= L.dz*n; }   // 꼭대기 전에는 벽으로 파고들지 않아요
@@ -1206,7 +1206,7 @@ NG.defs.fp = () => {
     if (t == null) t = zPick(w, k); zSetType(a, t);
     let p; if (at) p = at; else { const P = SPAWN.map(([x, z]) => [mx(x) + .5, z + .5]).concat([[mx(17) + .5, 4.5], [mx(17) + .5, SZ - 4.5]]); p = P[Math.floor(Math.random()*P.length)]; }
     a.x = p[0] + Math.random()*.6 - .3; a.z = p[1] + Math.random()*.6 - .3; a.y = at ? at[2] : 1; a.vx = a.vy = a.vz = 0; a.kbx = a.kbz = 0; a.life++; a.alive = true; a.inv = 0; a.respT = 1e9; a.wallC = -1; a.sumT = 300; a.stompT = 200;
-    a.hp = a.mhp = Math.round(ZT[t].hp*zHpK(w)*(ZBOSS(t) ? .8 + .2*Math.ceil(w/5) : 1)*(ZW.ev === 5 ? 1.3 : 1)); a.path = null; a.tg = null; a.atk = 30; a.rp = (k < 0 ? 0 : k) % 30; a.yaw = -Math.PI/2;
+    a.hp = a.mhp = Math.round(ZT[t].hp*zHpK(w)*(ZBOSS(t) ? .8 + .2*Math.ceil(w/5) : 1)*(ZW.ev === 5 ? 1.3 : 1)); a.path = null; a.tg = null; a.atk = 30; a.stk = 0; a.stP = null; a.rp = (k < 0 ? 0 : k) % 30; a.yaw = -Math.PI/2;
     if (ZBOSS(t)) zMsg("b", w, t); else if (t === 9) zMsg("g0", w); return true; }
   let zMsg = function(k, w, x){
     if (k === "w"){ say(`🌊 ${w}번째 파도! 좀비가 몰려와요`, "#8ce99a", 1); const E = ZEV[x | 0]; if (E) say(`${E.e} ${E.n}! ${E.d}`, "#ffd8a8", 1);
@@ -1308,8 +1308,24 @@ NG.defs.fp = () => {
     else if (a.wallC >= 0 && WHP.has(a.wallC)){ a.atk = 48; a.hitT = 6; zWallHit(a.wallC, Math.max(10, Z.dmg)*(a.zt === 7 ? 4 : 1.2)); if (!WHP.has(a.wallC)) a.wallC = -1; }
     else if (Math.hypot(CORE_P[0] - a.x, CORE_P[1] - a.z) < 1.9){ a.atk = 48; ZW.core = Math.max(0, ZW.core - Math.max(6, Z.dmg)*.75); ZW.hitT = 20; if (ZW.core <= 0 && state === "play"){ sc = [0, 1]; endGame(); } }
     if (a.wallC >= 0 && !WHP.has(a.wallC)) a.wallC = -1;
-    if (a.y < -3 || (ZW.ph === 1 && frame % 600 === a.ix % 600 && a.lastP && Math.hypot(a.x - a.lastP[0], a.z - a.lastP[1]) < .6 && a.wallC < 0)){ a.path = null; a.rp = 0; if (a.y < -3){ a.x = mx(6) + .5; a.z = CZ; a.y = 1; } }   // 꼭 끼면 길을 다시 찾아요
-    if (frame % 600 === a.ix % 600) a.lastP = [a.x, a.z]; }
+    zFix(a); }
+  /* 🧟 (2026.12.24) 사라지거나 끼어서 못 깨는 파도가 없게: 맵 밖·땅 밑 → 출발점으로 · 블록 속에 갇힘 → 가까운 빈자리로 · 오래 제자리 → 10초에 길 다시 찾기, 20초면 출발점으로 */
+  function zStart(){ const P = SPAWN.map(([x, z]) => [mx(x) + .5, z + .5]).concat([[mx(17) + .5, 4.5], [mx(17) + .5, SZ - 4.5]]); return P[Math.floor(Math.random()*P.length)]; }
+  function zWarp(a){ const p = zStart(); a.x = p[0] + Math.random()*.6 - .3; a.z = p[1] + Math.random()*.6 - .3; a.y = 1; a.vx = a.vy = a.vz = 0; a.kbx = a.kbz = 0; a.path = null; a.rp = 0; a.wallC = -1; a.stk = 0; a.stP = null;
+    for (let k = 0; k < 6 && collide(a.x, a.y, a.z, ht(a)); k++) a.y++; }
+  function zFree(a){ const h = ht(a), X0 = Math.floor(a.x), Z0 = Math.floor(a.z); let best = null, bd = 1e9;
+    for (let r = 0; r <= 5 && !best; r++) for (let X = X0 - r; X <= X0 + r; X++) for (let Z = Z0 - r; Z <= Z0 + r; Z++){ if (Math.max(Math.abs(X - X0), Math.abs(Z - Z0)) !== r || X < 1 || Z < 1 || X > SX - 2 || Z > SZ - 2) continue;
+      for (let y = Math.max(1, Math.floor(a.y) - 2); y <= Math.min(SY - 3, Math.floor(a.y) + 3); y++){ if (!solid(X, y - 1, Z) || collide(X + .5, y, Z + .5, h)) continue; const d = Math.hypot(X + .5 - a.x, Z + .5 - a.z) + Math.abs(y - a.y); if (d < bd){ bd = d; best = [X + .5, y, Z + .5]; } } }
+    if (!best) return false; a.x = best[0]; a.y = best[1]; a.z = best[2]; a.vx = a.vy = a.vz = 0; a.path = null; a.rp = 0; return true; }
+  function zFix(a){ if (!a.alive) return;
+    if (!isFinite(a.x) || !isFinite(a.y) || !isFinite(a.z) || a.y < -3 || a.x < .5 || a.z < .5 || a.x > SX - .5 || a.z > SZ - .5){ zWarp(a); return; }
+    if ((frame + a.ix) % 15 === 0 && collide(a.x, a.y, a.z, ht(a))){ if (!zFree(a)) zWarp(a); return; }
+    if ((frame + a.ix) % 60) return;
+    const busy = a.wallC >= 0 || a.atk > 0 || (a.tg && a.tg.alive && Math.hypot(a.tg.x - a.x, a.tg.z - a.z) < 2.5) || Math.hypot(CORE_P[0] - a.x, CORE_P[1] - a.z) < 2.6;
+    if (busy || !a.stP || Math.hypot(a.x - a.stP[0], a.z - a.stP[1]) > 1.5){ a.stP = [a.x, a.z]; a.stk = 0; return; }
+    a.stk = (a.stk | 0) + 1; if (a.stk === 10){ a.path = null; a.rp = 0; } else if (a.stk >= 20) zWarp(a); }
+  /* 🔍 남은 좀비가 3마리 이하이면 위치를 빨간 표시로 알려 줘요 (벽 너머로도 보여요 · 작은 지도에도 크게) */
+  const zFindOn = () => { if (!ZOM() || ZW.ph !== 1 || ZW.left > 0) return false; const n = zAlive(); return n > 0 && n <= 3; };
   /* 🧱 처음부터 있는 장애물: 🛢️ 빨간 드럼통 · 🌵 가시 덫 · 기지 문 앞 낮은 바리케이드 (방장·혼자 기기만 놓고, 친구 기기는 받아요) */
   function zObstacles(){ if (party === "guest") return; TRP = []; trVer++; DROPS = []; TNTQ.length = 0;
     const free = (X, Z) => { const h = hAt(X, Z); return h >= 1 && h <= 3 && get(X, h, Z) === B.AIR && !LADM.has(Z*SX + X) && !ITM.some(it => Math.floor(it.x) === X && Math.floor(it.z) === Z) ? h : -1; };
@@ -1621,6 +1637,17 @@ NG.defs.fp = () => {
         const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const ally = me && a.team === me.team;
         o.tag = new T.Sprite(new T.SpriteMaterial({map: tx, transparent: true, depthTest: !ally, depthWrite: false, sizeAttenuation: false})); o.tag.scale.set(.36/(a.zs || 1), .081/(a.zs || 1), 1); o.tag.position.y = a.zb ? 2.4 : 2.95; o.tag.renderOrder = 6; o.g.add(o.tag); }   // 멀리 있어도 같은 크기로 읽혀요
       this.S.add(o.g); this.chars.set(a, o); return o; },
+    /* 🔍 남은 좀비 화살표: 화면 안이면 머리 위에 '🧟 몇 m', 화면 밖이면 가장자리에 그쪽을 가리키는 화살표 */
+    zfMarks(L, cam){ if (!root) return; let box = this.zfBox;
+      if (!L.length){ if (box && box.style.display !== "none") box.style.display = "none"; return; }
+      if (!box || !box.isConnected){ box = this.zfBox = document.createElement("div"); box.className = "fp-zf"; root.appendChild(box); box.innerHTML = "<i></i><i></i><i></i>"; }
+      box.style.display = ""; const W_ = root.clientWidth, H_ = root.clientHeight, v = this.zfV || (this.zfV = new FPS3.T.Vector3());
+      [...box.children].forEach((e, j) => { const b = L[j]; if (!b){ e.style.display = "none"; return; } e.style.display = "";
+        v.set(b.x, b.y + 2.4*(b.zs || 1), b.z).project(cam); let x = v.x, y = v.y; const back = v.z > 1; if (back){ x = -x; y = -y; }
+        const dist = Math.round(Math.hypot(b.x - me.x, b.z - me.z)), inside = !back && Math.abs(x) < .9 && Math.abs(y) < .86;
+        if (inside){ e.className = "in"; e.innerHTML = `🧟 <b>${dist}m</b>`; e.style.left = ((x + 1)/2*W_) + "px"; e.style.top = ((1 - y)/2*H_) + "px"; e.style.transform = "translate(-50%,-120%)"; }
+        else { const an = Math.atan2(y, x), k = Math.min(.9/Math.abs(Math.cos(an) || 1e-6), .82/Math.abs(Math.sin(an) || 1e-6)), ex = Math.cos(an)*k, ey = Math.sin(an)*k;
+          e.className = "out"; e.innerHTML = `<s style="transform:rotate(${-an}rad)">➤</s><b>${dist}m</b>`; e.style.left = ((ex + 1)/2*W_) + "px"; e.style.top = ((1 - ey)/2*H_) + "px"; e.style.transform = "translate(-50%,-50%)"; } }); },
     /* ⚡ 먼 모형: 지금 자세 그대로 모든 조각을 한 덩어리로 굳혀요 (무늬 그림은 평균 색으로) */
     texAvg(tx){ const C = this.TAC || (this.TAC = new Map()); if (C.has(tx)) return C.get(tx); let c = null;
       try { const im = tx.image; if (im && im.width){ const cv = document.createElement("canvas"); cv.width = cv.height = 4; const x = cv.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0, 4, 4);
@@ -1754,6 +1781,7 @@ NG.defs.fp = () => {
         if (W.mel){ const t = frame - (a.swT == null ? -99 : a.swT), k = t < 16 ? t/16 : 1, sw = k < .35 ? k/.35 : 1 - (k - .35)/.65;   // 🔪 휘두르기: 위에서 앞으로 확!
           this.view.position.set(.3 - sw*.18, -.36 + bob*.5 + sw*.06, -.5 - sw*.1); this.view.rotation.set(-sw*1.5, sw*.5, -sw*.6); } }
       if (this.fl){ this.fl.visible = flash > 0; this.fl.rotation.z = Math.random()*3; }
+      const zFind = zFindOn(), ZF = [];
       if (!this.lodD) this.lodD = this.lod0(); const LD = this.lodD*72*this.fk/Math.max(20, cam.fov), LD2 = LD*LD;
       for (const b of A){ if (b.me) continue; const o = this.char(b); o.g.visible = b.alive && !(b.inv > 0 && frame % 10 < 4);
         if (!b.alive){ o.sm = 0; continue; }
@@ -1772,13 +1800,16 @@ NG.defs.fp = () => {
           if (ml){ const t = frame - (b.swT == null ? -99 : b.swT); o.armR.rotation.x = t < 16 ? -2.6 + Math.min(1, t/6)*2.2 : -1.1; o.armL.rotation.x = -.4; } }
         if (b.zb){ const sw2 = Math.sin(frame*.18 + b.ix)*.18, hit = b.hitT > 0 ? .5 : 0; o.armR.rotation.x = -1.5 + sw2 + hit; o.armL.rotation.x = -1.5 - sw2 + hit; o.head.rotation.x = .15; o.head.rotation.z = Math.sin(frame*.07 + b.ix)*.15; }
         }
-        o.mark.visible = b.team === me.team;
+        const fz = zFind && b.zb; o.mark.visible = b.team === me.team || fz;
+        if (o.markZ !== fz){ o.markZ = fz; o.mark.material.color.setHex(fz ? 0xff2d2d : TEAM[b.team].c3); o.mark.material.depthTest = !fz; o.mark.renderOrder = fz ? 999 : 0; o.mark.scale.setScalar(fz ? 3.6 : 1); }
+        if (fz){ o.mark.position.y = 2.7 + .22*Math.sin(frame*.15); ZF.push(b); }
         if (o.fx && !farOn){ const dd2 = (b.x - me.x)**2 + (b.z - me.z)**2; if (dd2 < 1600) o.fx.tick(frame); }   // ✨ 오라·날개 (가까운 친구만 움직여요)
         if (o.tag){ const ally = b.team === me.team, dd = Math.hypot(b.x - me.x, b.z - me.z); if (!ally && (frame + b.ix) % 8 === 0) b.seenMe = dd < 40 && see(me, b); o.tag.visible = ally ? dd < 60 : !!b.seenMe; } const fl = b.hitT > 0; if (o.fl !== fl){ o.fl = fl; o.fm.emissive.setHex(fl ? 0x9a9a9a : 0); if (o.far) o.far.material.emissive.setHex(fl ? 0x9a9a9a : 0); } }
       if (this.shd){ const d = this.dummy; let n = 0; d.rotation.set(0, 0, 0);
         for (const b of A){ if (b.me || !b.alive || n >= 64) continue; const o = this.chars.get(b); if (!o || !o.g.visible) continue; const P = o.g.position, k = b.zs || 1;
           d.position.set(P.x, P.y + .02, P.z); d.scale.set(k, 1, k); d.updateMatrix(); this.shd.setMatrixAt(n++, d.matrix); }
         this.shd.count = n; this.shd.instanceMatrix.needsUpdate = true; }
+      this.zfMarks(ZF, cam);
       if (this.ZM) this.ZM.forEach(M => { M.g.visible = mode === "dom"; });
       if (ZOM()){ if (!this.CO) this.core(T); const C = this.CO; C.ring.material.color.setHex(ZW.hitT > 0 && frame % 8 < 4 ? 0xff4d4f : 0xffd43b); C.ring.scale.setScalar(1 + .06*Math.sin(frame*.08)); C.wood.color.setHex(ZW.hitT > 0 ? 0xff8a6a : 0xc98a3c); }
       if (this.ZM && mode === "dom") ZN.forEach((z, j) => { const M = this.ZM[j]; if (!M) return; const col = z.own >= 0 ? TEAM[z.own].c3 : z.cap > 0 ? 0xffb3b3 : z.cap < 0 ? 0xb3d4ff : 0xffffff, pulse = z.cnt && z.cnt[0] && z.cnt[1] ? .5 + .5*Math.sin(frame*.3) : 1;
@@ -1848,6 +1879,8 @@ NG.defs.fp = () => {
   .fp-scope:before,.fp-scope:after{content:"";position:absolute;background:rgba(0,0,0,.85)}.fp-scope:before{left:50%;top:19vmin;bottom:19vmin;width:2px}.fp-scope:after{top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:2px}
   .fp-top{position:absolute;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 16px}
   .fp-tm{display:flex;flex-direction:column;align-items:center;min-width:86px}.fp-tm b{font-size:30px;line-height:1;letter-spacing:1px}.fp-tm .bar{width:86px;height:5px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}.fp-tm .bar i{display:block;height:100%}
+  .fp-zf{position:absolute;inset:0;pointer-events:none;z-index:6}.fp-zf i{position:absolute;font-style:normal;font-weight:900;color:#fff;background:rgba(220,30,30,.88);border:2px solid #fff;border-radius:999px;padding:3px 10px;font-size:15px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45);animation:fpzf 1s ease-in-out infinite}.fp-zf i.out{display:flex;flex-direction:column;align-items:center;padding:6px 8px;border-radius:14px}.fp-zf i s{text-decoration:none;font-size:24px;line-height:1;display:inline-block}.fp-zf i b{font-size:13px}
+  @keyframes fpzf{50%{box-shadow:0 0 0 6px rgba(255,60,60,.35)}}
   .fp-zw{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:280px}.fp-zw .t{font-size:17px}.fp-zw .t b{font-size:22px;color:#8ce99a}
   .fp-zw .cb{display:flex;align-items:center;gap:8px;font-size:15px}.fp-zw .cb .bar{width:200px;height:9px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden}.fp-zw .cb .bar i{display:block;height:100%;transition:width .2s}.fp-zw .cb.hit{animation:fpShake .25s infinite}
   @keyframes fpShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
@@ -2095,6 +2128,7 @@ NG.defs.fp = () => {
       g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.n, z.x*k, z.z*k); });
     for (const it of ITM){ if (!it.on) continue; g.fillStyle = ITYPE[it.t].cs; g.fillRect(it.x*k - 2, it.z*k - 2, 4, 4); }
     if (ZOM()){ g.fillStyle = ZW.hitT > 0 && frame % 8 < 4 ? "#ff4d4f" : "#ffd43b"; g.fillRect(CORE_P[0]*k - 4, CORE_P[1]*k - 4, 8, 8); g.strokeStyle = "#000"; g.lineWidth = 1; g.strokeRect(CORE_P[0]*k - 4, CORE_P[1]*k - 4, 8, 8); }
+    if (zFindOn()) for (const a of A){ if (!a.zb || !a.alive) continue; const r_ = 7 + 3*Math.sin(frame*.15); g.beginPath(); g.arc(a.x*k, a.z*k, r_, 0, 7); g.lineWidth = 2.5; g.strokeStyle = "#ff2d2d"; g.stroke(); }
     for (const a of A){ if (!a.alive || a.me) continue; const ally = a.team === me.team; if (!ally && !a.zb && !(frame - (a.shotT || -999) < 90)) continue; g.fillStyle = TEAM[a.team].c; g.beginPath(); g.arc(a.x*k, a.z*k, 3.2, 0, 7); g.fill(); g.lineWidth = 1; g.strokeStyle = "#000"; g.stroke(); }
     if (me.alive){ g.save(); g.translate(me.x*k, me.z*k); g.rotate(Math.PI - me.yaw); g.fillStyle = "#ffe066"; g.strokeStyle = "#000"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
   /* ⚡ (2026.12.10) 글자판: 점수·이름·총알처럼 글자가 많은 칸은 1초에 20번만 새로 만들어요(예전엔 60번) · 체력·조준점처럼 바로 보여야 하는 것은 매번 */
@@ -2113,7 +2147,7 @@ NG.defs.fp = () => {
     if (full){
     const zb = mode === "dom" ? `<div class="fp-zs">${ZN.map(z => { const fight = z.cnt && z.cnt[0] && z.cnt[1], c = z.cap >= 0 ? "#ff4d4f" : "#339af0", bg = z.own >= 0 ? (z.own ? "#1d4f80" : "#7a1f22") : "#20262d"; return `<div class="fp-z${fight ? " fight" : ""}" style="--c:${c};--p:${Math.abs(Math.round(z.cap))};--bg:${bg}"><span>${z.n}</span></div>`; }).join("")}</div>` : `<div style="font-size:15px;opacity:.85;text-align:center">⚔️ 데스매치</div>`;
     if (ZOM()){ const zl = A.reduce((n, a) => n + (a.zb && a.alive ? 1 : 0), 0) + ZW.left, cp = Math.max(0, ZW.core)/CORE*100, boss = A.find(a => a.zb && a.alive && ZBOSS(a.zt)), E_ = ZW.ph ? ZEV[ZW.ev] : null;
-      setH("top", el.top, `<div class="fp-zw"><div class="t">🌊 <b>${ZW.w}</b> / ${goal} 파도 · ${ZW.ph ? `🧟 남은 좀비 <b>${zl}</b>` : `⏳ 다음 파도 <b>${Math.ceil(ZW.t/60)}</b>초 · ⛏️🧱 짓기!`}${E_ ? ` · ${E_.e} ${E_.n}` : ""}</div>
+      setH("top", el.top, `<div class="fp-zw"><div class="t">🌊 <b>${ZW.w}</b> / ${goal} 파도 · ${ZW.ph ? `🧟 남은 좀비 <b>${zl}</b>${zFindOn() ? ' · <span style="color:#ff8787">🔍 빨간 표시를 따라가요!</span>' : ''}` : `⏳ 다음 파도 <b>${Math.ceil(ZW.t/60)}</b>초 · ⛏️🧱 짓기!`}${E_ ? ` · ${E_.e} ${E_.n}` : ""}</div>
         <div class="cb${ZW.hitT > 0 ? " hit" : ""}">🎁 <div class="bar"><i style="width:${cp}%;background:${cp < 30 ? "#ff6b6b" : cp < 60 ? "#ffd43b" : "#69db7c"}"></i></div><b>${Math.ceil(ZW.core)}</b></div>
         ${boss ? `<div class="cb">${boss.ani} <div class="bar"><i style="width:${Math.max(0, boss.hp)/boss.mhp*100}%;background:${boss.zt === 8 ? "#9775fa" : "#ff922b"}"></i></div></div>` : ""}</div>`); }
     else setH("top", el.top, `<div class="fp-tm r"><b>${sc[0]}</b><div class="bar"><i style="width:${Math.min(100, sc[0]/goal*100)}%"></i></div></div><div>${zb}<div class="fp-clk">⏱ ${Math.floor(tsec/60)}:${String(tsec % 60).padStart(2, "0")} · 목표 ${goal}</div></div><div class="fp-tm b"><b>${sc[1]}</b><div class="bar"><i style="width:${Math.min(100, sc[1]/goal*100)}%"></i></div></div>`);
