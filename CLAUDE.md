@@ -42,6 +42,14 @@
 - 블록 번호 `B`(48보다 작게)와 `BD`의 순서는 온라인 약속이라 바꾸거나 끼우지 않고 맨 뒤에만 더해요. 바꾸면 `FP_NET`을 올려요.
 - 난이도를 바꿀 땐 컴퓨터 넷으로 판을 돌려 몇 파도까지 가는지 비교해요 (12/24 보통: 안 지으면 15~17, 열심히 지으면 30~40 · 바꾸기 전엔 늘 10).
 
+## 🌱 2기 보드게임 (arcade2.html · 2026-12-28)
+- 효석쌤 요청: 1기(`arcade.html`)는 그대로 두고, 2기는 텅 빈 상태에서 아이들이 함께 채워요. 1기 게임은 언제든 불러올 수 있어요.
+- `build.py`가 같은 코드로 `arcade.html`(1기)과 `arcade2.html`(2기)을 함께 만들어요. **2기만 고칠 때는 `g2.js`·`g2games.js`·`g2news.js`만** 고치고, 빌드 뒤 `git diff --stat arcade.html`이 비어 있는지 확인해요.
+- **2기 새 게임은 `g2games.js`에만** 더해요(`BG.def` 또는 `GAMES`+`GAME`, id는 `k2_…`). 저절로 2기 로비에 나오고 1기에는 안 나와요. 새 소식은 `patchnotes.js`가 아니라 `g2news.js`에 써요.
+- 1기 게임을 고치면 2기에도 같이 반영돼요. 1기에 새로 만든 게임은 2기 📦 보관함에 저절로 들어가요.
+- 2기 반 문서: `g2: 1`(2기 표시, 없으면 못 들어가요) · `gen: 2` · `got`(불러온 1기 게임) · `ideas`(🛠️ 게임 공방). Firebase 규칙은 그대로 써요.
+- 저장은 `localStorage` 대신 `G2LS`(빌드가 바꿔 끼움)라 1기와 섞이지 않아요. 게임 코드에서는 평소처럼 `localStorage.getItem/setItem/removeItem`만 쓰면 돼요.
+
 ## 기타
-- `arcade.html`, `arcade-version.json`은 `arcade/build.py`가 만드는 파일이에요. 직접 고치지 말고 `arcade/*.js`·`*.css`·`shell.html`을 고친 뒤 빌드해요.
+- `arcade.html`, `arcade2.html`, `arcade-version.json`, `arcade2-version.json`은 `arcade/build.py`가 만드는 파일이에요. 직접 고치지 말고 `arcade/*.js`·`*.css`·`shell.html`을 고친 뒤 빌드해요.
 - 다른 세션이 동시에 올릴 수 있어요: 올리기 전에 `git pull --rebase`, 충돌 나면 만든 파일은 다시 빌드해서 해결해요.

@@ -280,6 +280,7 @@ out = out[:_s + 7] + _css.replace(css_app, _slim) + out[_e:]
 print(f"CSS 정리: 안 쓰는 규칙 {_d}개 뺌 ({_k}개 남김)")
 # 🔄 버전 표시: 내용이 바뀌면 번호도 바뀌어서, 열려 있는 보드게임이 새 버전을 알아채요
 import hashlib, json
+_base = out   # 🌱 2기(arcade2.html)는 이 원본에서 갈라져 나가요
 _build = hashlib.sha1(out.encode("utf-8")).hexdigest()[:10]
 out = out.replace("{{BUILD}}", _build)
 open(os.path.join(ROOT, "arcade-version.json"), "w", encoding="utf-8").write(json.dumps({"b": _build}) + "\n")
@@ -289,3 +290,46 @@ print(f"arcade.html 완성 ({len(out.encode('utf-8'))//1024} KB)")
 # 📢 새 소식(패치노트) 확인: 보드게임을 고쳤으면 arcade/patchnotes.js 맨 위에 아이들용 안내를 더해요
 _m = re.search(r'\{id: "([^"]+)", d: "([^"]+)", e: "[^"]*", t: "([^"]+)"', rd("patchnotes.js"))
 print(f"📢 새 소식 맨 위: {_m.group(1)} · {_m.group(2)} · {_m.group(3)}  ← 이번에 고친 내용이 들어 있나요?" if _m else "⚠️ patchnotes.js에서 새 소식을 찾지 못했어요")
+
+# =====================================================================
+# 🌱 2기 보드게임 (arcade2.html): 같은 게임 코드 + 텅 빈 로비 + 따로 쓰는 저장 공간. 1기(arcade.html)는 바뀌지 않아요
+# =====================================================================
+g2 = _base
+
+
+def g2swap(a, b, n=1):
+    global g2
+    c = g2.count(a)
+    if c != n:
+        sys.exit(f"[2기] 바꿀 곳을 찾지 못했어요 ({c}곳): {a[:70]}")
+    g2 = g2.replace(a, b)
+
+
+# 이 기기 저장(localStorage)은 모두 2기 이름표를 붙여서 → 같은 기기에서 1기와 2기를 써도 섞이지 않아요
+def g2ls(t):
+    return re.sub(r"(?<![\w.])localStorage(?=\.(?:getItem|setItem|removeItem)\()", "G2LS", t)
+
+
+g2 = g2ls(g2)
+g2swap("<meta name=\"arc-build\"", """<script>
+const G2LS = {raw: () => window["localStorage"], k: k => /^arcade2\\./.test(k) ? k : "arcade2:" + k,
+  getItem(k){ return this.raw().getItem(this.k(k)); }, setItem(k, v){ this.raw().setItem(this.k(k), v); }, removeItem(k){ this.raw().removeItem(this.k(k)); }};
+</script>
+<meta name="arc-build\"""")
+g2swap('const KEY = "arcade.v1";', 'const KEY = "arcade2.v1";')
+g2swap('indexedDB.open("arcade-rhythm"', 'indexedDB.open("arcade2-rhythm"')
+g2 = g2.replace("arcade-version.json", "arcade2-version.json").replace("arcade.webmanifest", "arcade2.webmanifest").replace("arcade.html", "arcade2.html")
+g2swap("<title>🎲 우리반 보드게임 ·", "<title>🌱 우리반 보드게임 2기 ·")
+g2swap('content="우리반 보드게임">', 'content="보드게임 2기">')
+g2swap('<span class="g">우리반 보드게임</span>', '<span class="g">우리반 보드게임 2기</span>')
+# 2기에 있는 게임만 켜져요 · 새 반은 처음부터 2기 · 명단은 나중에 넣어도 돼요
+g2swap("const gameOn = gid => !", "const gameOn = gid => GEN2.has(gid) && !")
+g2swap("cls = {v: 1, cid, name, roster,", "cls = {v: 1, g2: 1, gen: 2, cid, name, roster,")
+g2swap('if (!roster.length) return alert("학생 명단을', 'if (false) return alert("학생 명단을')
+_news = g2ls(rd("patchnotes.js"))
+g2swap(_news, _news + "\nconst GEN2_LIB = new Set(GAMES.map(g => g.id));\n" + g2ls(rd("g2games.js")) + "\n" + rd("g2news.js") + "\n" + rd("g2.js"))
+_b2 = hashlib.sha1(g2.encode("utf-8")).hexdigest()[:10]
+g2 = g2.replace("{{BUILD}}", _b2)
+open(os.path.join(ROOT, "arcade2-version.json"), "w", encoding="utf-8").write(json.dumps({"b": _b2}) + "\n")
+open(os.path.join(ROOT, "arcade2.html"), "w", encoding="utf-8").write(g2)
+print(f"🌱 arcade2.html(2기) 완성 ({len(g2.encode('utf-8'))//1024} KB)")
