@@ -7,7 +7,7 @@
    - 여기는 '나르기'만 해요. 마을 규칙(누가 어디에 놓았는지)은 vg.js — 언제나 주인 기기가 정해요
    ===================================================================== */
 const VGN = {
-  role: null, me: "", hid: "", peers: new Map(), un: [], T: [], cb: null, MAX: 5, MV: 2,   // MV 마을 땅 크기 약속: 다르면 서로 들어갈 수 없어요 (칸 번호가 달라져요)
+  role: null, me: "", hid: "", peers: new Map(), un: [], T: [], cb: null, MAX: 5, MV: 3,   // (3 = 집 문 허락 약속 2026-12-29) MV 마을 땅 크기 약속: 다르면 서로 들어갈 수 없어요 (칸 번호가 달라져요)
   ok(){ return PXDB.cloud() && "RTCPeerConnection" in window; },
   ice(){ return typeof PARTY !== "undefined" && PARTY.ice ? PARTY.ice() : [{urls: ["stun:stun.l.google.com:19302"]}]; },
   gather(pc){ return new Promise(r => { if (pc.iceGatheringState === "complete") return r(); const t = setTimeout(r, 2500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete"){ clearTimeout(t); r(); } }); }); },
