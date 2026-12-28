@@ -3,6 +3,7 @@
    - 마을 주인이 문을 열면 arcade/{반}/vroom/{주인} 에 표시가 생겨요 (60초마다 살아 있다고 알림 · 닫으면 지워요)
    - 놀러 가는 친구: vroom/{주인}/j/{친구} 에 신청 쪽지 → 주인이 들어오게 하면 두 기기가 직접(WebRTC) 이어져요
    - ☁️ 다리: 학교 와이파이가 기기끼리 연결을 막으면 그 쪽지에 모아 쓰며 주고받아요(1~2초 늦지만 같이 할 수 있어요)
+   - 🔕 조용히 열기(2026.12.28): 마을에 들어오면 저절로 문을 열되, 친구가 올 때까지는 아무것도 쓰지 않고 신청 쪽지만 기다려요 (무료 쓰기 한도 아끼기)
    - 여기는 '나르기'만 해요. 마을 규칙(누가 어디에 놓았는지)은 vg.js — 언제나 주인 기기가 정해요
    ===================================================================== */
 const VGN = {
@@ -13,7 +14,7 @@ const VGN = {
   open(h){ return h && h.open && Math.abs(CLOCK.now() - (h.at || 0)) < 150000; },
 
   /* ---- 🏠 주인: 문 열기 ---- */
-  async host(me, info, cb){ this.close(); this.role = "host"; this.me = this.hid = me; this.cb = cb; const seen = new Map(), t0 = CLOCK.now(), R = this.tok = {}; const beat = () => PXDB.put("vroom/" + me, Object.assign({by: me, open: 1, at: CLOCK.now(), c: this.on().length + 1}, info), false); this.beat = () => beat().catch(() => {}); await beat(); if (this.tok !== R) return;
+  async host(me, info, cb){ this.close(); this.role = "host"; this.me = this.hid = me; this.cb = cb; const seen = new Map(), t0 = CLOCK.now(), R = this.tok = {}; const q = !!info.quiet; info = Object.assign({}, info); delete info.quiet; const beat = () => { this.wrote = 1; return PXDB.put("vroom/" + me, Object.assign({by: me, open: 1, at: CLOCK.now(), c: this.on().length + 1}, info), false); }; this.wrote = 0; this.beat = () => { if (q && !this.on().length) return; beat().catch(() => {}); }; if (!q) await beat(); if (this.tok !== R) return;
     this.T.push(setInterval(this.beat, 60000), setInterval(() => this.flush(), 400));
     this.un.push(PXDB.watch(`vroom/${me}/j`, {}, L => { if (this.tok !== R) return; L.forEach(d => { const P = this.peers.get(d.id); if (P && P.rl){ this.rin(P, d); return; } if (P && P.at === d.at && d.rl && !P.open) return this.toRelay(P, d); if (!d.o || d.at < t0 - 90000 || seen.get(d.id) === d.at) return; seen.set(d.id, d.at); if (P) this.drop(P, 1); cb.knock(d.id, ok => ok ? this.accept(d) : PXDB.put(`vroom/${me}/j/${d.id}`, {no: 1}).catch(() => {})); }); })); },
   async accept(d){ if (this.on().length >= this.MAX) return PXDB.put(`vroom/${this.me}/j/${d.id}`, {no: 2}).catch(() => {}); const pc = new RTCPeerConnection({iceServers: this.ice()}), P = {id: d.id, at: d.at, pc, open: false, t: Date.now()}; this.peers.set(d.id, P); pc.ondatachannel = e => { P[e.channel.label === "u" ? "u" : "r"] = e.channel; this.wire(P); }; this.watchPc(P);
@@ -43,5 +44,5 @@ const VGN = {
   shut(P){ setTimeout(() => { try { P.r && P.r.close(); P.u && P.u.close(); P.pc && P.pc.close(); } catch(e){} }, 200); },
   kick(id){ this.send(id, {t: "kick"}); const P = this.peers.get(id); if (P && P.rl){ P.ft = 0; this.flush(); setTimeout(() => this.drop(P), 1500); } else setTimeout(() => this.drop(P), 150); },
   close(){ if (!this.role) return; const r = this.role, h = this.hid, m = this.me; this.on().forEach(P => this.send(P, {t: "bye"})); this.on().forEach(P => P.ft = 0); this.flush(); this.tok = null; this.cb = null; this.un.forEach(f => { try { f(); } catch(e){} }); this.un = []; this.T.forEach(t => { clearInterval(t); clearTimeout(t); }); this.T = []; const L = [...this.peers.values()]; this.peers = new Map(); L.forEach(P => this.shut(P)); this.beat = null; this.role = null;
-    if (r === "host"){ PXDB.del("vroom/" + h).catch(() => {}); setTimeout(() => L.forEach(P => PXDB.del(`vroom/${h}/j/${P.id}`).catch(() => {})), 4000); } else setTimeout(() => PXDB.del(`vroom/${h}/j/${m}`).catch(() => {}), L.some(P => P.rl) ? 4000 : 0); }
+    if (r === "host"){ if (this.wrote) PXDB.del("vroom/" + h).catch(() => {}); this.wrote = 0; setTimeout(() => L.forEach(P => PXDB.del(`vroom/${h}/j/${P.id}`).catch(() => {})), 4000); } else setTimeout(() => PXDB.del(`vroom/${h}/j/${m}`).catch(() => {}), L.some(P => P.rl) ? 4000 : 0); }
 };
