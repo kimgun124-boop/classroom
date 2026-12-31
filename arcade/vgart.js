@@ -157,8 +157,9 @@ const VG3 = {
     if (U.uNight.value > .02 && this.LT) this.shine(px, pz);
     if (this.wx.visible){ const p = this.wx.geometry.attributes.position, v = this.wxK === "rain" ? 13 : 1.6; for (let i = 0; i < p.count; i++){ let y = p.getY(i) - v*dt; if (y < 0) y += 15; p.setY(i, y); if (v < 5) p.setX(i, p.getX(i) + Math.sin(U.uTime.value + i)*dt*.4); } p.needsUpdate = true; this.wx.position.set(px, 0, pz); }
     for (let i = this.fx.length - 1; i >= 0; i--){ const f = this.fx[i]; f.t -= dt; f.m.position.x += f.vx*dt; f.m.position.y += f.vy*dt; f.m.position.z += f.vz*dt; f.vy -= 9*dt; f.m.rotation.x += 5*dt; f.m.scale.setScalar(Math.max(.01, f.t*1.6)*f.s); if (f.t <= 0){ this.S.remove(f.m); this.fx.splice(i, 1); } }
-    this.R.render(this.S, this.cam);
-    const F = this.fps, now = performance.now(); F.n++; if (now - F.t > 2500){ const v = F.n*1000/(now - F.t); F.n = 0; F.t = now; F.v = v; if (v < 27 && !document.hidden){ if (++F.bad >= 2){ F.bad = 0; if (this.pr > .75){ this.pr = Math.max(.75, this.pr - .25); this.resize(this.el.clientWidth, this.el.clientHeight); } else if (this.shadowOn){ this.shadowOn = false; this.sun.castShadow = false; } } } else F.bad = 0; } },
+    /* 느리면 점 수를 줄여요 (그리기 전에 바꿔야 화면이 깜빡이지 않아요) */
+    const F = this.fps, now = performance.now(); F.n++; if (now - F.t > 2500){ const v = F.n*1000/(now - F.t); F.n = 0; F.t = now; F.v = v; if (v < 27 && !document.hidden){ if (++F.bad >= 2){ F.bad = 0; if (this.pr > .75){ this.pr = Math.max(.75, this.pr - .25); this.resize(this.el.clientWidth, this.el.clientHeight); } else if (this.shadowOn){ this.shadowOn = false; this.sun.castShadow = false; } } } else F.bad = 0; }
+    this.R.render(this.S, this.cam); },
   puff(x, y, z, c, n = 6){ const T = this.T; if (this.fx.length > 60) return; const g = this.pg || (this.pg = new T.BoxGeometry(.13, .13, .13)), m = (this.pm = this.pm || {})[c] || (this.pm[c] = new T.MeshLambertMaterial({color: c})); for (let i = 0; i < n; i++){ const b = new T.Mesh(g, m); b.position.set(x, y, z); this.S.add(b); this.fx.push({m: b, t: .5 + Math.random()*.25, vx: (Math.random() - .5)*3, vy: 2 + Math.random()*2, vz: (Math.random() - .5)*3, s: 1}); } },
   setWx(k){ this.wxK = k; this.gray = k === "rain"; this.wx.visible = !!k; this.wx.material.size = k === "rain" ? .08 : .13; this.wx.material.color.set(k === "rain" ? 0xbfe0ff : 0xffffff); },
 
